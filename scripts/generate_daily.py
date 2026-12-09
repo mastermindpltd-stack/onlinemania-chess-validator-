@@ -171,33 +171,44 @@ def font(size, bold=False):
     return ImageFont.load_default()
 
 def render_board(p, title, target):
+    # ONLINEMANIA CHESS ACADEMY signature: forest green / sand / antique gold.
     W, H = 1080, 1350
-    im = Image.new("RGB", (W,H), "#172f28")
+    forest, deep, sand, gold = "#173f34", "#102b25", "#f1e5cb", "#c9a45b"
+    im = Image.new("RGB", (W, H), deep)
     d = ImageDraw.Draw(im)
-    d.text((W//2,55),"ONLINEMANIA CHESS ACADEMY",font=font(42,True),fill="#f0e6d2",anchor="mt")
-    d.text((W//2,140),title.upper(),font=font(54,True),fill="#ffffff",anchor="mt")
-    d.text((W//2,220),"CAN YOU FIND THE BEST MOVE?",font=font(28,True),fill="#d8c49e",anchor="mt")
+    # Framed editorial header and brand lockup.
+    d.rounded_rectangle((24, 24, W-24, H-24), radius=28, outline=gold, width=4)
+    d.text((W//2, 58), "♞  ONLINEMANIA", font=font(46, True), fill=sand, anchor="mt")
+    d.text((W//2, 116), "CHESS ACADEMY", font=font(25, True), fill=gold, anchor="mt")
+    d.line((150, 166, W-150, 166), fill=gold, width=3)
+    d.rounded_rectangle((185, 194, W-185, 274), radius=18, fill=forest, outline=gold, width=2)
+    d.text((W//2, 210), title.upper(), font=font(38, True), fill=sand, anchor="mt")
+    d.text((W//2, 300), "CAN YOU FIND THE BEST MOVE?", font=font(27, True), fill=gold, anchor="mt")
     board = chess.Board(p["fen"])
-    left, top, size = 70, 300, 940
-    cell = size//8
-    pieces = {chess.KING:"♔",chess.QUEEN:"♕",chess.ROOK:"♖",chess.BISHOP:"♗",chess.KNIGHT:"♘",chess.PAWN:"♙"}
-    for rank in range(7,-1,-1):
+    left, top, size = 72, 360, 936
+    cell = size // 8
+    # Gold board frame; warm sand and walnut squares.
+    d.rounded_rectangle((left-10, top-10, left+size+10, top+size+10), radius=10, fill=gold)
+    pieces = {chess.KING:"♔", chess.QUEEN:"♕", chess.ROOK:"♖", chess.BISHOP:"♗", chess.KNIGHT:"♘", chess.PAWN:"♙"}
+    for rank in range(7, -1, -1):
         for file in range(8):
-            x = left + file*cell
-            y = top + (7-rank)*cell
-            light = (rank+file)%2 == 1
-            d.rectangle((x,y,x+cell,y+cell),fill="#ead9b7" if light else "#98704e")
-            piece = board.piece_at(chess.square(file,rank))
+            x, y = left + file*cell, top + (7-rank)*cell
+            d.rectangle((x, y, x+cell, y+cell), fill="#efdfbd" if (rank+file)%2 else "#936b49")
+            piece = board.piece_at(chess.square(file, rank))
             if piece:
                 glyph = pieces[piece.piece_type]
-                color = "#fffdf4" if piece.color else "#151515"
-                d.text((x+cell//2,y+cell//2),glyph,font=font(82),fill=color,anchor="mm",stroke_width=2,stroke_fill="#44362a" if piece.color else "#e5d5b8")
-    for f in range(8):
-        d.text((left+f*cell+cell//2,top+size+12),"abcdefgh"[f],font=font(22),fill="#f0e6d2",anchor="mt")
-    for r in range(8):
-        d.text((left-28,top+r*cell+cell//2),str(8-r),font=font(22),fill="#f0e6d2",anchor="mm")
-    d.text((W//2,1280),"COMMENT YOUR MOVE  •  FOLLOW FOR DAILY PUZZLES",font=font(25,True),fill="#f0e6d2",anchor="mt")
-    im.save(target,format="PNG",optimize=True)
+                color = "#fffdf4" if piece.color else "#171717"
+                d.text((x+cell//2, y+cell//2), glyph, font=font(86), fill=color, anchor="mm",
+                       stroke_width=2, stroke_fill="#493827" if piece.color else "#e8d7b9")
+    # Coordinates remain visible and consistent with the board orientation.
+    for file in range(8):
+        d.text((left+file*cell+cell//2, top+size+13), "abcdefgh"[file], font=font(22, True), fill=sand, anchor="mt")
+    for row in range(8):
+        d.text((left-29, top+row*cell+cell//2), str(8-row), font=font(22, True), fill=sand, anchor="mm")
+    d.line((130, 1275, W-130, 1275), fill=gold, width=2)
+    d.text((W//2, 1290), "SOLVE • COMMENT • FOLLOW", font=font(25, True), fill=sand, anchor="mt")
+    d.text((W//2, 1322), "@ONLINEMANIACHESSACADEMY", font=font(17, True), fill=gold, anchor="mt")
+    im.save(target, format="PNG", optimize=True)
 
 def write_pack(selected, engine_name):
     OUT.mkdir(parents=True,exist_ok=True)
@@ -210,12 +221,21 @@ def write_pack(selected, engine_name):
             render_board(p,title,tmp)
             zf.write(tmp, (base/"puzzle_image.png").as_posix())
             tmp.unlink(missing_ok=True)
+            category_prompt = {
+                "01_CHECKMATE": "Can you find the forced checkmate? Name the mating move or line.",
+                "02_FORK_PUZZLE": "Can you spot the fork and win material?",
+                "03_PIN_SKEWER": "Find the pin or skewer. Which move wins?",
+                "04_SACRIFICE_ATTACK": "Would you sacrifice material here? Find the tactical breakthrough.",
+                "05_ENDGAME_BEST_MOVE": "Find the strongest endgame move. What is the winning plan?",
+            }.get(folder, "Find the best move.")
             caption = (
-                f"♟️ DAILY CHESS CHALLENGE — {title}\n\n"
-                "Can you find the best move without moving the pieces?\n"
-                "Comment your answer below and challenge a friend!\n\n"
-                "Follow @onlinemaniachessacademy for daily chess puzzles.\n\n"
-                "#chess #chesspuzzle #chesschallenge #onlinemania #chesstactics #learnchess"
+                f"♞ ONLINEMANIA CHESS ACADEMY\\n"
+                f"DAILY PUZZLE | {title.upper()}\\n\\n"
+                f"{category_prompt}\\n\\n"
+                "Pause, calculate, and comment your answer below.\\n"
+                "Challenge a friend and see who solves it first!\\n\\n"
+                "Follow @onlinemaniachessacademy for a fresh chess challenge every day.\\n\\n"
+                "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #LearnChess #ChessTactics #ChessTraining"
             )
             zf.writestr((base/"caption.txt").as_posix(),caption)
             answer = (
