@@ -3,7 +3,7 @@ import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
 const $ = (id) => document.getElementById(id);
 const boardEl=$("board"), stateEl=$("engineState"), statusEl=$("statusText");
 const glyph={wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"};
-let chess=null, moves=[], cursor=0, timer=null, title="Puzzle solution";
+let chess=null, moves=[], cursor=0, timer=null, title="Puzzle solution", startFen=null;
 
 function setState(kind,text){stateEl.className="state "+kind;stateEl.textContent=text;}
 function setProof(legal,engine,line){$("legalCheck").textContent="Legal move replay: "+legal;$("engineCheck").textContent="Stockfish best move: "+engine;$("lineCheck").textContent="Solution line: "+line;}
@@ -34,7 +34,7 @@ function loadVerified(data){
   validated.push({uci:item.uci,san:result.san,from,to});
  }
  if(data.stockfish.bestMove!==validated[0].uci)throw Error("First move does not match Stockfish best move.");
- chess=new Chess(data.fen);moves=validated;cursor=0;title=data.title||"Puzzle solution";
+ startFen=data.fen;chess=new Chess(startFen);moves=validated;cursor=0;title=data.title||"Puzzle solution";
  $("puzzleTitle").textContent=title;setProof("PASS","PASS · "+data.stockfish.engine,"PASS · "+moves.length+" legal moves");
  setState("ok","STOCKFISH VERIFIED");statusEl.textContent="Verification proof accepted. Play the exact legal move sequence below.";
  render();
@@ -48,9 +48,9 @@ function step(){
  else if(chess.isCheck())statusEl.textContent="Check — next move follows.";
 }
 function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="▶ Play solution";}
-$("prev").addEventListener("click",()=>{if(!chess||!cursor)return;const target=cursor-1;chess.reset();chess.load(moves.startFen||chess.fen());cursor=target;for(let i=0;i<target;i++){const m=moves[i];chess.move({from:m.from,to:m.to,...(m.uci[4]?{promotion:m.uci[4]}:{})});}render();});
+$("prev").addEventListener("click",()=>{if(!chess||!cursor)return;const target=cursor-1;chess=new Chess(startFen);cursor=target;for(let i=0;i<target;i++){const m=moves[i];chess.move({from:m.from,to:m.to,...(m.uci[4]?{promotion:m.uci[4]}:{})});}render();});
 $("next").addEventListener("click",()=>{stop();if(cursor<moves.length)step();});
-$("play").addEventListener("click",()=>{if(timer){stop();return;}if(cursor>=moves.length){chess=new Chess(moves.startFen||initialFen);cursor=0;render();} $("play").textContent="Ⅱ Pause";timer=setInterval(step,1050);});
+$("play").addEventListener("click",()=>{if(timer){stop();return;}if(cursor>=moves.length){chess=new Chess(startFen);cursor=0;render();} $("play").textContent="Ⅱ Pause";timer=setInterval(step,1050);});
 $("jsonInput").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{loadVerified(JSON.parse(await file.text()));}catch(err){stop();setState("bad","VERIFICATION REJECTED");statusEl.textContent=err.message;setProof("FAIL","FAIL","NOT PLAYED");}});
 const initialFen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 setState("waiting","WAITING FOR VERIFIED DATA");render();
