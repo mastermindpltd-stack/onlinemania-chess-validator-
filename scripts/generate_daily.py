@@ -197,11 +197,10 @@ def difficulty_label(rating):
 def render_solution_reveal(p, puzzle_image, target):
     im = Image.open(puzzle_image).convert("RGB")
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((54, 1010, 1026, 1288), radius=28, fill="#0D1B3D", outline="#D4AF37", width=4)
-    d.text((540, 1035), "SOLUTION REVEAL", font=font(34, True), fill="#D4AF37", anchor="mt")
+    d.rounded_rectangle((54, 260, 1026, 340), radius=24, fill="#0D1B3D", outline="#D4AF37", width=4)
+    d.text((540, 270), "SOLUTION REVEAL", font=font(25, True), fill="#D4AF37", anchor="mt")
     moves = "  ".join(p["moves_san"])
-    d.text((540, 1100), moves[:55], font=font(24, True), fill="#F7F8FC", anchor="mt")
-    d.text((540, 1250), f"{difficulty_label(p['rating'])}  •  RATING {p['rating']}", font=font(19, True), fill="#D4AF37", anchor="mt")
+    d.text((540, 310), moves[:70], font=font(19, True), fill="#F7F8FC", anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 
@@ -277,9 +276,7 @@ def render_board(p, title, target):
         }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
     d.text((W//2, 282), challenge, font=font(23, True), fill=gold, anchor="mt")
     d.text((W//2, 314), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
-    rating_label = f"{difficulty_label(p['rating'])}  •  RATING {p['rating']}"
-    d.rounded_rectangle((390, 322, 690, 354), radius=14, fill=gold)
-    d.text((540, 325), rating_label, font=font(15, True), fill=deep, anchor="mt")
+    d.text((W//2, 329), f"{difficulty_label(p['rating'])}  •  RATING {p['rating']}", font=font(13, True), fill=gold, anchor="mt")
 
     board = chess.Board(p["fen"])
     left, top, size = 120, 346, 840
