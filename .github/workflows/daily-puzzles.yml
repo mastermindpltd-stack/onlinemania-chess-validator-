@@ -89,11 +89,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Persist duplicate ledger
+      - name: Publish latest pack for the website
+        run: |
+          mkdir -p downloads
+          cp dist/ONLINEMANIA_DAILY_5_PUZZLES_*.zip downloads/latest.zip
+          printf '{"run_id":"%s","run_number":%s,"generated_at":"%s","file":"latest.zip"}\\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > downloads/latest.json
+
+      - name: Persist duplicate ledger and publish website download
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/used_puzzles.json
+          git add data/used_puzzles.json downloads/latest.zip downloads/latest.json
           if ! git diff --cached --quiet; then
             git commit -m "Update daily puzzle duplicate ledger"
             git push
