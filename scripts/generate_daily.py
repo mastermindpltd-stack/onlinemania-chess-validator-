@@ -342,7 +342,6 @@ def render_reel(p, puzzle_image, target):
         if mux.returncode != 0:
             raise RuntimeError("ffmpeg real SFX mux failed: " + mux.stderr[-1600:])
         silent_path.unlink(missing_ok=True)
-        audio_path.unlink(missing_ok=True)
     finally:
         if proc.poll() is None:
             proc.kill()
