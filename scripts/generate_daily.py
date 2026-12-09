@@ -192,11 +192,19 @@ def render_board(p, title, target):
     im = Image.new("RGB", (W, H), deep)
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((24, 24, W-24, H-24), radius=28, outline=gold, width=4)
-    d.text((W//2, 52), "♞  ONLINEMANIA", font=font(46, True), fill=sand, anchor="mt")
-    d.text((W//2, 111), "CHESS ACADEMY", font=font(25, True), fill=gold, anchor="mt")
-    d.line((150, 160, W-150, 160), fill=gold, width=3)
-    d.rounded_rectangle((185, 184, W-185, 260), radius=18, fill=forest, outline=gold, width=2)
-    d.text((W//2, 198), title.upper(), font=font(36, True), fill=sand, anchor="mt")
+    # Use the supplied original academy logo when present; preserve its artwork.
+    logo_path = ROOT / "assets" / "onlinemania_logo.png"
+    if logo_path.exists():
+        logo = Image.open(logo_path).convert("RGBA")
+        logo.thumbnail((112, 112), Image.Resampling.LANCZOS)
+        im.paste(logo, ((W-logo.width)//2, 30), logo)
+        d.text((W//2, 150), "ONLINEMANIA CHESS ACADEMY", font=font(24, True), fill=gold, anchor="mt")
+    else:
+        d.text((W//2, 52), "♞  ONLINEMANIA", font=font(46, True), fill=sand, anchor="mt")
+        d.text((W//2, 111), "CHESS ACADEMY", font=font(25, True), fill=gold, anchor="mt")
+    d.line((150, 184, W-150, 184), fill=gold, width=3)
+    d.rounded_rectangle((185, 202, W-185, 270), radius=18, fill=forest, outline=gold, width=2)
+    d.text((W//2, 212), title.upper(), font=font(32, True), fill=sand, anchor="mt")
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     mate_theme = next((x for x in p["themes"] if x in ("mateIn1", "mateIn2", "mateIn3")), None)
     if mate_theme:
@@ -209,11 +217,11 @@ def render_board(p, title, target):
             "04_SACRIFICE_ATTACK": f"{side} TO PLAY  •  FIND THE SACRIFICE",
             "05_ENDGAME_BEST_MOVE": f"{side} TO PLAY  •  FIND THE BEST MOVE",
         }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
-    d.text((W//2, 274), challenge, font=font(23, True), fill=gold, anchor="mt")
-    d.text((W//2, 306), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
+    d.text((W//2, 282), challenge, font=font(23, True), fill=gold, anchor="mt")
+    d.text((W//2, 314), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
 
     board = chess.Board(p["fen"])
-    left, top, size = 120, 338, 840
+    left, top, size = 120, 346, 840
     cell = size // 8
     d.rounded_rectangle((left-10, top-10, left+size+10, top+size+10), radius=12, fill=gold)
     for rank in range(7, -1, -1):
