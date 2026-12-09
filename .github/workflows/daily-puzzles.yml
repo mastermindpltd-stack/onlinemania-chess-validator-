@@ -1,0 +1,81 @@
+name: Daily Verified Chess Puzzle Pack
+
+on:
+  schedule:
+    - cron: "30 1 * * *" # 07:00 Asia/Kolkata
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: daily-chess-pack
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore monthly Lichess database cache
+        id: dbcache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/lichess_db_puzzle.csv.zst
+          key: lichess-puzzle-db-${{ format('{0}-{1}', github.run_number, github.run_attempt) }}-${{ github.run_id }}
+          restore-keys: |
+            lichess-puzzle-db-
+
+      - name: Download official Lichess puzzle database if cache is empty
+        if: steps.dbcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .cache
+          curl -fL --retry 5 --retry-delay 10 \
+            https://database.lichess.org/lichess_db_puzzle.csv.zst \
+            -o .cache/lichess_db_puzzle.csv.zst
+
+      - name: Save Lichess database cache
+        if: steps.dbcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/lichess_db_puzzle.csv.zst
+          key: lichess-puzzle-db-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.run_id }}
+
+      - name: Install Stockfish and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y stockfish
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          stockfish --version || true
+
+      - name: Generate and verify today's five puzzles
+        env:
+          PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
+          STOCKFISH_PATH: /usr/games/stockfish
+          OUTPUT_DIR: dist
+        run: python scripts/generate_daily.py
+
+      - name: Upload daily ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_DAILY_5_PUZZLES_${{ github.run_id }}
+          path: dist/ONLINEMANIA_DAILY_5_PUZZLES_*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Persist duplicate ledger
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/used_puzzles.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update daily puzzle duplicate ledger"
+            git push
+          fi
