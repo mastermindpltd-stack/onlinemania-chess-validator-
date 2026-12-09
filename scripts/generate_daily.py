@@ -235,7 +235,7 @@ def render_reel(p, puzzle_image, target):
         d = ImageDraw.Draw(frame)
         d.text((W//2, 48), "ONLINEMANIA CHESS ACADEMY", font=font(22, True), fill=gold, anchor="mt")
         d.text((W//2, 112), header, font=font(36, True), fill="#F7F8FC", anchor="mt")
-            d.rounded_rectangle((board_left-8, board_top-8, board_left+board_size+8, board_top+board_size+8), radius=12, fill=gold)
+        d.rounded_rectangle((board_left-8, board_top-8, board_left+board_size+8, board_top+board_size+8), radius=12, fill=gold)
         for rank in range(7, -1, -1):
             for file in range(8):
                 x = board_left + file*cell
