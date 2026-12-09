@@ -82,6 +82,7 @@ def collect_candidates():
     rng = random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d"))
     dctx = zstd.ZstdDecompressor()
     count = 0
+    category_seen = {name: 0 for name, _, _ in CATEGORIES}
     with DB.open("rb") as raw:
         with dctx.stream_reader(raw) as reader:
             text = io.TextIOWrapper(reader, encoding="utf-8", newline="")
@@ -105,10 +106,11 @@ def collect_candidates():
                 for name, _, matcher in CATEGORIES:
                     if matcher(themes):
                         pool = pools[name]
+                        category_seen[name] += 1
                         if len(pool) < POOL_PER_CATEGORY:
                             pool.append(p)
                         else:
-                            j = rng.randrange(count)
+                            j = rng.randrange(category_seen[name])
                             if j < POOL_PER_CATEGORY:
                                 pool[j] = p
     print(f"Scanned {count:,} Lichess puzzle rows.")
@@ -143,15 +145,15 @@ def engine_verify(p, engine):
             elif not best_score.is_mate() and not second.is_mate():
                 if best_score.score() is None or second.score() is None or best_score.score() - second.score() < 20:
                     return False, "Best move margin too small for strict verification"
-        # Verify every decision by the puzzle side, not the opponent's forced replies.
+        # Verify the complete principal variation, including opponent replies.
         for idx, uci in enumerate(p["moves_uci"]):
-            if board.turn == p["puzzle_side"]:
-                expected_move = chess.Move.from_uci(uci)
-                if expected_move not in board.legal_moves:
-                    return False, "Illegal move found during replay"
-                if idx == 0:
-                    pass
-            board.push_uci(uci)
+            expected_move = chess.Move.from_uci(uci)
+            if expected_move not in board.legal_moves:
+                return False, "Illegal move found during replay"
+            line_info = engine.analyse(board, chess.engine.Limit(depth=max(12, DEPTH - 2)))
+            if not line_info.get("pv") or line_info["pv"][0] != expected_move:
+                return False, f"Engine line mismatch at ply {idx + 1}"
+            board.push(expected_move)
         if "mateIn1" in p["themes"] and not p["is_mate"]:
             return False, "Mate-in-1 line does not finish in checkmate"
         return True, f"Stockfish {engine.id.get('name','engine')} depth {DEPTH}; top move matched"
@@ -244,11 +246,14 @@ def main():
         engine.configure({"Threads": 2, "Hash": 256})
         engine_name = engine.id.get("name","Stockfish")
         selected = []
+        selected_ids = set()
         for name,title,_ in CATEGORIES:
             candidates = pools[name]
             random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d")+name).shuffle(candidates)
             accepted = None
             for p in candidates:
+                if p["id"] in selected_ids:
+                    continue
                 ok, note = engine_verify(p,engine)
                 if ok:
                     p["engine_verification"] = note
@@ -257,6 +262,7 @@ def main():
             if not accepted:
                 raise RuntimeError(f"No puzzle passed strict engine checks for {name}; refusing to publish an unverified puzzle.")
             selected.append(accepted)
+            selected_ids.add(accepted["id"])
             print(f"PASS {name}: {accepted['id']} — {accepted['engine_verification']}")
     finally:
         engine.quit()
