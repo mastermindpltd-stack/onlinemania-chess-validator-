@@ -387,6 +387,7 @@ def render_board(p, title, target):
             "03_PIN_SKEWER": f"{side} TO PLAY  •  FIND THE PIN / SKEWER",
             "04_SACRIFICE_ATTACK": f"{side} TO PLAY  •  FIND THE SACRIFICE",
             "05_ENDGAME_BEST_MOVE": f"{side} TO PLAY  •  FIND THE BEST MOVE",
+            "06_GAMBIT": f"{side} TO PLAY  •  FIND THE GAMBIT IDEA",
         }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
     d.text((W//2, 282), challenge, font=font(23, True), fill=gold, anchor="mt")
     d.text((W//2, 314), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
