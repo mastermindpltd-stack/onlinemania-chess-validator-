@@ -1,3 +1,4 @@
 python-chess==1.999
 zstandard==0.23.0
 Pillow==11.1.0
+cairosvg==2.7.1
