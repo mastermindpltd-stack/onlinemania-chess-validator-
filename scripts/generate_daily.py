@@ -205,7 +205,7 @@ def render_solution_reveal(p, puzzle_image, target):
     im.save(target, format="PNG", optimize=True)
 
 
-def render_reel(p, puzzle_image, target):
+def render_reel(p, puzzle_image, target, folder):
     """Render a vertical solution Reel with the verified UCI line animated on the board."""
     W, H, FPS = 720, 1280, 12
     board_left, board_top, board_size = 44, 260, 632
@@ -285,20 +285,24 @@ def render_reel(p, puzzle_image, target):
     try:
         # Public challenge hold first: keep the solution hidden before the reveal.
         side_to_play = "WHITE" if source_board.turn == chess.WHITE else "BLACK"
-        challenge_text = f"{side_to_play} TO PLAY — FIND THE BEST MOVE"
-        if any(t.startswith("mateIn") for t in p["themes"]):
-            mate_theme = next(t for t in p["themes"] if t.startswith("mateIn"))
-            challenge_text = f"{side_to_play} TO PLAY — CHECKMATE IN {mate_theme.replace('mateIn', '')}"
-        elif "fork" in p["themes"]:
-            challenge_text = f"{side_to_play} TO PLAY — FIND THE FORK"
-        elif "pin" in p["themes"] or "skewer" in p["themes"]:
-            challenge_text = f"{side_to_play} TO PLAY — FIND THE PIN / SKEWER"
-        elif "opening" in p["themes"] and "sacrifice" in p["themes"]:
-            challenge_text = f"{side_to_play} TO PLAY — FIND THE OPENING GAMBIT IDEA"
-        elif "sacrifice" in p["themes"]:
-            challenge_text = f"{side_to_play} TO PLAY — FIND THE SACRIFICE"
-        elif "endgame" in p["themes"]:
-            challenge_text = f"{side_to_play} TO PLAY — FIND THE ENDGAME MOVE"
+        # Use the pack category, not incidental overlapping Lichess themes.
+        # This prevents a fork/endgame/gambit puzzle carrying a mate theme from
+        # being mislabeled as a checkmate challenge.
+        challenge_by_folder = {
+            "01_CHECKMATE": "CHECKMATE",
+            "02_FORK_PUZZLE": "FORK",
+            "03_PIN_SKEWER": "PIN / SKEWER",
+            "04_SACRIFICE_ATTACK": "SACRIFICE",
+            "05_ENDGAME_BEST_MOVE": "ENDGAME MOVE",
+            "06_GAMBIT": "OPENING GAMBIT IDEA",
+        }
+        category_label = challenge_by_folder.get(folder, "BEST MOVE")
+        if folder == "01_CHECKMATE":
+            mate_theme = next((t for t in p["themes"] if t.startswith("mateIn")), None)
+            if not mate_theme:
+                raise RuntimeError("Checkmate category puzzle is missing a mateIn theme.")
+            category_label = f"CHECKMATE IN {mate_theme.replace('mateIn', '')}"
+        challenge_text = f"{side_to_play} TO PLAY — FIND THE {category_label}"
         # Hold the untouched puzzle position for three seconds before any solution move.
         for _ in range(FPS*3):
             write(draw_frame(source_board, 0, len(moves), challenge_text,
@@ -454,7 +458,7 @@ def write_pack(selected, engine_name):
             render_solution_reveal(p, tmp, solution_path)
             zf.write(solution_path, (base/"solution_reveal.png").as_posix())
             reel_path = OUT / (p["id"] + "_reel.mp4")
-            render_reel(p, tmp, reel_path)
+            render_reel(p, tmp, reel_path, folder)
             zf.write(reel_path, (base/"reel.mp4").as_posix())
             solution_path.unlink(missing_ok=True)
             reel_path.unlink(missing_ok=True)
