@@ -205,42 +205,112 @@ def render_solution_reveal(p, puzzle_image, target):
 
 
 def render_reel(p, puzzle_image, target):
-    # 15-second vertical Reel: 10-second countdown followed by a solution reveal.
-    base = Image.open(puzzle_image).convert("RGB")
-    base.thumbnail((680, 850), Image.Resampling.LANCZOS)
-    bg = Image.new("RGB", (720, 1280), "#0D1B3D")
-    bg.paste(base, ((720-base.width)//2, 175))
+    """Render a vertical solution Reel with the verified UCI line animated on the board."""
+    W, H, FPS = 720, 1280, 12
+    board_left, board_top, board_size = 44, 260, 632
+    cell = board_size // 8
+    gold, navy, light, dark = "#D4AF37", "#0D1B3D", "#E8EDF7", "#536B96"
+    source_board = chess.Board(p["fen"])
+    moves = [chess.Move.from_uci(u) for u in p["moves_uci"]]
+    # Re-check the entire line immediately before rendering. Never animate an illegal move.
+    check = source_board.copy()
+    for move in moves:
+        if move not in check.legal_moves:
+            raise RuntimeError(f"Refusing to render illegal solution move: {move.uci()}")
+        check.push(move)
+    if len(moves) != len(p["moves_san"]):
+        raise RuntimeError("Solution SAN/UCI lengths differ; refusing to render.")
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
-         "-s", "720x1280", "-r", "10", "-i", "-", "-an", "-c:v", "libx264",
-         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target)],
+         "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264",
+         "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target)],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
     )
+
+    def draw_frame(board, move_no, total, san, moving=None, highlight=None, header="SOLUTION REVEAL"):
+        frame = Image.new("RGB", (W, H), navy)
+        d = ImageDraw.Draw(frame)
+        d.text((W//2, 48), "ONLINEMANIA CHESS ACADEMY", font=font(22, True), fill=gold, anchor="mt")
+        d.text((W//2, 112), header, font=font(36, True), fill="#F7F8FC", anchor="mt")
+        d.text((W//2, 174), "STOCKFISH 19 VERIFIED MOVES", font=font(16, True), fill=gold, anchor="mt")
+        d.rounded_rectangle((board_left-8, board_top-8, board_left+board_size+8, board_top+board_size+8), radius=12, fill=gold)
+        for rank in range(7, -1, -1):
+            for file in range(8):
+                x = board_left + file*cell
+                y = board_top + (7-rank)*cell
+                sq = chess.square(file, rank)
+                color = light if (rank+file)%2 else dark
+                if highlight and sq in highlight:
+                    color = "#E8C85A" if color == light else "#8B7B35"
+                d.rectangle((x,y,x+cell,y+cell), fill=color)
+                piece = board.piece_at(sq)
+                if piece:
+                    if moving and sq == moving["from_sq"]:
+                        continue
+                    code = ("w" if piece.color else "b") + {chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
+                    sprite = render_piece(code, 88)
+                    px = x+(cell-sprite.width)//2
+                    py = y+(cell-sprite.height)//2+2
+                    frame.paste(sprite,(px,py),sprite)
+        if moving:
+            piece = moving["piece"]
+            code = ("w" if piece.color else "b") + {chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
+            sprite = render_piece(code, 88)
+            px = int(moving["x"]-sprite.width/2)
+            py = int(moving["y"]-sprite.height/2+2)
+            frame.paste(sprite,(px,py),sprite)
+        for file in range(8):
+            d.text((board_left+file*cell+cell//2, board_top+board_size+9), "abcdefgh"[file], font=font(17,True), fill="#F7F8FC", anchor="mt")
+        for row in range(8):
+            d.text((board_left-18, board_top+row*cell+cell//2), str(8-row), font=font(17,True), fill="#F7F8FC", anchor="mm")
+        d.rounded_rectangle((35, 1005, 685, 1218), radius=24, fill="#14294B", outline=gold, width=3)
+        d.text((W//2, 1024), f"MOVE {move_no} / {total}" if total else "FIND THE BEST MOVE", font=font(20,True), fill=gold, anchor="mt")
+        d.text((W//2, 1074), san or "Watch the verified solution", font=font(32,True), fill="#FFFFFF", anchor="mt")
+        d.text((W//2, 1140), "FOLLOW @maniachessindia", font=font(20,True), fill=gold, anchor="mt")
+        return frame
+
+    def write(frame):
+        proc.stdin.write(frame.tobytes())
+
     try:
-        for frame_no in range(150):
-            frame = bg.copy()
-            d = ImageDraw.Draw(frame)
-            d.text((360, 45), "ONLINEMANIA CHESS ACADEMY", font=font(23, True), fill="#D4AF37", anchor="mt")
-            if frame_no < 100:
-                remaining = 10 - (frame_no // 10)
-                d.rounded_rectangle((255, 1050, 465, 1170), radius=30, fill="#D4AF37")
-                d.text((360, 1060), str(remaining), font=font(78, True), fill="#0D1B3D", anchor="mt")
-                d.text((360, 1190), "COMMENT YOUR MOVE", font=font(24, True), fill="#F7F8FC", anchor="mt")
-            else:
-                d.rounded_rectangle((35, 1010, 685, 1215), radius=24, fill="#0D1B3D", outline="#D4AF37", width=3)
-                d.text((360, 1030), "SOLUTION", font=font(30, True), fill="#D4AF37", anchor="mt")
-                d.text((360, 1090), " ".join(p["moves_san"])[:42], font=font(23, True), fill="#F7F8FC", anchor="mt")
-                d.text((360, 1150), "FOLLOW @maniachessindia", font=font(21, True), fill="#D4AF37", anchor="mt")
-            proc.stdin.write(frame.tobytes())
+        # Opening title / initial position hold.
+        for _ in range(FPS*2):
+            write(draw_frame(source_board, 0, len(moves), "", header="THE SOLUTION"))
+        board = source_board.copy()
+        for idx, move in enumerate(moves):
+            moving_piece = board.piece_at(move.from_square)
+            if moving_piece is None:
+                raise RuntimeError("Missing moving piece while rendering verified line.")
+            san = board.san(move)
+            from_file, from_rank = chess.square_file(move.from_square), chess.square_rank(move.from_square)
+            to_file, to_rank = chess.square_file(move.to_square), chess.square_rank(move.to_square)
+            x1 = board_left + (from_file+0.5)*cell
+            y1 = board_top + (7-from_rank+0.5)*cell
+            x2 = board_left + (to_file+0.5)*cell
+            y2 = board_top + (7-to_rank+0.5)*cell
+            # Smooth interpolation: the actual piece sprite travels between the two square centers.
+            for frame_idx in range(10):
+                t = frame_idx/9
+                eased = t*t*(3-2*t)
+                moving = {"from_sq":move.from_square,"piece":moving_piece,
+                          "x":x1+(x2-x1)*eased,"y":y1+(y2-y1)*eased}
+                write(draw_frame(board, idx+1, len(moves), san, moving,
+                                 {move.from_square,move.to_square}, header="WATCH THE WINNING MOVE"))
+            board.push(move)
+            for _ in range(5):
+                write(draw_frame(board, idx+1, len(moves), san,
+                                 highlight={move.from_square,move.to_square}, header="STOCKFISH VERIFIED"))
+        for _ in range(FPS*2):
+            write(draw_frame(board, len(moves), len(moves), " ".join(p["moves_san"]),
+                             header="SOLUTION COMPLETE"))
         proc.stdin.close()
         err = proc.stderr.read().decode("utf-8", "replace")
         code = proc.wait()
         if code != 0:
-            raise RuntimeError("ffmpeg reel render failed: " + err[-1200:])
+            raise RuntimeError("ffmpeg animated solution render failed: " + err[-1200:])
     finally:
         if proc.poll() is None:
             proc.kill()
-
 
 def render_board(p, title, target):
     # Premium ONLINEMANIA editorial layout: royal navy / white / metallic gold.
