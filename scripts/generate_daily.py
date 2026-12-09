@@ -275,9 +275,24 @@ def render_reel(p, puzzle_image, target):
         proc.stdin.write(frame.tobytes())
 
     try:
-        # Opening title / initial position hold.
-        for _ in range(FPS*2):
-            write(draw_frame(source_board, 0, len(moves), "", header="THE SOLUTION"))
+        # Public challenge hold first: keep the solution hidden before the reveal.
+        side_to_play = "WHITE" if source_board.turn == chess.WHITE else "BLACK"
+        challenge_text = f"{side_to_play} TO PLAY — FIND THE BEST MOVE"
+        if any(t.startswith("mateIn") for t in p["themes"]):
+            mate_theme = next(t for t in p["themes"] if t.startswith("mateIn"))
+            challenge_text = f"{side_to_play} TO PLAY — CHECKMATE IN {mate_theme.replace('mateIn', '')}"
+        elif "fork" in p["themes"]:
+            challenge_text = f"{side_to_play} TO PLAY — FIND THE FORK"
+        elif "pin" in p["themes"] or "skewer" in p["themes"]:
+            challenge_text = f"{side_to_play} TO PLAY — FIND THE PIN / SKEWER"
+        elif "sacrifice" in p["themes"]:
+            challenge_text = f"{side_to_play} TO PLAY — FIND THE SACRIFICE"
+        elif "endgame" in p["themes"]:
+            challenge_text = f"{side_to_play} TO PLAY — FIND THE ENDGAME MOVE"
+        # Hold the untouched puzzle position for three seconds before any solution move.
+        for _ in range(FPS*3):
+            write(draw_frame(source_board, 0, len(moves), challenge_text,
+                             header="CAN YOU SOLVE THIS?"))
         board = source_board.copy()
         for idx, move in enumerate(moves):
             moving_piece = board.piece_at(move.from_square)
@@ -297,7 +312,7 @@ def render_reel(p, puzzle_image, target):
                 moving = {"from_sq":move.from_square,"piece":moving_piece,
                           "x":x1+(x2-x1)*eased,"y":y1+(y2-y1)*eased}
                 write(draw_frame(board, idx+1, len(moves), san, moving,
-                                 {move.from_square,move.to_square}, header="WATCH THE WINNING MOVE"))
+                                 {move.from_square,move.to_square}, header="SOLUTION REVEAL"))
             board.push(move)
             for _ in range(5):
                 write(draw_frame(board, idx+1, len(moves), san,
