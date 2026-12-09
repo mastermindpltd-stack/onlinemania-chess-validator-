@@ -267,16 +267,33 @@ def render_reel(p, puzzle_image, target, folder):
             d.text((board_left-18, board_top+row*cell+cell//2), str(8-row), font=font(17,True), fill="#F7F8FC", anchor="mm")
         d.rounded_rectangle((35, 1005, 685, 1218), radius=24, fill="#14294B", outline=gold, width=3)
         d.text((W//2, 1024), f"MOVE {move_no} / {total}" if total else "FIND THE BEST MOVE", font=font(20,True), fill=gold, anchor="mt")
-        # Fit long challenge/solution labels inside the panel; never crop text at the edges.
+        # Wrap long challenge/solution labels into centered lines inside the panel.
+        # Keep the full gambit prompt readable on narrow mobile screens.
         label = san or "Watch the solution"
-        label_size = 32
-        while label_size > 19:
+        label_size = 29
+        wrapped = []
+        while label_size >= 19:
             label_font = font(label_size, True)
-            if d.textbbox((0, 0), label, font=label_font)[2] <= 610:
+            wrapped = []
+            current = ""
+            for word in label.split():
+                candidate = f"{current} {word}".strip()
+                if current and d.textbbox((0, 0), candidate, font=label_font)[2] > 610:
+                    wrapped.append(current)
+                    current = word
+                else:
+                    current = candidate
+            if current:
+                wrapped.append(current)
+            if len(wrapped) <= 2 and all(d.textbbox((0, 0), line, font=label_font)[2] <= 610 for line in wrapped):
                 break
             label_size -= 1
-        d.text((W//2, 1074), label, font=font(label_size,True), fill="#FFFFFF", anchor="mt")
-        d.text((W//2, 1140), "FOLLOW @maniachessindia", font=font(20,True), fill=gold, anchor="mt")
+        line_gap = label_size + 7
+        first_y = 1074 - ((len(wrapped)-1) * line_gap // 2)
+        for line_no, line in enumerate(wrapped):
+            d.text((W//2, first_y + line_no*line_gap), line, font=font(label_size,True),
+                   fill="#FFFFFF", anchor="mt")
+        d.text((W//2, 1152), "FOLLOW @maniachessindia", font=font(20,True), fill=gold, anchor="mt")
         return frame
 
     def write(frame):
