@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build five verified daily puzzle folders from the official Lichess puzzle dump."""
+"""Build six verified daily puzzle folders from the official Lichess puzzle dump."""
 from __future__ import annotations
 import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess
 from datetime import datetime, timezone
@@ -28,6 +28,7 @@ CATEGORIES = [
     ("03_PIN_SKEWER", "Pin & Skewer", lambda t: "pin" in t or "skewer" in t),
     ("04_SACRIFICE_ATTACK", "Sacrifice & Discovered Attack", lambda t: any(x in t for x in ("sacrifice","discoveredAttack","discoveredCheck"))),
     ("05_ENDGAME_BEST_MOVE", "Endgame & Best Move", lambda t: any(x in t for x in ("endgame","rookEndgame","pawnEndgame","bishopEndgame","knightEndgame","queenEndgame","zugzwang","promotion"))),
+    ("06_GAMBIT", "Gambit Tactics", lambda t: "gambit" in t or ("opening" in t and "sacrifice" in t)),
 ]
 
 def load_ledger():
@@ -220,10 +221,12 @@ def render_reel(p, puzzle_image, target):
         check.push(move)
     if len(moves) != len(p["moves_san"]):
         raise RuntimeError("Solution SAN/UCI lengths differ; refusing to render.")
+    silent_path = target.with_name(target.stem + "_silent.mp4")
+    audio_path = target.with_suffix(".wav")
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
          "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264",
-         "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target)],
+         "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(silent_path)],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
     )
 
@@ -232,8 +235,7 @@ def render_reel(p, puzzle_image, target):
         d = ImageDraw.Draw(frame)
         d.text((W//2, 48), "ONLINEMANIA CHESS ACADEMY", font=font(22, True), fill=gold, anchor="mt")
         d.text((W//2, 112), header, font=font(36, True), fill="#F7F8FC", anchor="mt")
-        d.text((W//2, 174), "STOCKFISH 19 VERIFIED MOVES", font=font(16, True), fill=gold, anchor="mt")
-        d.rounded_rectangle((board_left-8, board_top-8, board_left+board_size+8, board_top+board_size+8), radius=12, fill=gold)
+            d.rounded_rectangle((board_left-8, board_top-8, board_left+board_size+8, board_top+board_size+8), radius=12, fill=gold)
         for rank in range(7, -1, -1):
             for file in range(8):
                 x = board_left + file*cell
@@ -265,7 +267,7 @@ def render_reel(p, puzzle_image, target):
             d.text((board_left-18, board_top+row*cell+cell//2), str(8-row), font=font(17,True), fill="#F7F8FC", anchor="mm")
         d.rounded_rectangle((35, 1005, 685, 1218), radius=24, fill="#14294B", outline=gold, width=3)
         d.text((W//2, 1024), f"MOVE {move_no} / {total}" if total else "FIND THE BEST MOVE", font=font(20,True), fill=gold, anchor="mt")
-        d.text((W//2, 1074), san or "Watch the verified solution", font=font(32,True), fill="#FFFFFF", anchor="mt")
+        d.text((W//2, 1074), san or "Watch the solution", font=font(32,True), fill="#FFFFFF", anchor="mt")
         d.text((W//2, 1140), "FOLLOW @maniachessindia", font=font(20,True), fill=gold, anchor="mt")
         return frame
 
@@ -299,7 +301,7 @@ def render_reel(p, puzzle_image, target):
             board.push(move)
             for _ in range(5):
                 write(draw_frame(board, idx+1, len(moves), san,
-                                 highlight={move.from_square,move.to_square}, header="STOCKFISH VERIFIED"))
+                                 highlight={move.from_square,move.to_square}, header="PIECE IN MOTION"))
         for _ in range(FPS*2):
             write(draw_frame(board, len(moves), len(moves), " ".join(p["moves_san"]),
                              header="SOLUTION COMPLETE"))
@@ -308,6 +310,48 @@ def render_reel(p, puzzle_image, target):
         code = proc.wait()
         if code != 0:
             raise RuntimeError("ffmpeg animated solution render failed: " + err[-1200:])
+
+        # Original, voice-free wooden chess-piece SFX synchronized to each move.
+        import math, random, struct, wave
+        sample_rate = 44100
+        total_frames = FPS * 2 + len(moves) * 15 + FPS * 2
+        total_samples = int(total_frames / FPS * sample_rate)
+        audio = [0.0] * total_samples
+        rng = random.Random(20261209)
+        for idx, move in enumerate(moves):
+            board_at_move = source_board.copy()
+            for previous in moves[:idx]:
+                board_at_move.push(previous)
+            is_capture = board_at_move.is_capture(move)
+            start = int((2.0 + idx * 15 / FPS + 0.28) * sample_rate)
+            duration = 0.16 if is_capture else 0.12
+            count = int(duration * sample_rate)
+            base_freq = 520 if is_capture else 690
+            for j in range(count):
+                t = j / sample_rate
+                decay = math.exp(-t * (23 if is_capture else 31))
+                click = math.sin(2 * math.pi * base_freq * t) * 0.34
+                click += math.sin(2 * math.pi * (base_freq * 1.72) * t) * 0.12
+                click += (rng.random() * 2 - 1) * (0.11 if j < 500 else 0.025)
+                sample = click * decay * (0.82 if is_capture else 0.62)
+                pos = start + j
+                if pos < total_samples:
+                    audio[pos] = max(-1.0, min(1.0, audio[pos] + sample))
+        with wave.open(str(audio_path), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(sample_rate)
+            wav.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for v in audio))
+        mux = subprocess.run(
+            ["ffmpeg", "-y", "-i", str(silent_path), "-i", str(audio_path),
+             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
+             "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(target)],
+            capture_output=True, text=True
+        )
+        if mux.returncode != 0:
+            raise RuntimeError("ffmpeg audio mux failed: " + mux.stderr[-1200:])
+        silent_path.unlink(missing_ok=True)
+        audio_path.unlink(missing_ok=True)
     finally:
         if proc.poll() is None:
             proc.kill()
@@ -383,7 +427,7 @@ def render_board(p, title, target):
 def write_pack(selected, engine_name):
     OUT.mkdir(parents=True,exist_ok=True)
     day = datetime.now().strftime("%Y-%m-%d")
-    zip_path = OUT / f"ONLINEMANIA_DAILY_5_PUZZLES_{day}.zip"
+    zip_path = OUT / f"ONLINEMANIA_DAILY_6_PUZZLES_{day}.zip"
     with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as zf:
         for (folder,title,_),p in zip(CATEGORIES,selected):
             base = Path(folder)
@@ -396,16 +440,6 @@ def write_pack(selected, engine_name):
             reel_path = OUT / (p["id"] + "_reel.mp4")
             render_reel(p, tmp, reel_path)
             zf.write(reel_path, (base/"reel.mp4").as_posix())
-            ta_script = ("TAMIL VOICEOVER SCRIPT — TTS READY\\n"
-                "0–3s: வணக்கம் செஸ் நண்பர்களே! இன்றைய சவால் இதோ.\\n"
-                "3–10s: பத்து விநாடிகள். சரியான நகர்வைக் கண்டுபிடித்து கமெண்ட் செய்யுங்கள்.\\n"
-                "10–15s: இதுதான் தீர்வு: " + " ".join(p["moves_san"]) + ". தினசரி புதிர்களுக்கு @maniachessindia-ஐ Follow செய்யுங்கள்.\\n")
-            en_script = ("ENGLISH VOICEOVER SCRIPT — TTS READY\\n"
-                "0–3s: Hello chess friends! Here is today's challenge.\\n"
-                "3–10s: You have ten seconds. Find the best move and comment your answer.\\n"
-                "10–15s: The solution is " + " ".join(p["moves_san"]) + ". Follow @maniachessindia for daily chess puzzles.\\n")
-            zf.writestr((base/"voiceover_ta.txt").as_posix(), ta_script)
-            zf.writestr((base/"voiceover_en.txt").as_posix(), en_script)
             solution_path.unlink(missing_ok=True)
             reel_path.unlink(missing_ok=True)
             tmp.unlink(missing_ok=True)
@@ -415,6 +449,7 @@ def write_pack(selected, engine_name):
                 "03_PIN_SKEWER": "Find the pin or skewer. Which move wins?",
                 "04_SACRIFICE_ATTACK": "Would you sacrifice material here? Find the tactical breakthrough.",
                 "05_ENDGAME_BEST_MOVE": "Find the strongest endgame move. What is the winning plan?",
+                "06_GAMBIT": "Can you spot the opening gambit and calculate the tactical idea?",
             }.get(folder, "Find the best move.")
             caption = (
                 f"♞ ONLINEMANIA CHESS ACADEMY\n"
@@ -488,7 +523,7 @@ def main():
     LEDGER.write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")
     zip_path = write_pack(selected,engine_name)
     print(f"SUCCESS: {zip_path} ({zip_path.stat().st_size:,} bytes)")
-    print("Exactly five folders; all five puzzles passed legal replay and Stockfish top-move checks.")
+    print("Exactly six folders; all six puzzles passed legal replay and Stockfish top-move checks.")
 
 if __name__ == "__main__":
     main()
