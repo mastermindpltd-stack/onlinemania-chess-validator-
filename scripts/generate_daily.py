@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build five verified daily puzzle folders from the official Lichess puzzle dump."""
 from __future__ import annotations
-import csv, io, json, os, random, sys, hashlib, zipfile, shlex
+import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -185,6 +185,64 @@ def render_piece(piece, size):
     return PIECE_CACHE[key]
 
 
+
+def difficulty_label(rating):
+    rating = int(rating or 0)
+    if rating < 1400: return "EASY"
+    if rating < 1800: return "MEDIUM"
+    if rating < 2200: return "HARD"
+    return "MASTER"
+
+
+def render_solution_reveal(p, puzzle_image, target):
+    im = Image.open(puzzle_image).convert("RGB")
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((54, 1010, 1026, 1288), radius=28, fill="#0D1B3D", outline="#D4AF37", width=4)
+    d.text((540, 1035), "SOLUTION REVEAL", font=font(34, True), fill="#D4AF37", anchor="mt")
+    moves = "  ".join(p["moves_san"])
+    d.text((540, 1100), moves[:55], font=font(24, True), fill="#F7F8FC", anchor="mt")
+    d.text((540, 1250), f"{difficulty_label(p['rating'])}  •  RATING {p['rating']}", font=font(19, True), fill="#D4AF37", anchor="mt")
+    im.save(target, format="PNG", optimize=True)
+
+
+def render_reel(p, puzzle_image, target):
+    # 15-second vertical Reel: 10-second countdown followed by a solution reveal.
+    base = Image.open(puzzle_image).convert("RGB")
+    base.thumbnail((680, 850), Image.Resampling.LANCZOS)
+    bg = Image.new("RGB", (720, 1280), "#0D1B3D")
+    bg.paste(base, ((720-base.width)//2, 175))
+    proc = subprocess.Popen(
+        ["ffmpeg", "-y", "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
+         "-s", "720x1280", "-r", "10", "-i", "-", "-an", "-c:v", "libx264",
+         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target)],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
+    )
+    try:
+        for frame_no in range(150):
+            frame = bg.copy()
+            d = ImageDraw.Draw(frame)
+            d.text((360, 45), "ONLINEMANIA CHESS ACADEMY", font=font(23, True), fill="#D4AF37", anchor="mt")
+            if frame_no < 100:
+                remaining = 10 - (frame_no // 10)
+                d.rounded_rectangle((255, 1050, 465, 1170), radius=30, fill="#D4AF37")
+                d.text((360, 1060), str(remaining), font=font(78, True), fill="#0D1B3D", anchor="mt")
+                d.text((360, 1190), "COMMENT YOUR MOVE", font=font(24, True), fill="#F7F8FC", anchor="mt")
+            else:
+                d.rounded_rectangle((35, 1010, 685, 1215), radius=24, fill="#0D1B3D", outline="#D4AF37", width=3)
+                d.text((360, 1030), "SOLUTION", font=font(30, True), fill="#D4AF37", anchor="mt")
+                d.text((360, 1090), " ".join(p["moves_san"])[:42], font=font(23, True), fill="#F7F8FC", anchor="mt")
+                d.text((360, 1150), "FOLLOW @maniachessindia", font=font(21, True), fill="#D4AF37", anchor="mt")
+            proc.stdin.write(frame.tobytes())
+        proc.stdin.close()
+        err = proc.stderr.read().decode("utf-8", "replace")
+        code = proc.wait()
+        if code != 0:
+            raise RuntimeError("ffmpeg reel render failed: " + err[-1200:])
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+
+
 def render_board(p, title, target):
     # Premium ONLINEMANIA editorial layout: royal navy / white / metallic gold.
     W, H = 1080, 1350
@@ -219,6 +277,9 @@ def render_board(p, title, target):
         }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
     d.text((W//2, 282), challenge, font=font(23, True), fill=gold, anchor="mt")
     d.text((W//2, 314), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
+    rating_label = f"{difficulty_label(p['rating'])}  •  RATING {p['rating']}"
+    d.rounded_rectangle((390, 322, 690, 354), radius=14, fill=gold)
+    d.text((540, 325), rating_label, font=font(15, True), fill=deep, anchor="mt")
 
     board = chess.Board(p["fen"])
     left, top, size = 120, 346, 840
@@ -262,6 +323,24 @@ def write_pack(selected, engine_name):
             tmp = OUT / (p["id"] + ".png")
             render_board(p,title,tmp)
             zf.write(tmp, (base/"puzzle_image.png").as_posix())
+            solution_path = OUT / (p["id"] + "_solution.png")
+            render_solution_reveal(p, tmp, solution_path)
+            zf.write(solution_path, (base/"solution_reveal.png").as_posix())
+            reel_path = OUT / (p["id"] + "_reel.mp4")
+            render_reel(p, tmp, reel_path)
+            zf.write(reel_path, (base/"reel.mp4").as_posix())
+            ta_script = ("TAMIL VOICEOVER SCRIPT — TTS READY\\n"
+                "0–3s: வணக்கம் செஸ் நண்பர்களே! இன்றைய சவால் இதோ.\\n"
+                "3–10s: பத்து விநாடிகள். சரியான நகர்வைக் கண்டுபிடித்து கமெண்ட் செய்யுங்கள்.\\n"
+                "10–15s: இதுதான் தீர்வு: " + " ".join(p["moves_san"]) + ". தினசரி புதிர்களுக்கு @maniachessindia-ஐ Follow செய்யுங்கள்.\\n")
+            en_script = ("ENGLISH VOICEOVER SCRIPT — TTS READY\\n"
+                "0–3s: Hello chess friends! Here is today's challenge.\\n"
+                "3–10s: You have ten seconds. Find the best move and comment your answer.\\n"
+                "10–15s: The solution is " + " ".join(p["moves_san"]) + ". Follow @maniachessindia for daily chess puzzles.\\n")
+            zf.writestr((base/"voiceover_ta.txt").as_posix(), ta_script)
+            zf.writestr((base/"voiceover_en.txt").as_posix(), en_script)
+            solution_path.unlink(missing_ok=True)
+            reel_path.unlink(missing_ok=True)
             tmp.unlink(missing_ok=True)
             category_prompt = {
                 "01_CHECKMATE": "Can you find the forced checkmate? Name the mating move or line.",
