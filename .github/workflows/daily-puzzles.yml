@@ -54,18 +54,17 @@ jobs:
           path: .cache/lichess_db_puzzle.csv.zst
           key: ${{ steps.month.outputs.key }}
 
-      - name: Install Stockfish and Python dependencies
+      - name: Install Stockfish 19 WASM and Python dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y stockfish
+          node --version
+          npm install --no-save --no-package-lock stockfish@19.0.1
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          stockfish --version || true
 
       - name: Generate and verify today's five puzzles
         env:
           PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
-          STOCKFISH_PATH: /usr/games/stockfish
+          STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
           OUTPUT_DIR: dist
         run: python scripts/generate_daily.py
 
