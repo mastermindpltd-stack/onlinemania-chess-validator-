@@ -229,12 +229,12 @@ def write_pack(selected, engine_name):
                 "05_ENDGAME_BEST_MOVE": "Find the strongest endgame move. What is the winning plan?",
             }.get(folder, "Find the best move.")
             caption = (
-                f"♞ ONLINEMANIA CHESS ACADEMY\\n"
-                f"DAILY PUZZLE | {title.upper()}\\n\\n"
-                f"{category_prompt}\\n\\n"
-                "Pause, calculate, and comment your answer below.\\n"
-                "Challenge a friend and see who solves it first!\\n\\n"
-                "Follow @onlinemaniachessacademy for a fresh chess challenge every day.\\n\\n"
+                f"♞ ONLINEMANIA CHESS ACADEMY\n"
+                f"DAILY PUZZLE | {title.upper()}\n\n"
+                f"{category_prompt}\n\n"
+                "Pause, calculate, and comment your answer below.\n"
+                "Challenge a friend and see who solves it first!\n\n"
+                "Follow @onlinemaniachessacademy for a fresh chess challenge every day.\n\n"
                 "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #LearnChess #ChessTactics #ChessTraining"
             )
             zf.writestr((base/"caption.txt").as_posix(),caption)
