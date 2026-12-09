@@ -28,6 +28,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
       - name: Set monthly cache key
         id: month
         run: echo "key=lichess-puzzle-db-$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
@@ -59,7 +65,9 @@ jobs:
           node --version
           npm install --no-save --no-package-lock stockfish@19.0.1
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install --only-binary=:all: -r requirements.txt
+          python --version
+          node scripts/stockfish_bridge.cjs </dev/null || true
 
       - name: Generate and verify today's five puzzles
         env:
