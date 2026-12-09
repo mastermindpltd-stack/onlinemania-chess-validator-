@@ -228,7 +228,7 @@ def render_board(p, title, target):
     d.text((W//2, 1224), "SAVE THIS CHALLENGE  •  TAG A FRIEND", font=font(20, True), fill=sand, anchor="mt")
     d.rounded_rectangle((215, 1252, W-215, 1306), radius=27, fill=gold)
     d.text((W//2, 1263), "FOLLOW FOR DAILY CHESS PUZZLES", font=font(20, True), fill=deep, anchor="mt")
-    d.text((W//2, 1310), "@ONLINEMANIACHESSACADEMY", font=font(14, True), fill=gold, anchor="mt")
+    d.text((W//2, 1310), "@MANIACHESSINDIA", font=font(14, True), fill=gold, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def write_pack(selected, engine_name):
@@ -255,7 +255,7 @@ def write_pack(selected, engine_name):
                 f"{category_prompt}\n\n"
                 "Pause, calculate, and comment your answer below.\n"
                 "Challenge a friend and see who solves it first!\n\n"
-                "Follow @onlinemaniachessacademy for a fresh chess challenge every day.\n\n"
+                "Follow @maniachessindia for a fresh chess challenge every day.\n\n"
                 "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #LearnChess #ChessTactics #ChessTraining"
             )
             zf.writestr((base/"caption.txt").as_posix(),caption)
