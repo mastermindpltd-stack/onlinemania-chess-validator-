@@ -9,6 +9,8 @@ import chess
 import chess.engine
 import zstandard as zstd
 from PIL import Image, ImageDraw, ImageFont
+from io import BytesIO
+import cairosvg
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = Path(os.getenv("PUZZLE_DB", ".cache/lichess_db_puzzle.csv.zst"))
@@ -17,6 +19,8 @@ LEDGER = ROOT / "data" / "used_puzzles.json"
 ENGINE_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
 DEPTH = int(os.getenv("ENGINE_DEPTH", "15"))
 POOL_PER_CATEGORY = 160
+PIECE_ASSETS = ROOT / "assets" / "pieces" / "cburnett.json"
+PIECE_CACHE = {}
 
 CATEGORIES = [
     ("01_CHECKMATE", "Checkmate Challenge", lambda t: any(x in t for x in ("mateIn1","mateIn2","mateIn3"))),
@@ -170,44 +174,61 @@ def font(size, bold=False):
             return ImageFont.truetype(f, size)
     return ImageFont.load_default()
 
+def render_piece(piece, size):
+    """Rasterize the Cburnett SVG once per piece/size for crisp, filled pieces."""
+    key = (piece, size)
+    if key not in PIECE_CACHE:
+        assets = json.loads(PIECE_ASSETS.read_text(encoding="utf-8"))
+        png = cairosvg.svg2png(bytestring=assets[piece].encode("utf-8"),
+                               output_width=size, output_height=size)
+        PIECE_CACHE[key] = Image.open(BytesIO(png)).convert("RGBA")
+    return PIECE_CACHE[key]
+
+
 def render_board(p, title, target):
-    # ONLINEMANIA CHESS ACADEMY signature: forest green / sand / antique gold.
+    # Premium ONLINEMANIA editorial layout: forest green / warm walnut / sand / antique gold.
     W, H = 1080, 1350
     forest, deep, sand, gold = "#173f34", "#102b25", "#f1e5cb", "#c9a45b"
     im = Image.new("RGB", (W, H), deep)
     d = ImageDraw.Draw(im)
-    # Framed editorial header and brand lockup.
     d.rounded_rectangle((24, 24, W-24, H-24), radius=28, outline=gold, width=4)
-    d.text((W//2, 58), "♞  ONLINEMANIA", font=font(46, True), fill=sand, anchor="mt")
-    d.text((W//2, 116), "CHESS ACADEMY", font=font(25, True), fill=gold, anchor="mt")
-    d.line((150, 166, W-150, 166), fill=gold, width=3)
-    d.rounded_rectangle((185, 194, W-185, 274), radius=18, fill=forest, outline=gold, width=2)
-    d.text((W//2, 210), title.upper(), font=font(38, True), fill=sand, anchor="mt")
-    d.text((W//2, 300), "CAN YOU FIND THE BEST MOVE?", font=font(27, True), fill=gold, anchor="mt")
+    d.text((W//2, 52), "♞  ONLINEMANIA", font=font(46, True), fill=sand, anchor="mt")
+    d.text((W//2, 111), "CHESS ACADEMY", font=font(25, True), fill=gold, anchor="mt")
+    d.line((150, 160, W-150, 160), fill=gold, width=3)
+    d.rounded_rectangle((185, 184, W-185, 260), radius=18, fill=forest, outline=gold, width=2)
+    d.text((W//2, 198), title.upper(), font=font(36, True), fill=sand, anchor="mt")
+    d.text((W//2, 278), "CAN YOU FIND THE BEST MOVE?", font=font(26, True), fill=gold, anchor="mt")
+
     board = chess.Board(p["fen"])
-    left, top, size = 72, 360, 936
+    left, top, size = 120, 338, 840
     cell = size // 8
-    # Gold board frame; warm sand and walnut squares.
-    d.rounded_rectangle((left-10, top-10, left+size+10, top+size+10), radius=10, fill=gold)
-    pieces = {chess.KING:"♔", chess.QUEEN:"♕", chess.ROOK:"♖", chess.BISHOP:"♗", chess.KNIGHT:"♘", chess.PAWN:"♙"}
+    d.rounded_rectangle((left-10, top-10, left+size+10, top+size+10), radius=12, fill=gold)
     for rank in range(7, -1, -1):
         for file in range(8):
             x, y = left + file*cell, top + (7-rank)*cell
-            d.rectangle((x, y, x+cell, y+cell), fill="#efdfbd" if (rank+file)%2 else "#936b49")
+            d.rectangle((x, y, x+cell, y+cell), fill="#f0dfbd" if (rank+file)%2 else "#946c4b")
             piece = board.piece_at(chess.square(file, rank))
             if piece:
-                glyph = pieces[piece.piece_type]
-                color = "#fffdf4" if piece.color else "#171717"
-                d.text((x+cell//2, y+cell//2), glyph, font=font(86), fill=color, anchor="mm",
-                       stroke_width=2, stroke_fill="#493827" if piece.color else "#e8d7b9")
-    # Coordinates remain visible and consistent with the board orientation.
+                code = ("w" if piece.color else "b") + {chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
+                sprite = render_piece(code, 100)
+                alpha = sprite.getchannel("A")
+                shadow = Image.new("RGBA", sprite.size, (12, 9, 5, 0))
+                shadow.putalpha(alpha.point(lambda a: int(a * 0.24)))
+                px = x + (cell-sprite.width)//2
+                py = y + (cell-sprite.height)//2 + 3
+                im.paste(shadow, (px+2, py+3), shadow)
+                im.paste(sprite, (px, py), sprite)
+    d = ImageDraw.Draw(im)
     for file in range(8):
-        d.text((left+file*cell+cell//2, top+size+13), "abcdefgh"[file], font=font(22, True), fill=sand, anchor="mt")
+        d.text((left+file*cell+cell//2, top+size+11), "abcdefgh"[file], font=font(21, True), fill=sand, anchor="mt")
     for row in range(8):
-        d.text((left-29, top+row*cell+cell//2), str(8-row), font=font(22, True), fill=sand, anchor="mm")
-    d.line((130, 1275, W-130, 1275), fill=gold, width=2)
-    d.text((W//2, 1290), "SOLVE • COMMENT • FOLLOW", font=font(25, True), fill=sand, anchor="mt")
-    d.text((W//2, 1322), "@ONLINEMANIACHESSACADEMY", font=font(17, True), fill=gold, anchor="mt")
+        d.text((left-30, top+row*cell+cell//2), str(8-row), font=font(21, True), fill=sand, anchor="mm")
+
+    d.line((110, 1212, W-110, 1212), fill=gold, width=2)
+    d.text((W//2, 1224), "SAVE THIS CHALLENGE  •  TAG A FRIEND", font=font(20, True), fill=sand, anchor="mt")
+    d.rounded_rectangle((215, 1260, W-215, 1318), radius=28, fill=gold)
+    d.text((W//2, 1271), "FOLLOW FOR DAILY CHESS PUZZLES", font=font(21, True), fill=deep, anchor="mt")
+    d.text((W//2, 1323), "@ONLINEMANIACHESSACADEMY", font=font(15, True), fill=gold, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def write_pack(selected, engine_name):
