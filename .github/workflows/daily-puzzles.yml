@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "30 1 * * *" # 07:00 Asia/Kolkata
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/daily-puzzles.yml"
+      - "scripts/**"
+      - "requirements.txt"
 
 permissions:
   contents: write
@@ -23,14 +28,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set monthly cache key
+        id: month
+        run: echo "key=lichess-puzzle-db-$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
       - name: Restore monthly Lichess database cache
         id: dbcache
         uses: actions/cache/restore@v4
         with:
           path: .cache/lichess_db_puzzle.csv.zst
-          key: lichess-puzzle-db-${{ format('{0}-{1}', github.run_number, github.run_attempt) }}-${{ github.run_id }}
-          restore-keys: |
-            lichess-puzzle-db-
+          key: ${{ steps.month.outputs.key }}
 
       - name: Download official Lichess puzzle database if cache is empty
         if: steps.dbcache.outputs.cache-hit != 'true'
@@ -45,7 +52,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .cache/lichess_db_puzzle.csv.zst
-          key: lichess-puzzle-db-${{ github.run_number }}-${{ github.run_attempt }}-${{ github.run_id }}
+          key: ${{ steps.month.outputs.key }}
 
       - name: Install Stockfish and Python dependencies
         run: |
