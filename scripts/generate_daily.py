@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build five verified daily puzzle folders from the official Lichess puzzle dump."""
+"""Build six verified daily puzzle folders from the official Lichess puzzle dump."""
 from __future__ import annotations
 import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess
 from datetime import datetime, timezone
@@ -28,6 +28,7 @@ CATEGORIES = [
     ("03_PIN_SKEWER", "Pin & Skewer", lambda t: "pin" in t or "skewer" in t),
     ("04_SACRIFICE_ATTACK", "Sacrifice & Discovered Attack", lambda t: any(x in t for x in ("sacrifice","discoveredAttack","discoveredCheck"))),
     ("05_ENDGAME_BEST_MOVE", "Endgame & Best Move", lambda t: any(x in t for x in ("endgame","rookEndgame","pawnEndgame","bishopEndgame","knightEndgame","queenEndgame","zugzwang","promotion"))),
+    ("06_GAMBIT", "Gambit Tactics", lambda t: "gambit" in t or ("opening" in t and "sacrifice" in t)),
 ]
 
 def load_ledger():
@@ -205,42 +206,145 @@ def render_solution_reveal(p, puzzle_image, target):
 
 
 def render_reel(p, puzzle_image, target):
-    # 15-second vertical Reel: 10-second countdown followed by a solution reveal.
-    base = Image.open(puzzle_image).convert("RGB")
-    base.thumbnail((680, 850), Image.Resampling.LANCZOS)
-    bg = Image.new("RGB", (720, 1280), "#0D1B3D")
-    bg.paste(base, ((720-base.width)//2, 175))
+    """Render a vertical solution Reel with the verified UCI line animated on the board."""
+    W, H, FPS = 720, 1280, 12
+    board_left, board_top, board_size = 44, 260, 632
+    cell = board_size // 8
+    gold, navy, light, dark = "#D4AF37", "#0D1B3D", "#E8EDF7", "#536B96"
+    source_board = chess.Board(p["fen"])
+    moves = [chess.Move.from_uci(u) for u in p["moves_uci"]]
+    # Re-check the entire line immediately before rendering. Never animate an illegal move.
+    check = source_board.copy()
+    for move in moves:
+        if move not in check.legal_moves:
+            raise RuntimeError(f"Refusing to render illegal solution move: {move.uci()}")
+        check.push(move)
+    if len(moves) != len(p["moves_san"]):
+        raise RuntimeError("Solution SAN/UCI lengths differ; refusing to render.")
+    silent_path = target.with_name(target.stem + "_silent.mp4")
+    audio_path = target.with_suffix(".wav")
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
-         "-s", "720x1280", "-r", "10", "-i", "-", "-an", "-c:v", "libx264",
-         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target)],
+         "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264",
+         "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(silent_path)],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
     )
+
+    def draw_frame(board, move_no, total, san, moving=None, highlight=None, header="SOLUTION REVEAL"):
+        frame = Image.new("RGB", (W, H), navy)
+        d = ImageDraw.Draw(frame)
+        d.text((W//2, 48), "ONLINEMANIA CHESS ACADEMY", font=font(22, True), fill=gold, anchor="mt")
+        d.text((W//2, 112), header, font=font(36, True), fill="#F7F8FC", anchor="mt")
+        d.rounded_rectangle((board_left-8, board_top-8, board_left+board_size+8, board_top+board_size+8), radius=12, fill=gold)
+        for rank in range(7, -1, -1):
+            for file in range(8):
+                x = board_left + file*cell
+                y = board_top + (7-rank)*cell
+                sq = chess.square(file, rank)
+                color = light if (rank+file)%2 else dark
+                if highlight and sq in highlight:
+                    color = "#E8C85A" if color == light else "#8B7B35"
+                d.rectangle((x,y,x+cell,y+cell), fill=color)
+                piece = board.piece_at(sq)
+                if piece:
+                    if moving and sq == moving["from_sq"]:
+                        continue
+                    code = ("w" if piece.color else "b") + {chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
+                    sprite = render_piece(code, 88)
+                    px = x+(cell-sprite.width)//2
+                    py = y+(cell-sprite.height)//2+2
+                    frame.paste(sprite,(px,py),sprite)
+        if moving:
+            piece = moving["piece"]
+            code = ("w" if piece.color else "b") + {chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
+            sprite = render_piece(code, 88)
+            px = int(moving["x"]-sprite.width/2)
+            py = int(moving["y"]-sprite.height/2+2)
+            frame.paste(sprite,(px,py),sprite)
+        for file in range(8):
+            d.text((board_left+file*cell+cell//2, board_top+board_size+9), "abcdefgh"[file], font=font(17,True), fill="#F7F8FC", anchor="mt")
+        for row in range(8):
+            d.text((board_left-18, board_top+row*cell+cell//2), str(8-row), font=font(17,True), fill="#F7F8FC", anchor="mm")
+        d.rounded_rectangle((35, 1005, 685, 1218), radius=24, fill="#14294B", outline=gold, width=3)
+        d.text((W//2, 1024), f"MOVE {move_no} / {total}" if total else "FIND THE BEST MOVE", font=font(20,True), fill=gold, anchor="mt")
+        d.text((W//2, 1074), san or "Watch the solution", font=font(32,True), fill="#FFFFFF", anchor="mt")
+        d.text((W//2, 1140), "FOLLOW @maniachessindia", font=font(20,True), fill=gold, anchor="mt")
+        return frame
+
+    def write(frame):
+        proc.stdin.write(frame.tobytes())
+
     try:
-        for frame_no in range(150):
-            frame = bg.copy()
-            d = ImageDraw.Draw(frame)
-            d.text((360, 45), "ONLINEMANIA CHESS ACADEMY", font=font(23, True), fill="#D4AF37", anchor="mt")
-            if frame_no < 100:
-                remaining = 10 - (frame_no // 10)
-                d.rounded_rectangle((255, 1050, 465, 1170), radius=30, fill="#D4AF37")
-                d.text((360, 1060), str(remaining), font=font(78, True), fill="#0D1B3D", anchor="mt")
-                d.text((360, 1190), "COMMENT YOUR MOVE", font=font(24, True), fill="#F7F8FC", anchor="mt")
-            else:
-                d.rounded_rectangle((35, 1010, 685, 1215), radius=24, fill="#0D1B3D", outline="#D4AF37", width=3)
-                d.text((360, 1030), "SOLUTION", font=font(30, True), fill="#D4AF37", anchor="mt")
-                d.text((360, 1090), " ".join(p["moves_san"])[:42], font=font(23, True), fill="#F7F8FC", anchor="mt")
-                d.text((360, 1150), "FOLLOW @maniachessindia", font=font(21, True), fill="#D4AF37", anchor="mt")
-            proc.stdin.write(frame.tobytes())
+        # Opening title / initial position hold.
+        for _ in range(FPS*2):
+            write(draw_frame(source_board, 0, len(moves), "", header="THE SOLUTION"))
+        board = source_board.copy()
+        for idx, move in enumerate(moves):
+            moving_piece = board.piece_at(move.from_square)
+            if moving_piece is None:
+                raise RuntimeError("Missing moving piece while rendering verified line.")
+            san = board.san(move)
+            from_file, from_rank = chess.square_file(move.from_square), chess.square_rank(move.from_square)
+            to_file, to_rank = chess.square_file(move.to_square), chess.square_rank(move.to_square)
+            x1 = board_left + (from_file+0.5)*cell
+            y1 = board_top + (7-from_rank+0.5)*cell
+            x2 = board_left + (to_file+0.5)*cell
+            y2 = board_top + (7-to_rank+0.5)*cell
+            # Smooth interpolation: the actual piece sprite travels between the two square centers.
+            for frame_idx in range(10):
+                t = frame_idx/9
+                eased = t*t*(3-2*t)
+                moving = {"from_sq":move.from_square,"piece":moving_piece,
+                          "x":x1+(x2-x1)*eased,"y":y1+(y2-y1)*eased}
+                write(draw_frame(board, idx+1, len(moves), san, moving,
+                                 {move.from_square,move.to_square}, header="WATCH THE WINNING MOVE"))
+            board.push(move)
+            for _ in range(5):
+                write(draw_frame(board, idx+1, len(moves), san,
+                                 highlight={move.from_square,move.to_square}, header="PIECE IN MOTION"))
+        for _ in range(FPS*2):
+            write(draw_frame(board, len(moves), len(moves), " ".join(p["moves_san"]),
+                             header="SOLUTION COMPLETE"))
         proc.stdin.close()
         err = proc.stderr.read().decode("utf-8", "replace")
         code = proc.wait()
         if code != 0:
-            raise RuntimeError("ffmpeg reel render failed: " + err[-1200:])
+            raise RuntimeError("ffmpeg animated solution render failed: " + err[-1200:])
+
+        # Locally generated wooden-style chess-piece movement and capture SFX.
+        move_sfx = os.environ.get("CHESS_MOVE_SFX", "assets/sfx/chess-move.wav")
+        capture_sfx = os.environ.get("CHESS_CAPTURE_SFX", "assets/sfx/chess-capture.wav")
+        if not Path(move_sfx).is_file() or not Path(capture_sfx).is_file():
+            raise RuntimeError("Required local chess movement/capture SFX assets are missing.")
+        # Place the sound at the landing frame of each animated move (10 travel + 5 hold frames).
+        inputs = ["-i", str(silent_path)]
+        filters = []
+        labels = []
+        for idx, move in enumerate(moves):
+            board_at_move = source_board.copy()
+            for previous in moves[:idx]:
+                board_at_move.push(previous)
+            is_capture = board_at_move.is_capture(move)
+            asset = capture_sfx if is_capture else move_sfx
+            inputs += ["-i", asset]
+            input_no = idx + 1
+            delay_ms = int((2.0 + (idx * 15 + 10) / FPS) * 1000)
+            label = f"a{idx}"
+            filters.append(f"[{input_no}:a]adelay={delay_ms}|{delay_ms},volume=0.92[{label}]")
+            labels.append(f"[{label}]")
+        filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,alimiter=limit=0.95[aout]")
+        mux = subprocess.run(
+            ["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
+             "-map", "0:v:0", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac",
+             "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(target)],
+            capture_output=True, text=True
+        )
+        if mux.returncode != 0:
+            raise RuntimeError("ffmpeg real SFX mux failed: " + mux.stderr[-1600:])
+        silent_path.unlink(missing_ok=True)
     finally:
         if proc.poll() is None:
             proc.kill()
-
 
 def render_board(p, title, target):
     # Premium ONLINEMANIA editorial layout: royal navy / white / metallic gold.
@@ -273,6 +377,7 @@ def render_board(p, title, target):
             "03_PIN_SKEWER": f"{side} TO PLAY  •  FIND THE PIN / SKEWER",
             "04_SACRIFICE_ATTACK": f"{side} TO PLAY  •  FIND THE SACRIFICE",
             "05_ENDGAME_BEST_MOVE": f"{side} TO PLAY  •  FIND THE BEST MOVE",
+            "06_GAMBIT": f"{side} TO PLAY  •  FIND THE GAMBIT IDEA",
         }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
     d.text((W//2, 282), challenge, font=font(23, True), fill=gold, anchor="mt")
     d.text((W//2, 314), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
@@ -313,7 +418,7 @@ def render_board(p, title, target):
 def write_pack(selected, engine_name):
     OUT.mkdir(parents=True,exist_ok=True)
     day = datetime.now().strftime("%Y-%m-%d")
-    zip_path = OUT / f"ONLINEMANIA_DAILY_5_PUZZLES_{day}.zip"
+    zip_path = OUT / f"ONLINEMANIA_DAILY_6_PUZZLES_{day}.zip"
     with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as zf:
         for (folder,title,_),p in zip(CATEGORIES,selected):
             base = Path(folder)
@@ -326,16 +431,6 @@ def write_pack(selected, engine_name):
             reel_path = OUT / (p["id"] + "_reel.mp4")
             render_reel(p, tmp, reel_path)
             zf.write(reel_path, (base/"reel.mp4").as_posix())
-            ta_script = ("TAMIL VOICEOVER SCRIPT — TTS READY\\n"
-                "0–3s: வணக்கம் செஸ் நண்பர்களே! இன்றைய சவால் இதோ.\\n"
-                "3–10s: பத்து விநாடிகள். சரியான நகர்வைக் கண்டுபிடித்து கமெண்ட் செய்யுங்கள்.\\n"
-                "10–15s: இதுதான் தீர்வு: " + " ".join(p["moves_san"]) + ". தினசரி புதிர்களுக்கு @maniachessindia-ஐ Follow செய்யுங்கள்.\\n")
-            en_script = ("ENGLISH VOICEOVER SCRIPT — TTS READY\\n"
-                "0–3s: Hello chess friends! Here is today's challenge.\\n"
-                "3–10s: You have ten seconds. Find the best move and comment your answer.\\n"
-                "10–15s: The solution is " + " ".join(p["moves_san"]) + ". Follow @maniachessindia for daily chess puzzles.\\n")
-            zf.writestr((base/"voiceover_ta.txt").as_posix(), ta_script)
-            zf.writestr((base/"voiceover_en.txt").as_posix(), en_script)
             solution_path.unlink(missing_ok=True)
             reel_path.unlink(missing_ok=True)
             tmp.unlink(missing_ok=True)
@@ -345,6 +440,7 @@ def write_pack(selected, engine_name):
                 "03_PIN_SKEWER": "Find the pin or skewer. Which move wins?",
                 "04_SACRIFICE_ATTACK": "Would you sacrifice material here? Find the tactical breakthrough.",
                 "05_ENDGAME_BEST_MOVE": "Find the strongest endgame move. What is the winning plan?",
+                "06_GAMBIT": "Can you spot the opening gambit and calculate the tactical idea?",
             }.get(folder, "Find the best move.")
             caption = (
                 f"♞ ONLINEMANIA CHESS ACADEMY\n"
@@ -418,7 +514,7 @@ def main():
     LEDGER.write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")
     zip_path = write_pack(selected,engine_name)
     print(f"SUCCESS: {zip_path} ({zip_path.stat().st_size:,} bytes)")
-    print("Exactly five folders; all five puzzles passed legal replay and Stockfish top-move checks.")
+    print("Exactly six folders; all six puzzles passed legal replay and Stockfish top-move checks.")
 
 if __name__ == "__main__":
     main()

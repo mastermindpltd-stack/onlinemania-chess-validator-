@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: daily-chess-pack
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
@@ -66,6 +66,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
+      - name: Generate local wooden chess sound effects
+        run: |
+          python scripts/create_chess_sfx.py
+          test -s assets/sfx/chess-move.wav
+          test -s assets/sfx/chess-capture.wav
+
       - name: Install Stockfish 19 WASM and Python dependencies
         run: |
           node --version
@@ -74,7 +80,7 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt
           python --version
 
-      - name: Generate and verify today's five puzzles
+      - name: Generate and verify today's six puzzles
         env:
           PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
@@ -84,15 +90,15 @@ jobs:
       - name: Upload daily ZIP artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ONLINEMANIA_DAILY_5_PUZZLES_${{ github.run_id }}
-          path: dist/ONLINEMANIA_DAILY_5_PUZZLES_*.zip
+          name: ONLINEMANIA_DAILY_6_PUZZLES_${{ github.run_id }}
+          path: dist/ONLINEMANIA_DAILY_6_PUZZLES_*.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publish latest pack for the website
         run: |
           mkdir -p downloads
-          cp dist/ONLINEMANIA_DAILY_5_PUZZLES_*.zip downloads/latest.zip
+          cp dist/ONLINEMANIA_DAILY_6_PUZZLES_*.zip downloads/latest.zip
           printf '{"run_id":"%s","run_number":%s,"generated_at":"%s","file":"latest.zip"}\\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > downloads/latest.json
 
       - name: Persist duplicate ledger and publish website download

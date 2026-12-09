@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1730"><title>ONLINEMANIA · Solution Reel Studio</title>
+<link rel="stylesheet" href="solution-reel.css">
+</head>
+<body>
+<header><a href="./">♟ ONLINEMANIA <small>CHESS ACADEMY</small></a><span>STOCKFISH SOLUTION REEL</span></header>
+<main>
+<section class="intro"><p class="eyebrow">PUZZLE REVEAL STUDIO</p><h1>Watch the winning move.</h1><p>Verified moves become smooth, square-to-square chess-piece animation. No guessed or illegal moves.</p></section>
+<section class="studio">
+<div class="board-wrap"><div class="board-top"><span id="engineState" class="state waiting">WAITING FOR VERIFIED DATA</span><span id="moveCounter">0 / 0</span></div><div id="board" class="board" aria-label="Animated chessboard"></div><div class="controls"><button id="prev" disabled>← Back</button><button id="play" disabled>▶ Play solution</button><button id="next" disabled>Next →</button></div></div>
+<aside><p class="eyebrow">SOLUTION DETAILS</p><h2 id="puzzleTitle">No puzzle loaded</h2><p id="statusText">Load a Stockfish-verified solution JSON to begin.</p><div class="move-box"><small>MOVE NOTATION</small><strong id="moveText">—</strong></div><div class="proof"><b>Verification gate</b><ul><li id="legalCheck">Legal move replay: waiting</li><li id="engineCheck">Stockfish best move: waiting</li><li id="lineCheck">Solution line: waiting</li></ul></div><label for="jsonInput">Load verified solution JSON</label><input id="jsonInput" type="file" accept=".json,application/json"><p class="tiny">Only JSON carrying a successful Stockfish verification record is accepted. The public puzzle image and private answer key should remain separate.</p></aside>
+</section>
+</main>
+<script type="module" src="solution-reel.js"></script>
+</body></html>
