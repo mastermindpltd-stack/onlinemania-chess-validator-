@@ -243,16 +243,18 @@ def main():
     pools = collect_candidates()
     engine = chess.engine.SimpleEngine.popen_uci(shlex.split(ENGINE_PATH))
     try:
-        engine.configure({"Threads": 2, "Hash": 256})
+        engine.configure({"Hash": 256})
         engine_name = engine.id.get("name","Stockfish")
         selected = []
         selected_ids = set()
+        selected_positions = set()
+        selected_solutions = set()
         for name,title,_ in CATEGORIES:
             candidates = pools[name]
             random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d")+name).shuffle(candidates)
             accepted = None
             for p in candidates:
-                if p["id"] in selected_ids:
+                if p["id"] in selected_ids or p["position_sig"] in selected_positions or p["solution_sig"] in selected_solutions:
                     continue
                 ok, note = engine_verify(p,engine)
                 if ok:
@@ -263,6 +265,8 @@ def main():
                 raise RuntimeError(f"No puzzle passed strict engine checks for {name}; refusing to publish an unverified puzzle.")
             selected.append(accepted)
             selected_ids.add(accepted["id"])
+            selected_positions.add(accepted["position_sig"])
+            selected_solutions.add(accepted["solution_sig"])
             print(f"PASS {name}: {accepted['id']} — {accepted['engine_verification']}")
     finally:
         engine.quit()
