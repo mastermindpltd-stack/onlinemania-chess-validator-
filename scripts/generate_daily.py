@@ -311,45 +311,36 @@ def render_reel(p, puzzle_image, target):
         if code != 0:
             raise RuntimeError("ffmpeg animated solution render failed: " + err[-1200:])
 
-        # Original, voice-free wooden chess-piece SFX synchronized to each move.
-        import math, random, struct, wave
-        sample_rate = 44100
-        total_frames = FPS * 2 + len(moves) * 15 + FPS * 2
-        total_samples = int(total_frames / FPS * sample_rate)
-        audio = [0.0] * total_samples
-        rng = random.Random(20261209)
+        # Real wooden-board chess SFX (CC0 assets downloaded by the workflow).
+        move_sfx = os.environ.get("CHESS_MOVE_SFX", "assets/sfx/chess-move.mp3")
+        capture_sfx = os.environ.get("CHESS_CAPTURE_SFX", "assets/sfx/chess-capture.mp3")
+        if not Path(move_sfx).is_file() or not Path(capture_sfx).is_file():
+            raise RuntimeError("Required real chess movement/capture SFX assets are missing.")
+        # Place the sound at the landing frame of each animated move (10 travel + 5 hold frames).
+        inputs = ["-i", str(silent_path)]
+        filters = []
+        labels = []
         for idx, move in enumerate(moves):
             board_at_move = source_board.copy()
             for previous in moves[:idx]:
                 board_at_move.push(previous)
             is_capture = board_at_move.is_capture(move)
-            start = int((2.0 + idx * 15 / FPS + 0.28) * sample_rate)
-            duration = 0.16 if is_capture else 0.12
-            count = int(duration * sample_rate)
-            base_freq = 520 if is_capture else 690
-            for j in range(count):
-                t = j / sample_rate
-                decay = math.exp(-t * (23 if is_capture else 31))
-                click = math.sin(2 * math.pi * base_freq * t) * 0.34
-                click += math.sin(2 * math.pi * (base_freq * 1.72) * t) * 0.12
-                click += (rng.random() * 2 - 1) * (0.11 if j < 500 else 0.025)
-                sample = click * decay * (0.82 if is_capture else 0.62)
-                pos = start + j
-                if pos < total_samples:
-                    audio[pos] = max(-1.0, min(1.0, audio[pos] + sample))
-        with wave.open(str(audio_path), "wb") as wav:
-            wav.setnchannels(1)
-            wav.setsampwidth(2)
-            wav.setframerate(sample_rate)
-            wav.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for v in audio))
+            asset = capture_sfx if is_capture else move_sfx
+            inputs += ["-i", asset]
+            input_no = idx + 1
+            delay_ms = int((2.0 + (idx * 15 + 10) / FPS) * 1000)
+            label = f"a{idx}"
+            filters.append(f"[{input_no}:a]adelay={delay_ms}|{delay_ms},volume=0.92[{label}]")
+            labels.append(f"[{label}]")
+        filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,alimiter=limit=0.95[aout]")
         mux = subprocess.run(
-            ["ffmpeg", "-y", "-i", str(silent_path), "-i", str(audio_path),
-             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
-             "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(target)],
+            ["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
+             "-map", "0:v:0", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac",
+             "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(target)],
             capture_output=True, text=True
         )
         if mux.returncode != 0:
-            raise RuntimeError("ffmpeg audio mux failed: " + mux.stderr[-1200:])
+            raise RuntimeError("ffmpeg real SFX mux failed: " + mux.stderr[-1600:])
         silent_path.unlink(missing_ok=True)
         audio_path.unlink(missing_ok=True)
     finally:
