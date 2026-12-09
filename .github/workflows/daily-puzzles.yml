@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/daily-puzzles.yml"
       - "scripts/**"
+      - "assets/onlinemania_logo.png"
       - "requirements.txt"
 
 permissions:
