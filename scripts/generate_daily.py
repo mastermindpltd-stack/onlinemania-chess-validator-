@@ -361,7 +361,9 @@ def render_reel(p, puzzle_image, target, folder):
             label = f"a{idx}"
             filters.append(f"[{input_no}:a]adelay={delay_ms}|{delay_ms},volume=0.92[{label}]")
             labels.append(f"[{label}]")
-        filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,alimiter=limit=0.95[aout]")
+        # Pad the mixed SFX track so a short final sound cannot truncate the
+        # video; -shortest will then end on the full video duration.
+        filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,alimiter=limit=0.95,apad[aout]")
         mux = subprocess.run(
             ["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
              "-map", "0:v:0", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac",
