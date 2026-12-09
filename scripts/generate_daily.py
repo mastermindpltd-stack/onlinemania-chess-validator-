@@ -186,9 +186,9 @@ def render_piece(piece, size):
 
 
 def render_board(p, title, target):
-    # Premium ONLINEMANIA editorial layout: forest green / warm walnut / sand / antique gold.
+    # Premium ONLINEMANIA editorial layout: royal navy / white / metallic gold.
     W, H = 1080, 1350
-    forest, deep, sand, gold = "#173f34", "#102b25", "#f1e5cb", "#c9a45b"
+    forest, deep, sand, gold = "#17366B", "#0D1B3D", "#F7F8FC", "#D4AF37"
     im = Image.new("RGB", (W, H), deep)
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((24, 24, W-24, H-24), radius=28, outline=gold, width=4)
@@ -197,7 +197,20 @@ def render_board(p, title, target):
     d.line((150, 160, W-150, 160), fill=gold, width=3)
     d.rounded_rectangle((185, 184, W-185, 260), radius=18, fill=forest, outline=gold, width=2)
     d.text((W//2, 198), title.upper(), font=font(36, True), fill=sand, anchor="mt")
-    d.text((W//2, 278), "CAN YOU FIND THE BEST MOVE?", font=font(26, True), fill=gold, anchor="mt")
+    side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
+    mate_theme = next((x for x in p["themes"] if x in ("mateIn1", "mateIn2", "mateIn3")), None)
+    if mate_theme:
+        mate_count = mate_theme.replace("mateIn", "")
+        challenge = f"{side} TO PLAY  •  CHECKMATE IN {mate_count}"
+    else:
+        challenge = {
+            "02_FORK_PUZZLE": f"{side} TO PLAY  •  FIND THE FORK",
+            "03_PIN_SKEWER": f"{side} TO PLAY  •  FIND THE PIN / SKEWER",
+            "04_SACRIFICE_ATTACK": f"{side} TO PLAY  •  FIND THE SACRIFICE",
+            "05_ENDGAME_BEST_MOVE": f"{side} TO PLAY  •  FIND THE BEST MOVE",
+        }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
+    d.text((W//2, 274), challenge, font=font(23, True), fill=gold, anchor="mt")
+    d.text((W//2, 306), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
 
     board = chess.Board(p["fen"])
     left, top, size = 120, 338, 840
@@ -206,7 +219,7 @@ def render_board(p, title, target):
     for rank in range(7, -1, -1):
         for file in range(8):
             x, y = left + file*cell, top + (7-rank)*cell
-            d.rectangle((x, y, x+cell, y+cell), fill="#f0dfbd" if (rank+file)%2 else "#946c4b")
+            d.rectangle((x, y, x+cell, y+cell), fill="#E8EDF7" if (rank+file)%2 else "#536B96")
             piece = board.piece_at(chess.square(file, rank))
             if piece:
                 code = ("w" if piece.color else "b") + {chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
@@ -228,7 +241,7 @@ def render_board(p, title, target):
     d.text((W//2, 1224), "SAVE THIS CHALLENGE  •  TAG A FRIEND", font=font(20, True), fill=sand, anchor="mt")
     d.rounded_rectangle((215, 1252, W-215, 1306), radius=27, fill=gold)
     d.text((W//2, 1263), "FOLLOW FOR DAILY CHESS PUZZLES", font=font(20, True), fill=deep, anchor="mt")
-    d.text((W//2, 1310), "@MANIACHESSINDIA", font=font(14, True), fill=gold, anchor="mt")
+    d.text((W//2, 1310), "@maniachessindia", font=font(14, True), fill=gold, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def write_pack(selected, engine_name):
