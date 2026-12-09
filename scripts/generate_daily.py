@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build five verified daily puzzle folders from the official Lichess puzzle dump."""
 from __future__ import annotations
-import csv, io, json, os, random, sys, hashlib, zipfile
+import csv, io, json, os, random, sys, hashlib, zipfile, shlex
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -241,7 +241,7 @@ def write_pack(selected, engine_name):
 def main():
     ledger = load_ledger()
     pools = collect_candidates()
-    engine = chess.engine.SimpleEngine.popen_uci(ENGINE_PATH)
+    engine = chess.engine.SimpleEngine.popen_uci(shlex.split(ENGINE_PATH))
     try:
         engine.configure({"Threads": 2, "Hash": 256})
         engine_name = engine.id.get("name","Stockfish")
