@@ -66,6 +66,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
+      - name: Download CC0 wooden chess sound effects
+        run: |
+          mkdir -p assets/sfx
+          curl -fL --retry 4 https://sfxmint.com/dl/chess-06.mp3 -o assets/sfx/chess-move.mp3
+          curl -fL --retry 4 https://sfxmint.com/dl/chess-02.mp3 -o assets/sfx/chess-capture.mp3
+          test -s assets/sfx/chess-move.mp3
+          test -s assets/sfx/chess-capture.mp3
+
       - name: Install Stockfish 19 WASM and Python dependencies
         run: |
           node --version
