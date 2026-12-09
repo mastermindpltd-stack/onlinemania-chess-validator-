@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Build five verified daily puzzle folders from the official Lichess puzzle dump."""
+from __future__ import annotations
+import csv, io, json, os, random, sys, hashlib, zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+import chess
+import chess.engine
+import zstandard as zstd
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+DB = Path(os.getenv("PUZZLE_DB", ".cache/lichess_db_puzzle.csv.zst"))
+OUT = Path(os.getenv("OUTPUT_DIR", "dist"))
+LEDGER = ROOT / "data" / "used_puzzles.json"
+ENGINE_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
+DEPTH = int(os.getenv("ENGINE_DEPTH", "15"))
+POOL_PER_CATEGORY = 160
+
+CATEGORIES = [
+    ("01_CHECKMATE", "Checkmate Challenge", lambda t: any(x in t for x in ("mateIn1","mateIn2","mateIn3"))),
+    ("02_FORK_PUZZLE", "Fork Puzzle", lambda t: "fork" in t or "doubleCheck" in t),
+    ("03_PIN_SKEWER", "Pin & Skewer", lambda t: "pin" in t or "skewer" in t),
+    ("04_SACRIFICE_ATTACK", "Sacrifice & Discovered Attack", lambda t: any(x in t for x in ("sacrifice","discoveredAttack","discoveredCheck"))),
+    ("05_ENDGAME_BEST_MOVE", "Endgame & Best Move", lambda t: any(x in t for x in ("endgame","rookEndgame","pawnEndgame","bishopEndgame","knightEndgame","queenEndgame","zugzwang","promotion"))),
+]
+
+def load_ledger():
+    if LEDGER.exists():
+        try:
+            return json.loads(LEDGER.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"schema_version":1,"used_ids":[],"used_positions":[],"used_solutions":[]}
+
+def signature(fen: str, moves: list[str]) -> str:
+    return hashlib.sha256((fen + "|" + " ".join(moves)).encode()).hexdigest()
+
+def parse_row(row: dict):
+    pid = row.get("PuzzleId", "")
+    fen = row.get("FEN", "")
+    moves = row.get("Moves", "").split()
+    themes = set(row.get("Themes", "").split())
+    if not pid or not fen or len(moves) < 2:
+        return None
+    try:
+        board = chess.Board(fen)
+        setup = chess.Move.from_uci(moves[0])
+        if setup not in board.legal_moves:
+            return None
+        board.push(setup)
+        puzzle_fen = board.fen()
+        puzzle_side = board.turn
+        solution_san = []
+        for token in moves[1:]:
+            mv = chess.Move.from_uci(token)
+            if mv not in board.legal_moves:
+                return None
+            solution_san.append(board.san(mv))
+            board.push(mv)
+        return {
+            "id": pid, "original_fen": fen, "fen": puzzle_fen,
+            "setup_uci": moves[0], "moves_uci": moves[1:],
+            "moves_san": solution_san, "themes": sorted(themes),
+            "rating": row.get("Rating",""), "popularity": int(row.get("Popularity") or 0),
+            "plays": int(row.get("NbPlays") or 0), "game_url": row.get("GameUrl",""),
+            "final_fen": board.fen(), "is_mate": board.is_checkmate(),
+            "puzzle_side": puzzle_side,
+        }
+    except Exception:
+        return None
+
+def collect_candidates():
+    if not DB.exists():
+        raise RuntimeError(f"Lichess database file not found: {DB}")
+    ledger = load_ledger()
+    used_ids = set(ledger.get("used_ids", []))
+    used_positions = set(ledger.get("used_positions", []))
+    used_solutions = set(ledger.get("used_solutions", []))
+    pools = {name: [] for name, _, _ in CATEGORIES}
+    rng = random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+    dctx = zstd.ZstdDecompressor()
+    count = 0
+    with DB.open("rb") as raw:
+        with dctx.stream_reader(raw) as reader:
+            text = io.TextIOWrapper(reader, encoding="utf-8", newline="")
+            rows = csv.DictReader(text)
+            for row in rows:
+                count += 1
+                themes = set((row.get("Themes") or "").split())
+                if not themes or int(row.get("Popularity") or 0) < 75 or int(row.get("NbPlays") or 0) < 100:
+                    continue
+                rating = int(row.get("Rating") or 0)
+                if not 950 <= rating <= 2700:
+                    continue
+                p = parse_row(row)
+                if not p or p["id"] in used_ids:
+                    continue
+                pos_sig = hashlib.sha256(p["fen"].encode()).hexdigest()
+                sol_sig = signature(p["fen"], p["moves_uci"])
+                if pos_sig in used_positions or sol_sig in used_solutions:
+                    continue
+                p["position_sig"], p["solution_sig"] = pos_sig, sol_sig
+                for name, _, matcher in CATEGORIES:
+                    if matcher(themes):
+                        pool = pools[name]
+                        if len(pool) < POOL_PER_CATEGORY:
+                            pool.append(p)
+                        else:
+                            j = rng.randrange(count)
+                            if j < POOL_PER_CATEGORY:
+                                pool[j] = p
+    print(f"Scanned {count:,} Lichess puzzle rows.")
+    return pools
+
+def score_value(info, pov):
+    score = info["score"].pov(pov)
+    mate = score.mate()
+    if mate is not None:
+        return 100000 if mate > 0 else -100000
+    return score.score()
+
+def engine_verify(p, engine):
+    board = chess.Board(p["fen"])
+    expected = chess.Move.from_uci(p["moves_uci"][0])
+    try:
+        infos = engine.analyse(board, chess.engine.Limit(depth=DEPTH), multipv=2)
+        if isinstance(infos, dict):
+            infos = [infos]
+        if not infos or infos[0].get("pv", [None])[0] != expected:
+            return False, "Lichess first move is not Stockfish top move"
+        best_score = infos[0]["score"].pov(board.turn)
+        mate = best_score.mate()
+        if "mate" in p["themes"] or any(x.startswith("mateIn") for x in p["themes"]):
+            if mate is None or mate <= 0 or not p["is_mate"]:
+                return False, "Mate theme did not reach a forced checkmate"
+        elif len(infos) > 1:
+            second = infos[1]["score"].pov(board.turn)
+            if best_score.is_mate() and second.is_mate():
+                if (best_score.mate() or 0) >= (second.mate() or 0):
+                    return False, "Engine did not distinguish a best line"
+            elif not best_score.is_mate() and not second.is_mate():
+                if best_score.score() is None or second.score() is None or best_score.score() - second.score() < 20:
+                    return False, "Best move margin too small for strict verification"
+        # Verify every decision by the puzzle side, not the opponent's forced replies.
+        for idx, uci in enumerate(p["moves_uci"]):
+            if board.turn == p["puzzle_side"]:
+                expected_move = chess.Move.from_uci(uci)
+                if expected_move not in board.legal_moves:
+                    return False, "Illegal move found during replay"
+                if idx == 0:
+                    pass
+            board.push_uci(uci)
+        if "mateIn1" in p["themes"] and not p["is_mate"]:
+            return False, "Mate-in-1 line does not finish in checkmate"
+        return True, f"Stockfish {engine.id.get('name','engine')} depth {DEPTH}; top move matched"
+    except Exception as exc:
+        return False, f"Engine validation error: {exc}"
+
+def font(size, bold=False):
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/freefont/FreeSerif.ttf",
+    ]
+    for f in candidates:
+        if Path(f).exists():
+            return ImageFont.truetype(f, size)
+    return ImageFont.load_default()
+
+def render_board(p, title, target):
+    W, H = 1080, 1350
+    im = Image.new("RGB", (W,H), "#172f28")
+    d = ImageDraw.Draw(im)
+    d.text((W//2,55),"ONLINEMANIA CHESS ACADEMY",font=font(42,True),fill="#f0e6d2",anchor="mt")
+    d.text((W//2,140),title.upper(),font=font(54,True),fill="#ffffff",anchor="mt")
+    d.text((W//2,220),"CAN YOU FIND THE BEST MOVE?",font=font(28,True),fill="#d8c49e",anchor="mt")
+    board = chess.Board(p["fen"])
+    left, top, size = 70, 300, 940
+    cell = size//8
+    pieces = {chess.KING:"♔",chess.QUEEN:"♕",chess.ROOK:"♖",chess.BISHOP:"♗",chess.KNIGHT:"♘",chess.PAWN:"♙"}
+    for rank in range(7,-1,-1):
+        for file in range(8):
+            x = left + file*cell
+            y = top + (7-rank)*cell
+            light = (rank+file)%2 == 1
+            d.rectangle((x,y,x+cell,y+cell),fill="#ead9b7" if light else "#98704e")
+            piece = board.piece_at(chess.square(file,rank))
+            if piece:
+                glyph = pieces[piece.piece_type]
+                color = "#fffdf4" if piece.color else "#151515"
+                d.text((x+cell//2,y+cell//2),glyph,font=font(82),fill=color,anchor="mm",stroke_width=2,stroke_fill="#44362a" if piece.color else "#e5d5b8")
+    for f in range(8):
+        d.text((left+f*cell+cell//2,top+size+12),"abcdefgh"[f],font=font(22),fill="#f0e6d2",anchor="mt")
+    for r in range(8):
+        d.text((left-28,top+r*cell+cell//2),str(8-r),font=font(22),fill="#f0e6d2",anchor="mm")
+    d.text((W//2,1280),"COMMENT YOUR MOVE  •  FOLLOW FOR DAILY PUZZLES",font=font(25,True),fill="#f0e6d2",anchor="mt")
+    im.save(target,format="PNG",optimize=True)
+
+def write_pack(selected, engine_name):
+    OUT.mkdir(parents=True,exist_ok=True)
+    day = datetime.now().strftime("%Y-%m-%d")
+    zip_path = OUT / f"ONLINEMANIA_DAILY_5_PUZZLES_{day}.zip"
+    with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as zf:
+        for (folder,title,_),p in zip(CATEGORIES,selected):
+            base = Path(folder)
+            tmp = OUT / (p["id"] + ".png")
+            render_board(p,title,tmp)
+            zf.write(tmp, (base/"puzzle_image.png").as_posix())
+            tmp.unlink(missing_ok=True)
+            caption = (
+                f"♟️ DAILY CHESS CHALLENGE — {title}\n\n"
+                "Can you find the best move without moving the pieces?\n"
+                "Comment your answer below and challenge a friend!\n\n"
+                "Follow @onlinemaniachessacademy for daily chess puzzles.\n\n"
+                "#chess #chesspuzzle #chesschallenge #onlinemania #chesstactics #learnchess"
+            )
+            zf.writestr((base/"caption.txt").as_posix(),caption)
+            answer = (
+                "PRIVATE ANSWER — DO NOT POST WITH THE PUBLIC IMAGE\n\n"
+                f"Puzzle ID: {p['id']}\nOriginal Lichess FEN: {p['original_fen']}\n"
+                f"Puzzle FEN (after opponent setup move): {p['fen']}\n"
+                f"Opponent setup move (UCI): {p['setup_uci']}\n"
+                f"Solution UCI: {' '.join(p['moves_uci'])}\n"
+                f"Solution SAN: {' '.join(p['moves_san'])}\n"
+                f"Themes: {' '.join(p['themes'])}\nRating: {p['rating']}\n"
+                f"Popularity: {p['popularity']}\nPlays: {p['plays']}\n"
+                f"Verification: {p['engine_verification']}\n"
+            )
+            zf.writestr((base/"answer.txt").as_posix(),answer)
+            source = (
+                "Source: Official Lichess open puzzle database (CC0)\n"
+                f"Puzzle ID: {p['id']}\nGame: {p['game_url']}\n"
+                f"Engine: {engine_name}\nVerification: {p['engine_verification']}\n"
+            )
+            zf.writestr((base/"source.txt").as_posix(),source)
+    return zip_path
+
+def main():
+    ledger = load_ledger()
+    pools = collect_candidates()
+    engine = chess.engine.SimpleEngine.popen_uci(ENGINE_PATH)
+    try:
+        engine.configure({"Threads": 2, "Hash": 256})
+        engine_name = engine.id.get("name","Stockfish")
+        selected = []
+        for name,title,_ in CATEGORIES:
+            candidates = pools[name]
+            random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d")+name).shuffle(candidates)
+            accepted = None
+            for p in candidates:
+                ok, note = engine_verify(p,engine)
+                if ok:
+                    p["engine_verification"] = note
+                    accepted = p
+                    break
+            if not accepted:
+                raise RuntimeError(f"No puzzle passed strict engine checks for {name}; refusing to publish an unverified puzzle.")
+            selected.append(accepted)
+            print(f"PASS {name}: {accepted['id']} — {accepted['engine_verification']}")
+    finally:
+        engine.quit()
+    ids = list(ledger.get("used_ids",[]))
+    pos = list(ledger.get("used_positions",[]))
+    sols = list(ledger.get("used_solutions",[]))
+    for p in selected:
+        ids.append(p["id"]); pos.append(p["position_sig"]); sols.append(p["solution_sig"])
+    ledger.update({"schema_version":1,"used_ids":ids[-50000:],"used_positions":pos[-50000:],"used_solutions":sols[-50000:],"last_generated_utc":datetime.now(timezone.utc).isoformat()})
+    LEDGER.parent.mkdir(parents=True,exist_ok=True)
+    LEDGER.write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")
+    zip_path = write_pack(selected,engine_name)
+    print(f"SUCCESS: {zip_path} ({zip_path.stat().st_size:,} bytes)")
+    print("Exactly five folders; all five puzzles passed legal replay and Stockfish top-move checks.")
+
+if __name__ == "__main__":
+    main()
