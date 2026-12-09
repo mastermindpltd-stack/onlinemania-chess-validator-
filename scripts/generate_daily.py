@@ -311,11 +311,11 @@ def render_reel(p, puzzle_image, target):
         if code != 0:
             raise RuntimeError("ffmpeg animated solution render failed: " + err[-1200:])
 
-        # Real wooden-board chess SFX (CC0 assets downloaded by the workflow).
-        move_sfx = os.environ.get("CHESS_MOVE_SFX", "assets/sfx/chess-move.mp3")
-        capture_sfx = os.environ.get("CHESS_CAPTURE_SFX", "assets/sfx/chess-capture.mp3")
+        # Locally generated wooden-style chess-piece movement and capture SFX.
+        move_sfx = os.environ.get("CHESS_MOVE_SFX", "assets/sfx/chess-move.wav")
+        capture_sfx = os.environ.get("CHESS_CAPTURE_SFX", "assets/sfx/chess-capture.wav")
         if not Path(move_sfx).is_file() or not Path(capture_sfx).is_file():
-            raise RuntimeError("Required real chess movement/capture SFX assets are missing.")
+            raise RuntimeError("Required local chess movement/capture SFX assets are missing.")
         # Place the sound at the landing frame of each animated move (10 travel + 5 hold frames).
         inputs = ["-i", str(silent_path)]
         filters = []
