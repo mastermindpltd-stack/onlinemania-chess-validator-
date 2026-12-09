@@ -61,6 +61,11 @@ jobs:
           path: .cache/lichess_db_puzzle.csv.zst
           key: ${{ steps.month.outputs.key }}
 
+      - name: Install FFmpeg for vertical Reel rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Install Stockfish 19 WASM and Python dependencies
         run: |
           node --version
