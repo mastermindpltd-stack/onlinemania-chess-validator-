@@ -267,7 +267,15 @@ def render_reel(p, puzzle_image, target):
             d.text((board_left-18, board_top+row*cell+cell//2), str(8-row), font=font(17,True), fill="#F7F8FC", anchor="mm")
         d.rounded_rectangle((35, 1005, 685, 1218), radius=24, fill="#14294B", outline=gold, width=3)
         d.text((W//2, 1024), f"MOVE {move_no} / {total}" if total else "FIND THE BEST MOVE", font=font(20,True), fill=gold, anchor="mt")
-        d.text((W//2, 1074), san or "Watch the solution", font=font(32,True), fill="#FFFFFF", anchor="mt")
+        # Fit long challenge/solution labels inside the panel; never crop text at the edges.
+        label = san or "Watch the solution"
+        label_size = 32
+        while label_size > 19:
+            label_font = font(label_size, True)
+            if d.textbbox((0, 0), label, font=label_font)[2] <= 610:
+                break
+            label_size -= 1
+        d.text((W//2, 1074), label, font=font(label_size,True), fill="#FFFFFF", anchor="mt")
         d.text((W//2, 1140), "FOLLOW @maniachessindia", font=font(20,True), fill=gold, anchor="mt")
         return frame
 
@@ -285,6 +293,8 @@ def render_reel(p, puzzle_image, target):
             challenge_text = f"{side_to_play} TO PLAY — FIND THE FORK"
         elif "pin" in p["themes"] or "skewer" in p["themes"]:
             challenge_text = f"{side_to_play} TO PLAY — FIND THE PIN / SKEWER"
+        elif "opening" in p["themes"] and "sacrifice" in p["themes"]:
+            challenge_text = f"{side_to_play} TO PLAY — FIND THE OPENING GAMBIT IDEA"
         elif "sacrifice" in p["themes"]:
             challenge_text = f"{side_to_play} TO PLAY — FIND THE SACRIFICE"
         elif "endgame" in p["themes"]:
