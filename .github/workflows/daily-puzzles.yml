@@ -85,14 +85,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ONLINEMANIA_DAILY_5_PUZZLES_${{ github.run_id }}
-          path: dist/ONLINEMANIA_DAILY_5_PUZZLES_*.zip
+          path: dist/ONLINEMANIA_DAILY_6_PUZZLES_*.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publish latest pack for the website
         run: |
           mkdir -p downloads
-          cp dist/ONLINEMANIA_DAILY_5_PUZZLES_*.zip downloads/latest.zip
+          cp dist/ONLINEMANIA_DAILY_6_PUZZLES_*.zip downloads/latest.zip
           printf '{"run_id":"%s","run_number":%s,"generated_at":"%s","file":"latest.zip"}\\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > downloads/latest.json
 
       - name: Persist duplicate ledger and publish website download
