@@ -218,12 +218,15 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             # obscuring the actual Staunton piece or changing the board.
             for trail_distance, trail_alpha in ((0.16, 34), (0.30, 20)):
                 trail_progress=max(0.0,progress-trail_distance)
-                if trail_progress <= 0:
+                # Trail silhouettes fade out as the piece reaches the target;
+                # no stationary ghost remains during the post-move hold.
+                visible_alpha=int(trail_alpha*min(1.0,max(0.0,(1.0-progress)*3.0)))
+                if trail_progress <= 0 or visible_alpha <= 0:
                     continue
                 trail_x=LEFT+(fx+0.5+(tx-fx)*trail_progress)*CELL
                 trail_y=TOP+(7-fy+(fy-ty)*trail_progress)*CELL
                 ghost=piece_sprite(moving_piece,104).copy()
-                ghost.putalpha(ghost.getchannel("A").point(lambda value: value*trail_alpha//255))
+                ghost.putalpha(ghost.getchannel("A").point(lambda value: value*visible_alpha//255))
                 im.paste(ghost,(int(trail_x-52),int(trail_y-52)),ghost)
             cx = LEFT + (fx + 0.5 + (tx-fx)*progress) * CELL
             cy = TOP + (7-fy + (fy-ty)*progress) * CELL
