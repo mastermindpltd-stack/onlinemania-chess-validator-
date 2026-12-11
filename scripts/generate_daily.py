@@ -896,7 +896,8 @@ def main():
             for p in candidates:
                 if p["id"] in selected_ids or p["position_sig"] in selected_positions or p["solution_sig"] in selected_solutions:
                     continue
-                ok, note = engine_verify(p,engine)                if ok:
+                ok, note = engine_verify(p,engine)
+                if ok:
                     p["engine_verification"] = note
                     accepted = p
                     break
