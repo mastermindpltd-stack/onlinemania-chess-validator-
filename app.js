@@ -1,2 +1,48 @@
-(()=>{const repo="mastermindpltd-stack/onlinemania-chess-validator-";const status=document.getElementById("packStatus"),title=document.getElementById("packTitle"),info=document.getElementById("packInfo"),date=document.getElementById("packDate"),meta=document.getElementById("runMeta"),bar=document.getElementById("progressBar");const runUrl="https://api.github.com/repos/"+repo+"/actions/workflows/daily-puzzles.yml/runs?per_page=8";const fmt=v=>new Date(v).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"});fetch(runUrl).then(r=>{if(!r.ok)throw Error("GitHub status unavailable");return r.json()}).then(d=>{const runs=d.workflow_runs||[];const success=runs.find(x=>x.conclusion==="success");const latest=runs[0];if(success){status.textContent="LATEST PACK READY";status.className="status-pill success";title.textContent="Your verified daily pack is ready";info.textContent="Six verified puzzles · branded challenge images · private answers · animated sound-only Reels · no voiceover";date.textContent=fmt(success.updated_at||success.created_at);meta.textContent="Successful build #"+success.run_number+" · "+fmt(success.created_at);bar.style.width="100%";}else if(latest){status.textContent=latest.status.toUpperCase();status.className="status-pill "+(latest.status==="in_progress"||latest.status==="queued"?"running":"failed");title.textContent=latest.status==="in_progress"||latest.status==="queued"?"Today's pack is being generated":"No successful pack found yet";info.textContent="Latest run #"+latest.run_number+" · "+(latest.conclusion||latest.status);date.textContent=fmt(latest.created_at);meta.textContent="Latest run #"+latest.run_number+" · "+latest.status;bar.style.width=latest.status==="in_progress"?"55%":latest.status==="queued"?"15%":"0%";}else{status.textContent="SCHEDULED";title.textContent="Daily generation is configured";info.textContent="The next automatic generation is scheduled for 07:00 AM India time.";date.textContent="Waiting for first run";}}).catch(()=>{status.textContent="AUTO SCHEDULED";status.className="status-pill running";title.textContent="Daily generation is configured";info.textContent="Open GitHub Actions to view generation status and history.";date.textContent="Status unavailable";meta.textContent="Schedule: daily at 07:00 IST";});})();
-(()=>{const status=document.getElementById("mate2Status"),title=document.getElementById("mate2Title"),info=document.getElementById("mate2Info"),day=document.getElementById("mate2Day"),download=document.getElementById("mate2Download");if(!status)return;const root="https://api.github.com/repos/mastermindpltd-stack/onlinemania-chess-validator-";fetch("downloads/mate-in-2/latest.json?ts="+Date.now()).then(r=>{if(!r.ok)throw Error("No published Mate-in-2 pack yet");return r.json()}).then(d=>{day.textContent=String(d.day||0).padStart(2,"0")+" / 30";status.textContent="LATEST CHALLENGE READY";status.className="status-pill success";title.textContent="Mate-in-2 Day "+d.day+" is ready";info.textContent="Puzzle "+d.puzzle_id+" · "+d.date+" · separate verified series";download.href="downloads/mate-in-2/latest.zip?ts="+Date.now();}).catch(()=>{status.textContent="SERIES READY TO START";status.className="status-pill running";title.textContent="First Mate-in-2 challenge is being prepared";info.textContent="The independent workflow will publish the first verified challenge after its first successful run.";day.textContent="0 / 30";});fetch(root+"/actions/workflows/mate-in-2.yml/runs?per_page=1").then(r=>r.ok?r.json():Promise.reject()).then(d=>{const run=(d.workflow_runs||[])[0];if(!run)return;if(run.status!=="completed"){status.textContent=run.status.toUpperCase();status.className="status-pill running";title.textContent="Mate-in-2 challenge generation is running";info.textContent="Workflow run #"+run.run_number+" · "+run.status;}else if(run.conclusion!=="success"){status.textContent="BUILD FAILED";status.className="status-pill failed";title.textContent="Latest Mate-in-2 generation needs attention";info.textContent="Workflow run #"+run.run_number+" · "+run.conclusion;}}).catch(()=>{});})();
+(()=> {
+  const repo="mastermindpltd-stack/onlinemania-chess-validator-";
+  const status=document.getElementById("packStatus");
+  const title=document.getElementById("packTitle");
+  const info=document.getElementById("packInfo");
+  const date=document.getElementById("packDate");
+  const meta=document.getElementById("runMeta");
+  const bar=document.getElementById("progressBar");
+  const mainDownload=document.getElementById("downloadMain");
+  const cardDownload=document.getElementById("downloadCard");
+  const fmt=v=>new Date(v).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"});
+  const root="https://api.github.com/repos/"+repo;
+  Promise.all([
+    fetch("downloads/latest.json?ts="+Date.now()).then(r=>{if(!r.ok)throw Error("No published pack");return r.json()}),
+    fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>{if(!r.ok)throw Error("GitHub status unavailable");return r.json()})
+  ]).then(([pack,d])=>{
+    const runs=d.workflow_runs||[];
+    const latest=runs[0];
+    const file="downloads/"+pack.file+"?v="+encodeURIComponent(pack.run_id||pack.generated_at||Date.now());
+    [mainDownload,cardDownload].forEach(a=>{if(a){a.href=file;a.download=pack.file;}});
+    status.textContent="LATEST PACK READY";
+    status.className="status-pill success";
+    title.textContent="Your verified daily pack is ready";
+    info.textContent="Six verified puzzles · branded challenge images · private answers · animated sound-only Reels · no voiceover";
+    date.textContent=fmt(pack.generated_at);
+    meta.textContent="Generated "+fmt(pack.generated_at)+" · Run #"+pack.run_number;
+    bar.style.width="100%";
+    if(latest && latest.status!=="completed"){
+      meta.textContent+=" · A newer run is "+latest.status;
+    }
+  }).catch(()=>{
+    fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>r.json()).then(d=>{
+      const runs=d.workflow_runs||[],latest=runs[0];
+      status.textContent=latest&&latest.status!=="completed"?latest.status.toUpperCase():"NO NEW PACK";
+      status.className="status-pill "+(latest&&latest.status!=="completed"?"running":"failed");
+      title.textContent=latest&&latest.status!=="completed"?"Today's pack is being generated":"No published daily pack found";
+      info.textContent="The scheduled job runs daily at 07:00 AM IST. If GitHub delays or fails a run, check the run history.";
+      date.textContent=latest?fmt(latest.created_at):"Waiting for first run";
+      meta.textContent=latest?"Latest run #"+latest.run_number+" · "+latest.status+" · "+(latest.conclusion||""):"Schedule: 07:00 IST";
+      bar.style.width=latest&&latest.status==="in_progress"?"55%":"0%";
+    }).catch(()=>{
+      status.textContent="STATUS UNAVAILABLE";status.className="status-pill running";
+      title.textContent="Could not load the latest pack status";
+      info.textContent="Open GitHub Actions to inspect the daily generation workflow.";
+      date.textContent="Status unavailable";meta.textContent="Schedule: daily at 07:00 IST";
+    });
+  });
+})();
