@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Fail-closed QA gate for the daily ONLINEMANIA famous-game video package."""
+from __future__ import annotations
+import json, subprocess, zipfile
+from pathlib import Path
+import chess
+import chess.pgn
+
+OUT = Path("dist/famous")
+EXPECTED = [
+    "famous_game_reel.mp4",
+    "famous_game_part_1.mp4",
+    "famous_game_part_2.mp4",
+    "famous_game_part_3.mp4",
+    "famous_game_part_4.mp4",
+    "full_game.pgn",
+    "game_details.txt",
+    "metadata.json",
+    "POSTING_GUIDE.txt",
+    "stockfish_position_analysis.json",
+    "wooden_move_sounds.wav",
+]
+
+def duration(path: Path) -> float:
+    raw = subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", str(path)
+    ], text=True).strip()
+    return float(raw)
+
+def check_av(path: Path) -> None:
+    raw = subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
+        "-of", "json", str(path)
+    ], text=True)
+    kinds = {s.get("codec_type") for s in json.loads(raw).get("streams", [])}
+    if not {"video", "audio"}.issubset(kinds):
+        raise RuntimeError(f"{path.name}: expected both video and audio streams; found {kinds}")
+
+def main() -> None:
+    for name in EXPECTED:
+        p = OUT / name
+        if not p.is_file() or p.stat().st_size == 0:
+            raise RuntimeError(f"Missing or empty required output: {name}")
+
+    pgn_path = OUT / "full_game.pgn"
+    with pgn_path.open(encoding="utf-8") as handle:
+        game = chess.pgn.read_game(handle)
+    if game is None or game.errors:
+        raise RuntimeError(f"PGN parse failed: {getattr(game, 'errors', None)}")
+    board = game.board()
+    plies = 0
+    for move in game.mainline_moves():
+        if move not in board.legal_moves:
+            raise RuntimeError(f"Illegal PGN move at ply {plies + 1}")
+        board.push(move)
+        plies += 1
+    if plies < 30:
+        raise RuntimeError(f"Game too short: {plies} plies")
+
+    metadata = json.loads((OUT / "metadata.json").read_text(encoding="utf-8"))
+    if metadata.get("plies") != plies:
+        raise RuntimeError("Metadata ply count does not match replayed PGN")
+    if metadata.get("duration_seconds") != 60 or metadata.get("clip_duration_seconds") != 15:
+        raise RuntimeError("Metadata duration contract mismatch")
+
+    analysis = json.loads((OUT / "stockfish_position_analysis.json").read_text(encoding="utf-8"))
+    if len(analysis) != plies + 1:
+        raise RuntimeError(f"Stockfish rows {len(analysis)} != positions {plies + 1}")
+    if any(int(row.get("depth", 0)) < 7 for row in analysis):
+        raise RuntimeError("Stockfish analysis contains a position below depth 7")
+    if "Stockfish 19 depth-7 analysis completed" not in metadata.get("validation", ""):
+        raise RuntimeError("Metadata does not confirm full Stockfish 19 analysis")
+
+    master = OUT / "famous_game_reel.mp4"
+    check_av(master)
+    master_duration = duration(master)
+    if abs(master_duration - 60.0) > 0.20:
+        raise RuntimeError(f"Master duration is {master_duration:.3f}s, expected 60s")
+
+    for i in range(1, 5):
+        clip = OUT / f"famous_game_part_{i}.mp4"
+        check_av(clip)
+        clip_duration = duration(clip)
+        if abs(clip_duration - 15.0) > 0.20:
+            raise RuntimeError(f"{clip.name} duration is {clip_duration:.3f}s, expected 15s")
+
+    zip_path = OUT / f"ONLINEMANIA_FAMOUS_GAME_{metadata['date'].replace('-', '')}.zip"
+    if not zip_path.is_file():
+        raise RuntimeError("Dated Famous Game ZIP missing")
+    with zipfile.ZipFile(zip_path) as archive:
+        names = set(archive.namelist())
+        missing = set(EXPECTED) - names
+        if missing:
+            raise RuntimeError(f"ZIP missing required files: {sorted(missing)}")
+        if archive.testzip() is not None:
+            raise RuntimeError("ZIP CRC integrity check failed")
+
+    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; master {master_duration:.3f}s; 4 clips 15s each; ZIP CRC and contents valid.")
+
+if __name__ == "__main__":
+    main()
