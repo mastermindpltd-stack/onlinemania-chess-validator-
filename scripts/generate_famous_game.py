@@ -147,7 +147,7 @@ def piece_sprite(piece,size=100):
         CACHE[key]=Image.open(io.BytesIO(cairosvg.svg2png(bytestring=assets[code].encode(),output_width=size,output_height=size))).convert("RGBA")
     return CACHE[key]
 
-def draw_board(board,last_move,ply,white,black,event,year,result,move_san):
+def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None):
     im=Image.new("RGB",(W,H),COLORS["bg"])
     d=ImageDraw.Draw(im)
     # Subtle gold framing and editorial header.
@@ -181,10 +181,22 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san):
             d.rectangle((x,y,x+CELL,y+CELL),fill=fill)
             if last_move and sq in (last_move.from_square,last_move.to_square):
                 d.rectangle((x,y,x+CELL,y+CELL),outline="#E9BE60",width=7)
+            # During animation the destination square is drawn empty; the moving
+            # sprite is composited at its interpolated position below.
+            if moving_pieces and any(target == sq for _, _, target, _ in moving_pieces):
+                continue
             p=board.piece_at(sq)
             if p:
                 sprite=piece_sprite(p,104)
                 im.paste(sprite,(x+(CELL-104)//2,y+(CELL-104)//2),sprite)
+    if moving_pieces:
+        for moving_piece, from_sq, to_sq, progress in moving_pieces:
+            fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
+            tx, ty = chess.square_file(to_sq), chess.square_rank(to_sq)
+            cx = LEFT + (fx + 0.5 + (tx-fx)*progress) * CELL
+            cy = TOP + (7-fy + (ty-fy)*progress) * CELL
+            sprite = piece_sprite(moving_piece,104)
+            im.paste(sprite,(int(cx-52),int(cy-52)),sprite)
     # Coordinates.
     for f in range(8):d.text((LEFT+f*CELL+CELL-23,TOP+BOARD+8),"abcdefgh"[f],font=font(15,True),fill=COLORS["gold"])
     for r in range(8):d.text((LEFT-25,TOP+r*CELL+8),str(8-r),font=font(15,True),fill=COLORS["gold"])
@@ -265,10 +277,36 @@ def main():
     white=headers.get("White","White");black=headers.get("Black","Black")
     event=headers.get("Event","Recorded tournament game");year=headers.get("Date","????")[:4]
     for idx,(pos,last,ply,notation) in enumerate(states):
-        frame=draw_board(pos,last,ply,white,black,event,year,result,notation)
-        # Frame count allocation distributes every game move across the full minute.
+        # Allocate an equal interval to each PGN position. The initial position
+        # holds; every subsequent move is animated smoothly across its interval.
         start=round(idx*total_frames/len(states));end=round((idx+1)*total_frames/len(states))
-        for f in range(start,end):frame.save(frames_dir/f"frame_{f:05d}.png")
+        if idx == 0:
+            frame=draw_board(pos,last,ply,white,black,event,year,result,notation)
+            for frame_no in range(start,end):
+                frame.save(frames_dir/f"frame_{frame_no:05d}.png")
+            continue
+        previous=states[idx-1][0]
+        moving=[]
+        moved_piece=previous.piece_at(last.from_square)
+        if moved_piece is None:
+            raise RuntimeError(f"Animation source square empty at ply {ply}: {last.uci()}")
+        moving.append((moved_piece,last.from_square,last.to_square,0.0))
+        # Animate the rook as well during castling instead of snapping it.
+        if previous.is_castling(last):
+            rank=chess.square_rank(last.from_square)
+            kingside=chess.square_file(last.to_square)>chess.square_file(last.from_square)
+            rook_from=chess.square(7 if kingside else 0,rank)
+            rook_to=chess.square(chess.square_file(last.to_square)-1 if kingside else chess.square_file(last.to_square)+1,rank)
+            rook_piece=previous.piece_at(rook_from)
+            if rook_piece is None:
+                raise RuntimeError(f"Castling rook missing at ply {ply}")
+            moving.append((rook_piece,rook_from,rook_to,0.0))
+        frame_total=max(1,end-start)
+        for frame_no in range(start,end):
+            progress=(frame_no-start+1)/frame_total
+            animated=[(piece,src,dst,progress) for piece,src,dst,_ in moving]
+            frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated)
+            frame.save(frames_dir/f"frame_{frame_no:05d}.png")
     sfx=OUT/"wooden_moves.wav"
     make_sfx(sfx,60,sound_events)
     video=OUT/"famous_game_reel.mp4"
