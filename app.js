@@ -30,7 +30,7 @@
     if(latest&&latest.status!=="completed"){showUnavailable("GENERATING",latest,pack);return;}
     if(latest&&latest.conclusion!=="success"){showUnavailable("TODAY'S RUN FAILED",latest,pack);return;}
     if(packDate!==today()){showUnavailable("NO TODAY'S PACK",latest,pack);return;}
-    if(!pack.file||!/^ONLINEMANIA_DAILY_4_PUZZLES_\\d{4}-\\d{2}-\\d{2}\\.zip$/.test(pack.file)){showUnavailable("PACK NOT VALID",latest,pack);return;}
+    if(!pack.file||pack.file!=="ONLINEMANIA_DAILY_4_PUZZLES_"+packDate+".zip"){showUnavailable("PACK NOT VALID",latest,pack);return;}
     const url="downloads/"+encodeURIComponent(pack.file)+"?v="+encodeURIComponent(pack.run_id||pack.generated_at||Date.now());
     setDownloads(true,url,pack.file);
     status.textContent="TODAY'S PACK READY";status.className="status-pill success";
