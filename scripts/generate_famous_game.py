@@ -159,10 +159,14 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san):
     logo.thumbnail((340,135),Image.Resampling.LANCZOS)
     im.paste(logo,((W-logo.width)//2,12))
     d=ImageDraw.Draw(im)
+    # Restore the original Famous Game identity lines; keep the centered logo and
+    # the original flat board/piece renderer unchanged.
+    d.text((70,65),"ONLINEMANIA",font=font(27,True),fill=COLORS["gold"])
+    d.text((70,105),"CHESS ACADEMY  /  LEGENDARY GAMES",font=font(15,True),fill=COLORS["muted"])
     d.line((70,150,1010,150),fill="#806A42",width=2)
     if ply == 0:
         d.rounded_rectangle((70,175,1010,235),radius=16,fill="#1D3029",outline=COLORS["gold"],width=2)
-        d.text((540,188),"ONE BRILLIANT GAME. CAN YOU SPOT THE TURNING POINT?",font=font(19,True),fill=COLORS["ink"],anchor="mt")
+        d.text((540,188),"THE BRILLIANT MOVE THAT SHOCKED THE CHESS WORLD!",font=font(19,True),fill=COLORS["ink"],anchor="mt")
     else:
         d.text((70,190),f"{white}  vs  {black}",font=font(31,True),fill=COLORS["ink"])
     d.text((70,245),f"{event[:52]}  ·  {year}",font=font(17),fill=COLORS["muted"])
