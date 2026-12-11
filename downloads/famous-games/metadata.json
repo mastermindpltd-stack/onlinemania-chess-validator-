@@ -1,24 +1,24 @@
 {
   "date": "2026-12-12",
-  "white": "Caruana,F",
-  "black": "Gukesh,D",
+  "white": "Gukesh,D",
+  "black": "Nakamura,Hi",
   "event": "FIDE Candidates 2024",
-  "game_date": "2024.04.07",
+  "game_date": "2024.04.10",
   "result": "1/2-1/2",
-  "plies": 147,
-  "game_id": "4642df089dff83bb96bc8b7357affac30d17738fd6e3fa07fa4c13b1c5bd1c39",
+  "plies": 80,
+  "game_id": "c32d1814feb98baedbadd9a21b2cf5d49dd055f0f6abd92e55344652babbc224",
   "source": "PGN Mentor",
   "source_url": "https://www.pgnmentor.com/files.html",
   "video": "famous_game_reel.mp4",
-  "duration_seconds": 60,
+  "duration_seconds": 90,
   "clips": [
     "famous_game_part_1.mp4",
     "famous_game_part_2.mp4",
     "famous_game_part_3.mp4",
     "famous_game_part_4.mp4"
   ],
-  "clip_duration_seconds": 15,
-  "validation": "Stockfish 19 depth-7 analysis completed on all 148 positions; every PGN move replayed legally.",
+  "clip_duration_seconds": 22.5,
+  "validation": "Stockfish 19 depth-7 analysis completed on all 81 positions; every PGN move replayed legally.",
   "file": "ONLINEMANIA_FAMOUS_GAME_20261212.zip",
-  "published_at": "2026-12-12T00:42:27.511513+05:30"
+  "published_at": "2026-12-12T01:40:05.533374+05:30"
 }
