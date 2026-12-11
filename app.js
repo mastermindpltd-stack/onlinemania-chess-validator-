@@ -19,7 +19,7 @@
     downloads(false);
     status.textContent=kind;status.className="status-pill "+(kind==="GENERATING"?"running":"failed");
     title.textContent=kind==="GENERATING"?"Today's pack is being prepared":"Today's verified pack is not ready";
-    info.textContent="The download unlocks only after today's four puzzles pass verification and the website publish step completes.";
+    info.textContent="The download unlocks only after today's three puzzles pass verification and the website publish step completes.";
     date.textContent="Today · "+todayIso;
     meta.textContent=run?"Run #"+run.run_number+" · "+run.status+" · "+(run.conclusion||""):"Daily schedule · 07:00 IST";
     bar.style.width=kind==="GENERATING"?"58%":"0%";
@@ -71,12 +71,12 @@
     const expected="OMDP"+todayCode+".zip";
     if(latest&&latest.status!=="completed"){unavailable("GENERATING",latest);return;}
     if(latest&&latest.conclusion!=="success"){unavailable("LATEST RUN FAILED",latest);return;}
-    if(pack.date!==todayIso||pack.file!==expected||pack.categories!==4){unavailable("NO VERIFIED PACK",latest);return;}
+    if(pack.date!==todayIso||pack.file!==expected||pack.categories!==3){unavailable("NO VERIFIED PACK",latest);return;}
     const url="downloads/"+encodeURIComponent(pack.file)+"?v="+encodeURIComponent(pack.run_id||pack.generated_at||Date.now());
     downloads(true,url,pack.file);
     status.textContent="VERIFIED · READY";status.className="status-pill success";
-    title.textContent="Today's four-puzzle pack is ready";
-    info.textContent="4 verified puzzles · challenge images · solution reveals · animated Reels · captions · private answers";
+    title.textContent="Today's three-puzzle pack is ready";
+    info.textContent="3 verified puzzles · challenge images · solution reveals · animated Reels · captions · private answers";
     date.textContent=fmt(pack.generated_at);
     meta.textContent="Daily run #"+pack.run_number+" · "+pack.file+" · "+(pack.file_size?Math.round(pack.file_size/1024/1024*10)/10+" MB":"ZIP ready");
     bar.style.width="100%";
