@@ -43,7 +43,7 @@ def check_av(path: Path) -> None:
 def check_visual_frames() -> int:
     frames_dir = OUT / "frames"
     frames = sorted(frames_dir.glob("frame_*.png"))
-    expected_count = 90 * 24
+    expected_count = 90 * 30
     if len(frames) != expected_count:
         raise RuntimeError(f"Expected {expected_count} rendered frames, found {len(frames)}")
     expected_names = [f"frame_{i:05d}.png" for i in range(expected_count)]
@@ -99,7 +99,7 @@ def check_clip_continuity(master: Path) -> int:
 def check_move_frame_timeline(plies: int) -> int:
     """Require visible piece interpolation throughout every PGN move interval."""
     frames_dir = OUT / "frames"
-    total_frames = 90 * 24
+    total_frames = 90 * 30
     states = plies + 1
     previous_end = None
     transition_count = 0
@@ -149,7 +149,11 @@ def check_capture_animation(game: chess.pgn.Game, plies: int) -> int:
                 capture_square = chess.square(chess.square_file(move.to_square), chess.square_rank(move.from_square))
             cx = 90 + (chess.square_file(capture_square) + 0.5) * 112
             cy = 465 + (7 - chess.square_rank(capture_square) + 0.5) * 112
-            samples = sorted(set(start + min(offset, end-start-1) for offset in (1, 4, 8, 12)))
+            animation_frames=max(1,min(round(0.50*30),end-start))
+            samples = sorted(set(start + min(offset, end-start-1)
+                                 for offset in (max(0,animation_frames-2), animation_frames-1,
+                                                animation_frames+1, animation_frames+4,
+                                                animation_frames+7)))
             digests = []
             for frame_index in samples:
                 path = OUT / "frames" / ("frame_%05d.png" % frame_index)
@@ -227,7 +231,7 @@ def main() -> None:
         if archive.testzip() is not None:
             raise RuntimeError("ZIP CRC integrity check failed")
 
-    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames at 24fps; {move_transitions} PGN-to-frame transitions; {capture_animations} capture animations; {continuity_checks} clip/master boundary-frame comparisons passed; board checks passed; master {master_duration:.3f}s; 4 clips 22.5s each; ZIP CRC and contents valid.")
+    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames at 30fps; {move_transitions} PGN-to-frame transitions; {capture_animations} capture animations; {continuity_checks} clip/master boundary-frame comparisons passed; board checks passed; master {master_duration:.3f}s; 4 clips 22.5s each; ZIP CRC and contents valid.")
 
 if __name__ == "__main__":
     main()
