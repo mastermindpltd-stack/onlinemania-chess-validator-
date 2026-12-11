@@ -8,6 +8,7 @@ from generate_famous_game import draw_board, W, H
 
 OUT=Path(os.getenv("PREVIEW_DIR","dist/famous-preview"))
 FPS=30
+# Keep a readable per-move preview slot; production piece travel is capped at 0.50s.
 DURATION_PER_MOVE=0.9
 # Includes ordinary capture, en-passant capture, and a second capture sequence.
 UCI=["e2e4","a7a6","e4e5","d7d5","e5d6","c7d6","g1f3","g8f6","f1b5","a6b5"]
