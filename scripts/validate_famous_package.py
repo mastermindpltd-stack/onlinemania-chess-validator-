@@ -5,6 +5,7 @@ import json, subprocess, zipfile
 from pathlib import Path
 import chess
 import chess.pgn
+from PIL import Image
 
 OUT = Path("dist/famous")
 EXPECTED = [
@@ -36,6 +37,36 @@ def check_av(path: Path) -> None:
     kinds = {s.get("codec_type") for s in json.loads(raw).get("streams", [])}
     if not {"video", "audio"}.issubset(kinds):
         raise RuntimeError(f"{path.name}: expected both video and audio streams; found {kinds}")
+
+
+def check_visual_frames() -> int:
+    frames_dir = OUT / "frames"
+    frames = sorted(frames_dir.glob("frame_*.png"))
+    expected_count = 60 * 12
+    if len(frames) != expected_count:
+        raise RuntimeError(f"Expected {expected_count} rendered frames, found {len(frames)}")
+    expected_names = [f"frame_{i:05d}.png" for i in range(expected_count)]
+    if [p.name for p in frames] != expected_names:
+        raise RuntimeError("Rendered frame sequence has missing or misnumbered frames")
+
+    # Check canvas dimensions and the alternating wooden-square pattern.
+    for index in (0, 1, 90, 180, 270, 360, 450, 540, 630, 718, 719):
+        path = frames[index]
+        with Image.open(path) as image:
+            if image.size != (1080, 1920):
+                raise RuntimeError(f"{path.name}: expected 1080x1920 canvas, got {image.size}")
+            rgb = image.convert("RGB")
+            light, dark = [], []
+            left, top, cell = 90, 465, 112
+            for rank in range(8):
+                for file in range(8):
+                    x, y = left + file * cell + 5, top + rank * cell + 5
+                    red, green, blue = rgb.getpixel((x, y))
+                    lum = 0.2126*red + 0.7152*green + 0.0722*blue
+                    (light if (rank + file) % 2 == 0 else dark).append(lum)
+            if sum(light)/len(light) - sum(dark)/len(dark) < 25:
+                raise RuntimeError(f"{path.name}: wooden board checker pattern not detectable")
+    return len(frames)
 
 def main() -> None:
     for name in EXPECTED:
@@ -85,6 +116,8 @@ def main() -> None:
         if abs(clip_duration - 15.0) > 0.20:
             raise RuntimeError(f"{clip.name} duration is {clip_duration:.3f}s, expected 15s")
 
+    frame_count = check_visual_frames()
+
     zip_path = OUT / f"ONLINEMANIA_FAMOUS_GAME_{metadata['date'].replace('-', '')}.zip"
     if not zip_path.is_file():
         raise RuntimeError("Dated Famous Game ZIP missing")
@@ -96,7 +129,7 @@ def main() -> None:
         if archive.testzip() is not None:
             raise RuntimeError("ZIP CRC integrity check failed")
 
-    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; master {master_duration:.3f}s; 4 clips 15s each; ZIP CRC and contents valid.")
+    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames and board checks passed; master {master_duration:.3f}s; 4 clips 15s each; ZIP CRC and contents valid.")
 
 if __name__ == "__main__":
     main()
