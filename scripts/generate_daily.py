@@ -976,7 +976,7 @@ def write_pack(selected, engine_name):
             "09:00 AM — Mate in 2\n"
             "01:00 PM — Queen Sacrifice\n"
             "05:00 PM — Endgame Puzzle\n"
-            "08:00 PM — Famous Full Game Reel (separate workflow)\n\n"
+            "09:30 PM — Famous Full Game Reel (separate 09:00 PM generation)\n\n"
             "For each category, use caption.txt, cover_title.txt and reveal_timing.txt.\n"
             "Keep answer.txt private. Do not publish it.\n"
             "Use puzzle_image.png and reel.mp4 for the public challenge; use solution_reveal.png only at reveal time.\n"
