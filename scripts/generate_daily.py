@@ -882,27 +882,27 @@ def write_pack(selected, engine_name):
             side = "White" if p["puzzle_side"] == chess.WHITE else "Black"
             hashtags = "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #ChessTactics #ChessTraining #ChessReels #LearnChess #ChessCommunity"
             caption = (
-                f"ONLINEMANIA CHESS ACADEMY | DAILY PUZZLE\\n"
-                f"COVER TITLE: {posting['cover']}\\n"
-                f"POST TIME: {posting['time']}\\n"
-                f"HOOK: {posting['hook']}\\n\\n"
-                f"{side} to play. {posting['prompt']}\\n\\n"
-                "Pause the Reel and calculate before commenting.\\n"
-                "Comment your move (not just the piece name).\\n"
-                "Challenge a friend and compare your answers!\\n\\n"
-                "FOLLOW @maniachessindia for daily chess challenges.\\n\\n"
-                f"HASHTAGS: {hashtags}\\n\\n"
+                f"ONLINEMANIA CHESS ACADEMY | DAILY PUZZLE\n"
+                f"COVER TITLE: {posting['cover']}\n"
+                f"POST TIME: {posting['time']}\n"
+                f"HOOK: {posting['hook']}\n\n"
+                f"{side} to play. {posting['prompt']}\n\n"
+                "Pause the Reel and calculate before commenting.\n"
+                "Comment your move (not just the piece name).\n"
+                "Challenge a friend and compare your answers!\n\n"
+                "FOLLOW @maniachessindia for daily chess challenges.\n\n"
+                f"HASHTAGS: {hashtags}\n\n"
                 "REVEAL PLAN: Keep the solution hidden in the Reel and public cover. "
                 "After 3 hours, post the solution reveal image to Instagram Stories; "
-                "share the full line only in the reveal. Pin a comment asking viewers to explain their calculation.\\n"
+                "share the full line only in the reveal. Pin a comment asking viewers to explain their calculation.\n"
             )
             zf.writestr((base/"caption.txt").as_posix(),caption)
-            zf.writestr((base/"cover_title.txt").as_posix(), posting["cover"] + "\\n")
+            zf.writestr((base/"cover_title.txt").as_posix(), posting["cover"] + "\n")
             zf.writestr((base/"reveal_timing.txt").as_posix(),
-                f"Suggested post time: {posting['time']}\\n"
-                "Keep the solution hidden for the first 3 hours.\\n"
-                "At +3 hours: publish solution_reveal.png to Instagram Stories.\\n"
-                "Do not put the answer in the public Reel caption or cover.\\n")
+                f"Suggested post time: {posting['time']}\n"
+                "Keep the solution hidden for the first 3 hours.\n"
+                "At +3 hours: publish solution_reveal.png to Instagram Stories.\n"
+                "Do not put the answer in the public Reel caption or cover.\n")
             answer = (
                 "PRIVATE ANSWER — DO NOT POST WITH THE PUBLIC IMAGE\n\n"
                 f"Puzzle ID: {p['id']}\nOriginal Lichess FEN: {p['original_fen']}\n"
@@ -922,18 +922,18 @@ def write_pack(selected, engine_name):
             )
             zf.writestr((base/"source.txt").as_posix(),source)
         zf.writestr("00_DAILY_POSTING_GUIDE.txt",
-            "ONLINEMANIA CHESS ACADEMY — DAILY POSTING GUIDE\\n"
-            f"Pack date: {day}\\n\\n"
-            "Suggested Instagram schedule (IST):\\n"
-            "12:30 PM — Mate in 2 Sacrifice\\n"
-            "03:30 PM — Brilliant Move\\n"
-            "06:00 PM — Trick Mate\\n"
-            "08:00 PM — Only Move / Zugzwang\\n\\n"
-            "For each category, use caption.txt, cover_title.txt and reveal_timing.txt.\\n"
-            "Keep answer.txt private. Do not publish it.\\n"
-            "Use puzzle_image.png and reel.mp4 for the public challenge; use solution_reveal.png only at reveal time.\\n"
-            "Suggested reveal: 3 hours after each post, via Instagram Stories.\\n"
-            "Every puzzle is selected from the Lichess database and checked by the configured Stockfish validation pipeline.\\n"
+            "ONLINEMANIA CHESS ACADEMY — DAILY POSTING GUIDE\n"
+            f"Pack date: {day}\n\n"
+            "Suggested Instagram schedule (IST):\n"
+            "12:30 PM — Mate in 2 Sacrifice\n"
+            "03:30 PM — Brilliant Move\n"
+            "06:00 PM — Trick Mate\n"
+            "08:00 PM — Only Move / Zugzwang\n\n"
+            "For each category, use caption.txt, cover_title.txt and reveal_timing.txt.\n"
+            "Keep answer.txt private. Do not publish it.\n"
+            "Use puzzle_image.png and reel.mp4 for the public challenge; use solution_reveal.png only at reveal time.\n"
+            "Suggested reveal: 3 hours after each post, via Instagram Stories.\n"
+            "Every puzzle is selected from the Lichess database and checked by the configured Stockfish validation pipeline.\n"
         )
     return zip_path
 
