@@ -439,13 +439,13 @@ def wood_tile(light, size=112, seed=0):
     if key in WOOD_CACHE: return WOOD_CACHE[key]
     import random
     rng=random.Random(seed + (1 if light else 97))
-    base=(226,166,91) if light else (119,65,31)
+    base=(244,190,112) if light else (105,49,22)
     tile=Image.new("RGB",(size,size))
     px=tile.load()
     for y in range(size):
-        shade=0.84 + 0.16*(1-y/size) + 0.035*math.sin(y/7.5)
+        shade=0.94 + 0.10*(1-y/size) + 0.018*math.sin(y/7.5)
         for x in range(size):
-            grain=1 + 0.045*math.sin((x + y*0.23 + seed*3)/5.8) + rng.uniform(-0.025,0.025)
+            grain=1 + 0.035*math.sin((x + y*0.23 + seed*3)/5.8) + rng.uniform(-0.012,0.012)
             px[x,y]=tuple(max(0,min(255,int(c*shade*grain))) for c in base)
     d=ImageDraw.Draw(tile,"RGBA")
     for i in range(8):
