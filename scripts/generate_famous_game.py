@@ -82,6 +82,10 @@ def download_games(player):
         # Prefer classical/tournament games with a known event and full score.
         key=hashlib.sha256((slug+"|"+year.__str__()+"|"+event+"|"+white+"|"+black+"|"+" ".join(san)).encode()).hexdigest()
         games.append((key,g,san,slug,name))
+        # Bound retained PGN objects to keep CI memory predictable.
+        if len(games)>60:
+            games.sort(key=lambda x:(abs(len(x[2])-65),-len(x[2])))
+            del games[35:]
     return games
 
 def choose_game(history):
@@ -89,22 +93,18 @@ def choose_game(history):
     rng=random.Random(TODAY)
     order=PLAYERS[:]
     rng.shuffle(order)
-    candidates=[]
+    # One archive is enough for a daily selection; avoid parsing every player
+    # archive during each run.
     for p in order:
         try:
             games=download_games(p)
             fresh=[x for x in games if x[0] not in used]
             if fresh:
-                # Prefer games with complete, substantial but watchable move counts.
                 fresh.sort(key=lambda x:(abs(len(x[2])-65),-len(x[2])))
-                top=fresh[:min(35,len(fresh))]
-                candidates.extend(top)
+                return rng.choice(fresh[:min(35,len(fresh))])
         except Exception as e:
-            print(f"Source unavailable for {p[1]}: {e}")
-    if not candidates:raise RuntimeError("No new eligible PGN game found; refusing to repeat a game.")
-    candidates.sort(key=lambda x:(abs(len(x[2])-65),x[0]))
-    shortlist=candidates[:min(80,len(candidates))]
-    return rng.choice(shortlist)
+            print(f"Source unavailable for {p[1]}: {e}",flush=True)
+    raise RuntimeError("No new eligible PGN game found; refusing to repeat a game.")
 
 def piece_sprite(piece,size=100):
     assets=json.loads(ASSETS.read_text(encoding="utf-8"))
