@@ -853,22 +853,56 @@ def write_pack(selected, engine_name):
             solution_path.unlink(missing_ok=True)
             reel_path.unlink(missing_ok=True)
             tmp.unlink(missing_ok=True)
-            category_prompt = {
-                "01_MATE_IN_2_SACRIFICE": "Find the sacrifice that forces checkmate in two.",
-                "02_BRILLIANT_MOVE": "Find the strongest unexpected tactical idea, then explain why it works.",
-                "03_TRICK_MATE": "Find the tactical idea that leads to a forced checkmate.",
-                "04_ONLY_MOVE_ZUGZWANG": "Find the only move or zugzwang idea. Calculate carefully before you commit.",
-            }.get(folder, "Find the best move.")
+            posting = {
+                "01_MATE_IN_2_SACRIFICE": {
+                    "time": "12:30 PM IST",
+                    "cover": "CAN YOU SACRIFICE YOUR QUEEN?  |  MATE IN 2",
+                    "hook": "ONE SACRIFICE. TWO MOVES. CHECKMATE!",
+                    "prompt": "Find the sacrifice that forces checkmate in two."
+                },
+                "02_BRILLIANT_MOVE": {
+                    "time": "03:30 PM IST",
+                    "cover": "BRILLIANT MOVE!  |  BUT WHY?",
+                    "hook": "MOST PLAYERS MISS THIS TACTICAL IDEA.",
+                    "prompt": "Find the strongest unexpected tactical idea, then explain why it works."
+                },
+                "03_TRICK_MATE": {
+                    "time": "06:00 PM IST",
+                    "cover": "HIDDEN TRICK!  |  FIND THE MATE",
+                    "hook": "THERE IS A HIDDEN MATE. CAN YOU SPOT IT?",
+                    "prompt": "Find the tactical idea that leads to a forced checkmate."
+                },
+                "04_ONLY_MOVE_ZUGZWANG": {
+                    "time": "08:00 PM IST",
+                    "cover": "ONLY ONE MOVE SAVES THE POSITION!",
+                    "hook": "ONE MOVE. EVERY OTHER MOVE FAILS.",
+                    "prompt": "Find the only move or zugzwang idea. Calculate carefully before you commit."
+                },
+            }.get(folder, {"time": "07:00 PM IST", "cover": title.upper(), "hook": "CAN YOU FIND THE BEST MOVE?", "prompt": "Find the best move."})
+            side = "White" if p["puzzle_side"] == chess.WHITE else "Black"
+            hashtags = "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #ChessTactics #ChessTraining #ChessReels #LearnChess #ChessCommunity"
             caption = (
-                f"♞ ONLINEMANIA CHESS ACADEMY\n"
-                f"DAILY PUZZLE | {title.upper()}\n\n"
-                f"{category_prompt}\n\n"
-                "Pause, calculate, and comment your answer below.\n"
-                "Challenge a friend and see who solves it first!\n\n"
-                "Follow @maniachessindia for a fresh chess challenge every day.\n\n"
-                "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #LearnChess #ChessTactics #ChessTraining"
+                f"ONLINEMANIA CHESS ACADEMY | DAILY PUZZLE\\n"
+                f"COVER TITLE: {posting['cover']}\\n"
+                f"POST TIME: {posting['time']}\\n"
+                f"HOOK: {posting['hook']}\\n\\n"
+                f"{side} to play. {posting['prompt']}\\n\\n"
+                "Pause the Reel and calculate before commenting.\\n"
+                "Comment your move (not just the piece name).\\n"
+                "Challenge a friend and compare your answers!\\n\\n"
+                "FOLLOW @maniachessindia for daily chess challenges.\\n\\n"
+                f"HASHTAGS: {hashtags}\\n\\n"
+                "REVEAL PLAN: Keep the solution hidden in the Reel and public cover. "
+                "After 3 hours, post the solution reveal image to Instagram Stories; "
+                "share the full line only in the reveal. Pin a comment asking viewers to explain their calculation.\\n"
             )
             zf.writestr((base/"caption.txt").as_posix(),caption)
+            zf.writestr((base/"cover_title.txt").as_posix(), posting["cover"] + "\\n")
+            zf.writestr((base/"reveal_timing.txt").as_posix(),
+                f"Suggested post time: {posting['time']}\\n"
+                "Keep the solution hidden for the first 3 hours.\\n"
+                "At +3 hours: publish solution_reveal.png to Instagram Stories.\\n"
+                "Do not put the answer in the public Reel caption or cover.\\n")
             answer = (
                 "PRIVATE ANSWER — DO NOT POST WITH THE PUBLIC IMAGE\n\n"
                 f"Puzzle ID: {p['id']}\nOriginal Lichess FEN: {p['original_fen']}\n"
@@ -887,6 +921,20 @@ def write_pack(selected, engine_name):
                 f"Engine: {engine_name}\nVerification: {p['engine_verification']}\n"
             )
             zf.writestr((base/"source.txt").as_posix(),source)
+        zf.writestr("00_DAILY_POSTING_GUIDE.txt",
+            "ONLINEMANIA CHESS ACADEMY — DAILY POSTING GUIDE\\n"
+            f"Pack date: {day}\\n\\n"
+            "Suggested Instagram schedule (IST):\\n"
+            "12:30 PM — Mate in 2 Sacrifice\\n"
+            "03:30 PM — Brilliant Move\\n"
+            "06:00 PM — Trick Mate\\n"
+            "08:00 PM — Only Move / Zugzwang\\n\\n"
+            "For each category, use caption.txt, cover_title.txt and reveal_timing.txt.\\n"
+            "Keep answer.txt private. Do not publish it.\\n"
+            "Use puzzle_image.png and reel.mp4 for the public challenge; use solution_reveal.png only at reveal time.\\n"
+            "Suggested reveal: 3 hours after each post, via Instagram Stories.\\n"
+            "Every puzzle is selected from the Lichess database and checked by the configured Stockfish validation pipeline.\\n"
+        )
     return zip_path
 
 def main():
