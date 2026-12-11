@@ -17,7 +17,7 @@ The public challenge image and reel keep the answer hidden until the reveal. Pri
 
 ## GitHub Actions schedule
 
-The daily workflow runs at 07:00 Asia/Kolkata and can also be started manually from the Actions tab. It publishes the date-stamped four-puzzle ZIP, updates `downloads/latest.json`, and persists the duplicate ledger.
+The daily workflow runs at 07:00 Asia/Kolkata and can also be started manually from the Actions tab. The ZIP filename is `ONLINEMANIA_DAILY_4_PUZZLES_YYYY-MM-DD.zip`, using the Asia/Kolkata calendar date. Before publishing, the workflow checks that the ZIP date matches the current India date, copies only that date-stamped ZIP to `downloads/`, writes `date`, `generated_at`, `file`, and `categories` into `downloads/latest.json`, and persists the duplicate ledger. The website enables download only when the manifest date equals today's Asia/Kolkata date and the latest generation run succeeded. If today's pack is missing, running, or failed, download links remain disabled; yesterday's ZIP is never presented as today's.
 
 ## GitHub Pages
 
