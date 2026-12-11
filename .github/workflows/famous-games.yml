@@ -34,7 +34,7 @@ jobs:
           history=json.loads(Path("data/famous_games_history.json").read_text()) if Path("data/famous_games_history.json").exists() else {"dates":[]}
           should_generate=today not in history.get("dates",[])
           with open(__import__("os").environ["GITHUB_OUTPUT"],"a") as output:
-              output.write("should_generate="+str(should_generate).lower()+"\\n")
+              output.write("should_generate="+str(should_generate).lower()+"\n")
           print("New daily game required:",should_generate)
           PY
       - name: Set up Python
