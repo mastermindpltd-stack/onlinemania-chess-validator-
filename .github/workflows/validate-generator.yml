@@ -94,6 +94,12 @@ jobs:
           # original renderer and gets a strong opening-only hook.
           assert 'fill = "#E7D5B5" if (rank+file) % 2 == 0 else "#9A6847"' in generator
           assert 'sprite = render_piece(code, 104)' in generator
+          reel = generator[generator.index("def render_reel"):generator.index("WOOD_CACHE =")]
+          assert 'board = source.crop((60, 465, 1020, 1405))' in reel, "Puzzle Reel crop must exclude the blue poster prompt strip"
+          assert 'side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"' in reel
+          assert 'f"{side_to_play} TO PLAY"' in reel, "Puzzle Reel must show the actual side to play"
+          assert 'font=font(27, True)' in reel, "Side-to-play badge must remain clearly legible"
+          assert 'f"{side_to_play} TO PLAY  •  FIND THE MOVE"' in reel
           assert "left-45" not in generator[generator.index("def render_board"):generator.index("def validate_selected_categories")]
           assert 'COLORS={"light":"#E7D5B5","dark":"#9A6847"' in famous
           assert 'sprite=piece_sprite(p,104)' in famous
