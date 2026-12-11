@@ -1,9 +1,12 @@
-name: Validate Daily Puzzle Generator
+name: Validate Daily Puzzle Generator and Website
 
 on:
   pull_request:
     paths:
       - "scripts/generate_daily.py"
+      - "app.js"
+      - "index.html"
+      - ".github/workflows/daily-puzzles.yml"
       - ".github/workflows/validate-generator.yml"
   workflow_dispatch:
 
@@ -11,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  syntax:
+  syntax-and-contract:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,3 +25,29 @@ jobs:
           python-version: "3.12"
       - name: Compile generator
         run: python -m py_compile scripts/generate_daily.py
+      - name: Check website JavaScript syntax
+        run: node --check app.js
+      - name: Verify four-category and date-locked publishing contract
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          generator = Path("scripts/generate_daily.py").read_text()
+          workflow = Path(".github/workflows/daily-puzzles.yml").read_text()
+          app = Path("app.js").read_text()
+          html = Path("index.html").read_text()
+          expected = [
+              "01_MATE_IN_2_SACRIFICE",
+              "02_BRILLIANT_MOVE",
+              "03_TRICK_MATE",
+              "04_ONLY_MOVE_ZUGZWANG",
+          ]
+          assert all(item in generator for item in expected), "Missing approved puzzle category"
+          assert "ONLINEMANIA_DAILY_4_PUZZLES_" in generator
+          assert "ONLINEMANIA_DAILY_4_PUZZLES_*.zip" in workflow
+          assert "TODAY_IST" in workflow and '"date"' in workflow
+          assert "packDate!==today()" in app
+          assert "ONLINEMANIA_DAILY_4_PUZZLES_\\"+packDate+".zip" in app
+          assert "<strong>04</strong>" in html
+          assert "Four approved puzzle categories" in html
+          print("Four-category and date-locked ZIP contract: PASS")
+          PY
