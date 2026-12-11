@@ -476,9 +476,10 @@ def render_reel(p, puzzle_image, target, folder):
         "03_ENDGAME": ("IT LOOKS DRAWN.", "CAN YOU WIN?"),
     }
     eyebrow, hook = hooks.get(folder, ("ONLINEMANIA CHESS", "FIND THE BEST MOVE"))
+    side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     source = Image.open(puzzle_image).convert("RGB")
     # Preserve the poster board geometry and pieces; redesign only the Reel composition.
-    board = source.crop((60, 435, 1020, 1405))
+    board = source.crop((60, 465, 1020, 1405))  # Exclude the poster side-to-play pill; keep board + coordinates only.
     board.thumbnail((650, 650), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -500,8 +501,14 @@ def render_reel(p, puzzle_image, target, folder):
         d.text((W//2, 144), eyebrow.upper(), font=font(17, True), fill="#D6B46C", anchor="mt")
         d.text((W//2, 180), hook, font=font(37, True), fill="#FFF1D0", anchor="mt",
                stroke_width=1, stroke_fill="#5B4625")
+        # Prominent, data-driven side-to-play label; never infer the side from a fixed default.
+        d.rounded_rectangle((W//2-190, 226, W//2+190, 274), radius=18,
+                            fill="#183F73" if side_to_play == "WHITE" else "#781D12",
+                            outline="#FFD977", width=2)
+        d.text((W//2, 234), f"{side_to_play} TO PLAY", font=font(27, True),
+               fill="#FFFFFF", anchor="mt")
         bw, bh = board.size
-        bx, by = (W-bw)//2, 285
+        bx, by = (W-bw)//2, 292
         d.rounded_rectangle((bx-9, by-9, bx+bw+9, by+bh+9), radius=12,
                             fill="#101F19", outline="#D6B46C", width=3)
         frame.paste(board, (bx, by))
@@ -510,7 +517,7 @@ def render_reel(p, puzzle_image, target, folder):
                             radius=16, outline="#9B7A43", width=pulse)
         d.line((34, 1000, W-34, 1000), fill="#806A42", width=2)
         if t < 3:
-            primary, secondary = "STUDY THE POSITION", "WHITE TO PLAY  •  FIND THE MOVE"
+            primary, secondary = "STUDY THE POSITION", f"{side_to_play} TO PLAY  •  FIND THE MOVE"
         elif t < 10:
             primary, secondary = "WHAT WOULD YOU PLAY?", "COMMENT YOUR MOVE BELOW"
         elif t < 14:
