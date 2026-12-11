@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select one complete famous game, replay every move legally and render a 60s Reel."""
+"""Select one complete famous game, replay every move legally and render a 60s Reel (60 seconds)."""
 from __future__ import annotations
 import hashlib, io, json, math, os, random, subprocess, wave, zipfile, shlex
 from datetime import datetime
