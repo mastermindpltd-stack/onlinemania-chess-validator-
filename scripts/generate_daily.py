@@ -581,17 +581,8 @@ def render_board(p, title, target):
     # Gold-and-green footer banner, no solution text on the public puzzle image.
     d.rounded_rectangle((145, 1450, 935, 1590), radius=28, fill="#061F18", outline=gold, width=5)
     d.rounded_rectangle((157, 1462, 923, 1578), radius=22, outline="#8D6427", width=2)
-    if folder == "01_MATE_IN_2_SACRIFICE":
-        footer_left, footer_right = "MATE IN 2", "WITH SACRIFICE"
-    elif folder == "02_BRILLIANT_MOVE":
-        footer_left, footer_right = "FIND THE", "BRILLIANT MOVE"
-    elif folder == "03_TRICK_MATE":
-        footer_left, footer_right = "FIND THE", "TRICK MATE"
-    else:
-        footer_left, footer_right = "ONLY MOVE", "OR ZUGZWANG"
-    d.rounded_rectangle((168, 1472, 545, 1568), radius=18, fill="#E8B33C", outline=gold_hi, width=2)
-    d.text((356, 1491), footer_left, font=font(43, True), fill="#071E17", anchor="mt")
-    d.text((730, 1503), footer_right, font=font(33, True), fill=gold_hi, anchor="mt")
+    d.rounded_rectangle((168, 1472, 912, 1568), radius=18, fill="#E8B33C", outline=gold_hi, width=2)
+    d.text((540, 1491), "YOUR MOVE?", font=font(43, True), fill="#071E17", anchor="mt")
     d.text((540, 1645), "CAN YOU SOLVE THIS POSITION?", font=font(31, True), fill=sand, anchor="mt")
     d.text((540, 1692), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
            font=font(21, True), fill=gold_hi, anchor="mt")
