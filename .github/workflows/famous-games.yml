@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "30 15 * * *" # 21:00 Asia/Kolkata
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/famous-games.yml"
 
 permissions:
   contents: write
@@ -57,11 +61,10 @@ jobs:
           ZIP_PATH="$(find dist/famous -maxdepth 1 -type f -name 'ONLINEMANIA_FAMOUS_GAME_*.zip' -print -quit)"
           test -n "$ZIP_PATH"
           ZIP_FILE="$(basename "$ZIP_PATH")"
-          TODAY_ISO="$(TZ=Asia/Kolkata date +%Y-%m-%d)"
           cp "$ZIP_PATH" "downloads/famous-games/$ZIP_FILE"
           cp "dist/famous/metadata.json" "downloads/famous-games/metadata.json"
           python - <<'PY'
-          import json, os
+          import json
           from datetime import datetime
           from zoneinfo import ZoneInfo
           p="downloads/famous-games/metadata.json"
