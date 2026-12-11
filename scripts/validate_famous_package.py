@@ -2,6 +2,7 @@
 """Fail-closed QA gate for the daily ONLINEMANIA famous-game video package."""
 from __future__ import annotations
 import hashlib, json, subprocess, zipfile
+from PIL import ImageChops
 from pathlib import Path
 import chess
 import chess.pgn
@@ -67,6 +68,33 @@ def check_visual_frames() -> int:
             if sum(light)/len(light) - sum(dark)/len(dark) < 25:
                 raise RuntimeError(f"{path.name}: wooden board checker pattern not detectable")
     return len(frames)
+
+def decoded_frame(path: Path, timestamp: float) -> Image.Image:
+    raw = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-ss", f"{timestamp:.3f}", "-i", str(path),
+        "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"
+    ])
+    if not raw:
+        raise RuntimeError(f"Could not decode {path.name} at {timestamp:.3f}s")
+    return Image.open(__import__("io").BytesIO(raw)).convert("RGB")
+
+def check_clip_continuity(master: Path) -> int:
+    """Compare clip head/tail frames with their exact positions in the master."""
+    comparisons = 0
+    for index in range(4):
+        clip = OUT / f"famous_game_part_{index + 1}.mp4"
+        for offset in (0.10, 14.80):
+            master_time = index * 15 + offset
+            master_frame = decoded_frame(master, master_time)
+            clip_frame = decoded_frame(clip, offset)
+            if master_frame.size != clip_frame.size:
+                raise RuntimeError(f"{clip.name}: frame dimensions differ from master")
+            diff = ImageChops.difference(master_frame, clip_frame)
+            mean_error = sum(diff.convert("L").getdata()) / (diff.width * diff.height)
+            if mean_error > 8.0:
+                raise RuntimeError(f"{clip.name}: frame mismatch at {offset:.2f}s (mean pixel error {mean_error:.2f})")
+            comparisons += 1
+    return comparisons
 
 def check_move_frame_timeline(plies: int) -> int:
     """Ensure each PGN position occupies its exact frame interval and changes once."""
@@ -145,6 +173,7 @@ def main() -> None:
         if abs(clip_duration - 15.0) > 0.20:
             raise RuntimeError(f"{clip.name} duration is {clip_duration:.3f}s, expected 15s")
 
+    continuity_checks = check_clip_continuity(master)
     frame_count = check_visual_frames()
     move_transitions = check_move_frame_timeline(plies)
 
@@ -160,7 +189,7 @@ def main() -> None:
         if archive.testzip() is not None:
             raise RuntimeError("ZIP CRC integrity check failed")
 
-    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames; {move_transitions} PGN-to-frame transitions; board checks passed; master {master_duration:.3f}s; 4 clips 15s each; ZIP CRC and contents valid.")
+    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames; {move_transitions} PGN-to-frame transitions; {continuity_checks} clip/master boundary-frame comparisons passed; board checks passed; master {master_duration:.3f}s; 4 clips 15s each; ZIP CRC and contents valid.")
 
 if __name__ == "__main__":
     main()
