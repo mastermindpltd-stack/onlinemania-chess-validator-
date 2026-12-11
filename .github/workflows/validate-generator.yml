@@ -1,6 +1,17 @@
 name: Validate Daily Puzzle Generator and Website
 
 on:
+  push:
+    branches:
+      - "feature/daily-puzzle-quality-upgrade"
+    paths:
+      - "scripts/generate_daily.py"
+      - "scripts/test_daily_validation.py"
+      - "app.js"
+      - "index.html"
+      - ".github/workflows/daily-puzzles.yml"
+      - ".github/workflows/validate-generator.yml"
+      - "assets/onlinemania_logo.png"
   pull_request:
     paths:
       - "scripts/generate_daily.py"
