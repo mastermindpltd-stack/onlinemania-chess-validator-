@@ -224,6 +224,49 @@ def candidate_quality_score(p):
     return round(score, 3)
 
 
+def explain_king_pawn_zugzwang(board, moves, sans):
+    """Explain a verified king-and-pawn squeeze when the line wins a pushed pawn."""
+    if len(moves) < 5 or len(sans) < 5:
+        return None
+    first, reply, follow_up, *rest = moves
+    last = moves[-1]
+    first_piece = board.piece_at(first.from_square)
+    reply_piece = board.piece_at(reply.from_square)
+    if not first_piece or first_piece.piece_type != chess.KING:
+        return None
+    if not reply_piece or reply_piece.piece_type != chess.PAWN:
+        return None
+    position = board.copy()
+    try:
+        for move in moves:
+            if move not in position.legal_moves:
+                return None
+            position.push(move)
+    except Exception:
+        return None
+    before_last = position.copy()
+    if not before_last.move_stack:
+        return None
+    before_last.pop()
+    captured = before_last.piece_at(last.to_square)
+    mover = before_last.piece_at(last.from_square)
+    if not captured or captured.piece_type != chess.PAWN:
+        return None
+    if not mover or mover.piece_type != chess.KING or not board.is_capture(last):
+        return None
+    if last.to_square != reply.to_square or last.from_square != follow_up.to_square:
+        return None
+    pawn_square = chess.square_name(reply.from_square)
+    advanced_square = chess.square_name(reply.to_square)
+    defending_colour = "White" if not first_piece.color else "Black"
+    return (
+        f"{sans[0]} brings the king toward the {pawn_square}-pawn. "
+        f"After {sans[1]}, {sans[2]} attacks it on {advanced_square}; "
+        f"the {defending_colour} king cannot defend that pawn from "
+        f"{sans[-2]}, so {sans[-1]} wins it."
+    )
+
+
 def render_solution_reveal(p, puzzle_image, target):
     """Coach-style reveal: uncluttered board, one move cue, concrete tactical reason and verified line."""
     W, H = 1080, 1920
@@ -323,9 +366,12 @@ def render_solution_reveal(p, puzzle_image, target):
                 "underPromotion","xRayAttack","trappedPiece","hangingPiece")
     motif = next((t for t in priority if t in themes), None)
 
+    zugzwang_reason = explain_king_pawn_zugzwang(board, moves, sans) if "zugzwang" in themes else None
     if motif and motif.startswith("mateIn"):
         n = motif.replace("mateIn", "")
         reason = f"{san} starts a forced mate in {n}. The opponent's best defence is answered by the exact continuation shown below, ending in checkmate."
+    elif zugzwang_reason:
+        reason = zugzwang_reason
     elif final_is_mate:
         reason = "The shown continuation ends in CHECKMATE: the final move leaves the king with no legal escape."
     elif motif in motif_text:
