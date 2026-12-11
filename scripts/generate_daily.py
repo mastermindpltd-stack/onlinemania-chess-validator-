@@ -507,6 +507,9 @@ def render_board(p, title, target):
     im = im_rgba.convert("RGB")
     d = ImageDraw.Draw(im)
 
+    # Resolve the category before rendering its numbered badge.
+    folder = next((name for name, t, _ in CATEGORIES if t == title), "")
+
     # Puzzle number badge mirrors the supplied reference layout.
     badge = (650, 48, 1015, 145)
     d.rounded_rectangle(badge, radius=30, fill="#06291D", outline=gold_hi, width=5)
@@ -523,7 +526,6 @@ def render_board(p, title, target):
         "03_TRICK_MATE": "FIND THE TRICK MATE",
         "04_ONLY_MOVE_ZUGZWANG": "ONLY MOVE / ZUGZWANG",
     }
-    folder = next((name for name, t, _ in CATEGORIES if t == title), "")
     label = category_titles.get(folder, title.upper())
     d.rounded_rectangle((112, 210, 968, 292), radius=24, fill="#071F18", outline=gold, width=5)
     d.rounded_rectangle((123, 220, 957, 282), radius=18, outline="#8D6427", width=2)
