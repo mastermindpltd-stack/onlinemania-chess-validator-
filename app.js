@@ -35,11 +35,11 @@
   function famousUnavailable(label,run){
     famousLink.removeAttribute("href");famousLink.setAttribute("aria-disabled","true");famousLink.classList.add("disabled");
     famousStatus.textContent=label;famousStatus.className="status-pill "+(label==="GENERATING"?"running":"failed");
-    famousTitle.textContent=label==="GENERATING"?"Tonight's game is being prepared":"Today's famous game is not ready";
+    famousTitle.textContent=label==="GENERATING"?"Today's game is being prepared":"Today's famous game is not ready";
     famousInfo.textContent="The separate 11 AM workflow publishes the full-game Reel ZIP after legal move replay and rendering finish.";
     famousDate.textContent="Daily · 11:00 AM IST";
     famousPlayers.textContent=run?"Run #"+run.run_number+" · "+run.status:"Independent workflow";
-    famousResult.textContent="Full game · 60 seconds";
+    famousResult.textContent="Full game · 90 seconds";
   }
   Promise.all([
     fetch("downloads/famous-games/latest.json?ts="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("No famous game yet");return r.json()}),
@@ -48,7 +48,7 @@
     const latest=(data.workflow_runs||[]).find(run=>run.head_branch==="main")||(data.workflow_runs||[])[0];
     if(latest&&latest.status!=="completed"){famousUnavailable("GENERATING",latest);return;}
     if(latest&&latest.conclusion!=="success"){famousUnavailable("LATEST RUN FAILED",latest);return;}
-    if(pack.date!==todayIso||!pack.file||pack.duration_seconds!==60||!pack.game_id){famousUnavailable("NO VERIFIED REEL",latest);return;}
+    if(pack.date!==todayIso||!pack.file||pack.duration_seconds!==90||!pack.game_id){famousUnavailable("NO VERIFIED REEL",latest);return;}
     famousLink.href="downloads/famous-games/"+encodeURIComponent(pack.file)+"?v="+encodeURIComponent(pack.published_at||Date.now());
     famousLink.download=pack.file;famousLink.removeAttribute("aria-disabled");famousLink.classList.remove("disabled");
     famousStatus.textContent="READY · FULL GAME";famousStatus.className="status-pill success";
@@ -63,6 +63,41 @@
       famousUnavailable(latest&&latest.status!=="completed"?"GENERATING":"NO REEL YET",latest);
     }).catch(()=>famousUnavailable("STATUS UNAVAILABLE",null));
   });
+
+  const mixedLink=$("downloadMixed"), mixedStatus=$("mixedStatus"), mixedTitle=$("mixedTitle");
+  const mixedInfo=$("mixedInfo"), mixedDate=$("mixedDate"), mixedTheme=$("mixedTheme"), mixedMoves=$("mixedMoves");
+  function mixedUnavailable(label,run){
+    mixedLink.removeAttribute("href");mixedLink.setAttribute("aria-disabled","true");mixedLink.classList.add("disabled");
+    mixedStatus.textContent=label;mixedStatus.className="status-pill "+(label==="GENERATING"?"running":"failed");
+    mixedTitle.textContent=label==="GENERATING"?"Today's mixed trap is being prepared":"Today's mixed trap is not ready";
+    mixedInfo.textContent="The 7 PM workflow publishes only after legal replay, Stockfish 19 verification and video QA.";
+    mixedDate.textContent="Daily · 07:00 PM IST";
+    mixedTheme.textContent=run?"Run #"+run.run_number+" · "+run.status:"Independent workflow";
+    mixedMoves.textContent="30 FPS · 990px board";
+  }
+  Promise.all([
+    fetch("downloads/mixed-traps/latest.json?ts="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("No mixed trap yet");return r.json()}),
+    fetch(root+"/actions/workflows/mixed-trap.yml/runs?per_page=8").then(r=>{if(!r.ok)throw Error("Workflow status unavailable");return r.json()})
+  ]).then(([pack,data])=>{
+    const latest=(data.workflow_runs||[]).find(run=>run.head_branch==="main")||(data.workflow_runs||[])[0];
+    if(latest&&latest.status!=="completed"){mixedUnavailable("GENERATING",latest);return;}
+    if(latest&&latest.conclusion!=="success"){mixedUnavailable("LATEST RUN FAILED",latest);return;}
+    if(pack.date!==todayIso||!pack.file||pack.duration_seconds!==30||pack.fps!==30||pack.board_size!==990){mixedUnavailable("NO VERIFIED REEL",latest);return;}
+    mixedLink.href="downloads/mixed-traps/"+encodeURIComponent(pack.file)+"?v="+encodeURIComponent(pack.published_at||Date.now());
+    mixedLink.download=pack.file;mixedLink.removeAttribute("aria-disabled");mixedLink.classList.remove("disabled");
+    mixedStatus.textContent="READY · VERIFIED";mixedStatus.className="status-pill success";
+    mixedTitle.textContent=pack.title||"Today's mixed tactical trap";
+    mixedInfo.textContent=(pack.hook||"Find the tactical idea.")+" · "+pack.side_to_play+" to play · "+(pack.rating?"Lichess rating "+pack.rating:"Stockfish verified");
+    mixedDate.textContent="Published · "+fmt(pack.published_at||pack.date);
+    mixedTheme.textContent="Theme · "+(pack.theme||"Tactical trap");
+    mixedMoves.textContent=(pack.moves_san||[]).join(" ");
+  }).catch(()=>{
+    fetch(root+"/actions/workflows/mixed-trap.yml/runs?per_page=8").then(r=>r.json()).then(data=>{
+      const latest=(data.workflow_runs||[]).find(run=>run.head_branch==="main")||(data.workflow_runs||[])[0];
+      mixedUnavailable(latest&&latest.status!=="completed"?"GENERATING":"NO REEL YET",latest);
+    }).catch(()=>mixedUnavailable("STATUS UNAVAILABLE",null));
+  });
+
   Promise.all([
     fetch("downloads/latest.json?ts="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("No published pack");return r.json()}),
     fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>{if(!r.ok)throw Error("Workflow status unavailable");return r.json()})
