@@ -4,22 +4,20 @@ Mobile-friendly chess puzzle validator MVP. Current version checks FEN and legal
 
 ## Daily puzzle pack
 
-The GitHub Actions workflow builds six daily puzzle categories from the official Lichess open puzzle database:
+The daily generator publishes **exactly four** puzzle categories. No extra categories are generated:
 
-1. Checkmate Challenge (Mate in 1/2/3)
-2. Fork & Double Attack
-3. Pin & Skewer
-4. Brilliant Sacrifice & Attack
-5. Endgame Technique, Quiet Move & Zugzwang
-6. Trick Mate & Special Mates
+1. **Mate in 2 with Sacrifice** — a sacrifice is required to force mate in two.
+2. **Brilliant Move, But Why?** — an unexpected tactical move (including underpromotion and related tactical motifs); the post asks viewers to explain why it works.
+3. **Trick Mate / Pinned-Piece Twist** — a special mating pattern or a mate whose key detail is a pin.
+4. **Find the Only Move / Zugzwang** — only-move, quiet-move, or zugzwang positions.
 
-Candidate ranking favors Lichess popularity, logarithmic play count, an accessible rating band, and relevant tactical themes. Ranking is only a selection preference: every published puzzle must still pass legal replay and Stockfish 19 top-move / principal-variation checks. Duplicate puzzle IDs, positions, and solutions are excluded using the persistent ledger.
+Candidate ranking favors Lichess popularity, logarithmic play count, an accessible rating band, and relevant tactical themes. Ranking is only a selection preference: every published puzzle must still pass legal replay and Stockfish 19 top-move / principal-variation checks. Duplicate puzzle IDs, positions, and solutions are excluded using the persistent ledger. Each daily pack contains four folders, one for each category.
 
 The public challenge image and reel keep the answer hidden until the reveal. Private answer text is stored separately inside the ZIP; do not publish that file as a public challenge asset.
 
 ## GitHub Actions schedule
 
-The daily workflow runs at 07:00 Asia/Kolkata and can also be started manually from the Actions tab. It publishes the date-stamped ZIP, updates `downloads/latest.json`, and persists the duplicate ledger.
+The daily workflow runs at 07:00 Asia/Kolkata and can also be started manually from the Actions tab. It publishes the date-stamped four-puzzle ZIP, updates `downloads/latest.json`, and persists the duplicate ledger.
 
 ## GitHub Pages
 
