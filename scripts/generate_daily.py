@@ -443,9 +443,9 @@ def wood_tile(light, size=112, seed=0):
     tile=Image.new("RGB",(size,size))
     px=tile.load()
     for y in range(size):
-        shade=0.94 + 0.10*(1-y/size) + 0.018*math.sin(y/7.5)
+        shade=1.0
         for x in range(size):
-            grain=1 + 0.035*math.sin((x + y*0.23 + seed*3)/5.8) + rng.uniform(-0.012,0.012)
+            grain=1 + 0.018*math.sin((x + y*0.23 + seed*3)/5.8) + rng.uniform(-0.006,0.006)
             px[x,y]=tuple(max(0,min(255,int(c*shade*grain))) for c in base)
     d=ImageDraw.Draw(tile,"RGBA")
     for i in range(8):
