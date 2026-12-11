@@ -50,7 +50,7 @@ def trick_mate_eligible(p):
     if not p.get("is_mate"):
         return False
     length_tags = {t for t in themes if t.startswith("mateIn") and t[6:].isdigit()}
-    if length_tags and not any(t in {"mateIn1", "mateIn2", "mateIn3"} for t in length_tags):
+    if length_tags and not length_tags.issubset({"mateIn1", "mateIn2", "mateIn3"}):
         return False
     plies = len(p.get("moves_uci") or [])
     return 1 <= plies <= 5 and plies % 2 == 1
