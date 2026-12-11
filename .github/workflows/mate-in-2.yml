@@ -89,5 +89,16 @@ jobs:
           git add data/mate_in_2_used.json downloads/mate-in-2/latest.zip downloads/mate-in-2/latest.json
           if ! git diff --cached --quiet; then
             git commit -m "Publish daily Mate-in-2 challenge"
-            git push
+            # The six-puzzle workflow may push its own ledger/download at the same time.
+            # Rebase onto the latest main so both independent pipelines are preserved.
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+              sleep 3
+            done
+            echo "Unable to publish after three safe rebase attempts." >&2
+            exit 1
           fi
