@@ -252,7 +252,7 @@ def explain_king_pawn_zugzwang(board, moves, sans):
     mover = before_last.piece_at(last.from_square)
     if not captured or captured.piece_type != chess.PAWN:
         return None
-    if not mover or mover.piece_type != chess.KING or not board.is_capture(last):
+    if not mover or mover.piece_type != chess.KING or not before_last.is_capture(last):
         return None
     if last.to_square != reply.to_square or last.from_square != follow_up.to_square:
         return None
