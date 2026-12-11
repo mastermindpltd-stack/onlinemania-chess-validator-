@@ -32,14 +32,16 @@ if not any(ep for _,ep in captures) or not any(not ep for _,ep in captures):
 OUT.mkdir(parents=True,exist_ok=True)
 frames=OUT/"frames"
 frames.mkdir(exist_ok=True)
-total=round((len(states)-1)*DURATION_PER_MOVE*FPS)
+total=hold_frames+(len(states)-1)*move_frames
+move_frames=round(DURATION_PER_MOVE*FPS)
+hold_frames=max(1,round(0.20*FPS))
 for idx,(pos,last,notation) in enumerate(states):
-    start=round(idx*total/len(UCI))
-    end=round((idx+1)*total/len(UCI))
     if idx==0:
         frame=draw_board(pos,last,0,"Preview White","Preview Black","Animation QA Fixture","2026","*",notation)
-        for n in range(start,end): frame.save(frames/f"frame_{n:05d}.png")
+        for n in range(hold_frames): frame.save(frames/f"frame_{n:05d}.png")
         continue
+    start=hold_frames+(idx-1)*move_frames
+    end=start+move_frames
     previous=states[idx-1][0]
     moving_piece=previous.piece_at(last.from_square)
     moving=[(moving_piece,last.from_square,last.to_square,0.0)]
