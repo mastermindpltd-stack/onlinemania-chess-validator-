@@ -148,31 +148,37 @@ def piece_sprite(piece,size=100):
     return CACHE[key]
 
 def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None):
+    # Premium frame treatment only. Board geometry, square colours, coordinates,
+    # piece sprites, piece positions and animation interpolation are unchanged.
     im=Image.new("RGB",(W,H),COLORS["bg"])
     d=ImageDraw.Draw(im)
-    # Subtle gold framing and editorial header.
-    # Official academy logo, matching the daily puzzle posters.
+    for y in range(H):
+        glow=max(0,7-int(abs(y-H*0.48)/115))
+        d.line((0,y,W,y),fill=(16,27+glow,24+glow//2))
+    d.rounded_rectangle((18,18,W-18,H-18),radius=28,outline="#8D7445",width=2)
+    d.rounded_rectangle((27,27,W-27,H-27),radius=23,outline="#443D2B",width=1)
     logo_path=ROOT/"assets"/"onlinemania_logo.png"
     if not logo_path.exists():
         raise RuntimeError("Official ONLINEMANIA logo asset is missing.")
     logo=Image.open(logo_path).convert("RGB")
-    logo.thumbnail((340,135),Image.Resampling.LANCZOS)
-    im.paste(logo,((W-logo.width)//2,12))
+    logo.thumbnail((150,72),Image.Resampling.LANCZOS)
+    im.paste(logo,(52,42))
     d=ImageDraw.Draw(im)
-    # Restore the original Famous Game identity lines; keep the centered logo and
-    # the original flat board/piece renderer unchanged.
-    d.text((70,65),"ONLINEMANIA",font=font(27,True),fill=COLORS["gold"])
-    d.text((70,105),"CHESS ACADEMY  /  LEGENDARY GAMES",font=font(15,True),fill=COLORS["muted"])
-    d.line((70,150,1010,150),fill="#806A42",width=2)
+    d.text((220,49),"ONLINEMANIA",font=font(25,True),fill=COLORS["gold"])
+    d.text((220,83),"CHESS ACADEMY  /  LEGENDARY GAMES",font=font(13,True),fill=COLORS["muted"])
+    d.text((1025,62),"DAILY SERIES",font=font(12,True),fill=COLORS["gold"],anchor="rt")
+    d.line((52,132,1028,132),fill="#806A42",width=2)
     if ply == 0:
-        d.rounded_rectangle((70,175,1010,235),radius=16,fill="#1D3029",outline=COLORS["gold"],width=2)
-        d.text((540,188),"THE BRILLIANT MOVE THAT SHOCKED THE CHESS WORLD!",font=font(19,True),fill=COLORS["ink"],anchor="mt")
+        d.text((540,158),"A MASTERPIECE IN 90 SECONDS",font=font(25,True),fill=COLORS["ink"],anchor="mt")
+        d.text((540,197),f"{white}  VS  {black}",font=font(17,True),fill=COLORS["muted"],anchor="mt")
     else:
-        d.text((70,190),f"{white}  vs  {black}",font=font(31,True),fill=COLORS["ink"])
-    d.text((70,245),f"{event[:52]}  ·  {year}",font=font(17),fill=COLORS["muted"])
-    d.rounded_rectangle((70,300,1010,390),radius=18,fill="#1D3029",outline="#9B7D48",width=2)
-    d.text((95,321),f"FULL GAME  /  MOVE {((ply+1)//2)}",font=font(22,True),fill=COLORS["gold"])
-    d.text((95,354),f"{'WHITE' if board.turn==chess.BLACK else 'BLACK'} TO MOVE NEXT",font=font(13,True),fill=COLORS["muted"])
+        d.text((70,164),f"{white}  vs  {black}",font=font(29,True),fill=COLORS["ink"])
+    d.text((70,225),f"{event[:52]}  ·  {year}",font=font(16),fill=COLORS["muted"])
+    d.rounded_rectangle((70,278,1010,382),radius=18,fill="#1B2C25",outline="#9B7D48",width=2)
+    d.text((95,299),f"FULL GAME  /  MOVE {((ply+1)//2)}",font=font(23,True),fill=COLORS["gold"])
+    d.text((95,340),f"{'WHITE' if board.turn==chess.BLACK else 'BLACK'} TO MOVE NEXT",font=font(14,True),fill=COLORS["muted"])
+    d.text((985,318),f"{ply:03d}",font=font(34,True),fill=COLORS["ink"],anchor="rm")
+    # Original Famous Game board renderer — unchanged.
     for rank in range(8):
         for file in range(8):
             x=LEFT+file*CELL;y=TOP+rank*CELL
@@ -181,8 +187,6 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             d.rectangle((x,y,x+CELL,y+CELL),fill=fill)
             if last_move and sq in (last_move.from_square,last_move.to_square):
                 d.rectangle((x,y,x+CELL,y+CELL),outline="#E9BE60",width=7)
-            # During animation the destination square is drawn empty; the moving
-            # sprite is composited at its interpolated position below.
             if moving_pieces and any(target == sq for _, _, target, _ in moving_pieces):
                 continue
             p=board.piece_at(sq)
@@ -197,17 +201,18 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             cy = TOP + (7-fy + (fy-ty)*progress) * CELL
             sprite = piece_sprite(moving_piece,104)
             im.paste(sprite,(int(cx-52),int(cy-52)),sprite)
-    # Coordinates.
     for f in range(8):d.text((LEFT+f*CELL+CELL-23,TOP+BOARD+8),"abcdefgh"[f],font=font(15,True),fill=COLORS["gold"])
     for r in range(8):d.text((LEFT-25,TOP+r*CELL+8),str(8-r),font=font(15,True),fill=COLORS["gold"])
-    d.rounded_rectangle((70,TOP+BOARD+55,1010,TOP+BOARD+210),radius=22,fill="#1B2C25",outline="#594D35",width=2)
-    d.text((100,TOP+BOARD+78),"LAST MOVE",font=font(14,True),fill=COLORS["gold"])
-    d.text((100,TOP+BOARD+112),move_san or "Game begins",font=font(38,True),fill=COLORS["ink"])
+    d.rounded_rectangle((70,TOP+BOARD+55,1010,TOP+BOARD+210),radius=22,fill="#1B2C25",outline="#9B7D48",width=2)
+    d.text((100,TOP+BOARD+77),"LAST MOVE",font=font(14,True),fill=COLORS["gold"])
+    d.text((100,TOP+BOARD+111),move_san or "Game begins",font=font(38,True),fill=COLORS["ink"])
     d.text((100,TOP+BOARD+170),f"WHITE  {white}     ·     BLACK  {black}",font=font(14),fill=COLORS["muted"])
-    d.text((70,1770),"A COMPLETE GAME · EVERY MOVE SHOWN",font=font(18,True),fill=COLORS["gold"])
-    d.text((70,1810),"Follow @maniachessindia for daily chess stories",font=font(16),fill=COLORS["muted"])
-    d.text((70,1865),f"RESULT  {result}",font=font(18,True),fill=COLORS["ink"])
+    d.line((70,1744,1010,1744),fill="#806A42",width=2)
+    d.text((70,1770),"A COMPLETE GAME  /  EVERY MOVE SHOWN",font=font(17,True),fill=COLORS["gold"])
+    d.text((70,1810),"Follow @maniachessindia for daily chess stories",font=font(15),fill=COLORS["muted"])
+    d.text((70,1865),f"RESULT  {result}",font=font(17,True),fill=COLORS["ink"])
     return im
+
 
 def make_sfx(path,seconds,events):
     rate=44100;n=int(rate*seconds)
