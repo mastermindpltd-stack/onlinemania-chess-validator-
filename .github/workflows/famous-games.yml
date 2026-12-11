@@ -1,0 +1,86 @@
+name: Daily Famous Chess Game Reel
+
+on:
+  schedule:
+    - cron: "30 15 * * *" # 21:00 Asia/Kolkata
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: daily-famous-game-reel
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1
+      - name: Generate wooden chess sound effects
+        run: |
+          python scripts/create_chess_sfx.py
+      - name: Generate and validate one complete famous game Reel
+        env:
+          OUTPUT_DIR: dist/famous
+          STOCKFISH_VERIFY: "false"
+        run: python scripts/generate_famous_game.py
+      - name: Upload independent Reel ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_FAMOUS_GAME_${{ github.run_id }}
+          path: dist/famous/ONLINEMANIA_FAMOUS_GAME_*.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish independent dated Reel and manifest
+        run: |
+          mkdir -p downloads/famous-games
+          ZIP_PATH="$(find dist/famous -maxdepth 1 -type f -name 'ONLINEMANIA_FAMOUS_GAME_*.zip' -print -quit)"
+          test -n "$ZIP_PATH"
+          ZIP_FILE="$(basename "$ZIP_PATH")"
+          TODAY_ISO="$(TZ=Asia/Kolkata date +%Y-%m-%d)"
+          cp "$ZIP_PATH" "downloads/famous-games/$ZIP_FILE"
+          cp "dist/famous/metadata.json" "downloads/famous-games/metadata.json"
+          python - <<'PY'
+          import json, os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          p="downloads/famous-games/metadata.json"
+          d=json.load(open(p,encoding="utf-8"))
+          d["date"]=datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+          d["file"]="ONLINEMANIA_FAMOUS_GAME_"+d["date"].replace("-","")+".zip"
+          d["published_at"]=datetime.now(ZoneInfo("Asia/Kolkata")).isoformat()
+          json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False,indent=2)
+          PY
+          cp downloads/famous-games/metadata.json downloads/famous-games/latest.json
+      - name: Persist separate famous-game history and publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/famous_games_history.json downloads/famous-games
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish daily famous chess game Reel"
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then exit 0; fi
+              sleep 3
+            done
+            exit 1
+          fi
