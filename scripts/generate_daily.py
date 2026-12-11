@@ -36,11 +36,11 @@ CATEGORIES = [
      lambda t: bool(t & {"underPromotion", "brilliantMove", "deflection", "interference",
                          "clearance", "capturingDefender", "attraction", "desperado",
                          "discoveredAttack", "discoveredCheck"})),
-    ("03_TRICK_MATE", "Trick Mate / Pinned-Piece Twist",
+    ("03_TRICK_MATE", "Trick Mate",
      lambda t: bool(t & SPECIAL_MATE_THEMES) or
                (bool(t & {"mateIn1", "mateIn2", "mateIn3"}) and "pin" in t)),
     ("04_ONLY_MOVE_ZUGZWANG", "Find the Only Move / Zugzwang",
-     lambda t: bool(t & {"onlyMove", "zugzwang", "quietMove"})),
+     lambda t: bool(t & {"onlyMove", "zugzwang"})),
 ]
 
 def load_ledger():
@@ -350,6 +350,12 @@ def render_reel(p, puzzle_image, target, folder):
         if folder == "01_MATE_IN_2_SACRIFICE":
             if "mateIn2" not in p["themes"] or "sacrifice" not in p["themes"]:
                 raise RuntimeError("Mate-in-2 sacrifice category tags do not match the selected puzzle.")
+        if folder == "03_TRICK_MATE":
+            if not (set(p["themes"]) & (SPECIAL_MATE_THEMES | {"mateIn1","mateIn2","mateIn3"})):
+                raise RuntimeError("Trick-mate category requires an explicit Lichess mating theme.")
+        if folder == "04_ONLY_MOVE_ZUGZWANG":
+            if not (set(p["themes"]) & {"onlyMove","zugzwang"}):
+                raise RuntimeError("Only-move/zugzwang category requires an explicit Lichess onlyMove or zugzwang theme.")
         challenge_text = f"{side_to_play} TO PLAY — FIND THE {category_label}"
         # Hold the untouched puzzle position for three seconds before any solution move.
         for _ in range(FPS*3):
@@ -557,8 +563,8 @@ def write_pack(selected, engine_name):
             category_prompt = {
                 "01_MATE_IN_2_SACRIFICE": "Find the sacrifice that forces checkmate in two.",
                 "02_BRILLIANT_MOVE": "Find the unexpected brilliant move, then explain why it works.",
-                "03_TRICK_MATE": "Spot the hidden pin or mating trick that changes the apparent solution.",
-                "04_ONLY_MOVE_ZUGZWANG": "Find the only move that holds the position or creates zugzwang.",
+                "03_TRICK_MATE": "Find the tactical idea that leads to a forced checkmate.",
+                "04_ONLY_MOVE_ZUGZWANG": "Find the only move or zugzwang idea. Calculate carefully before you commit.",
             }.get(folder, "Find the best move.")
             caption = (
                 f"♞ ONLINEMANIA CHESS ACADEMY\n"
