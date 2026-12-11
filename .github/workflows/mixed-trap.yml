@@ -1,0 +1,149 @@
+name: Daily Mixed Tactical Trap Reel
+
+on:
+  schedule:
+    - cron: "30 13 * * *" # 19:00 Asia/Kolkata
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/generate_mixed_trap.py"
+      - ".github/workflows/mixed-trap.yml"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: daily-mixed-trap-reel
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Daily duplicate guard
+        id: daily_lock
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          today=datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+          p=Path("data/mixed_traps_history.json")
+          data=json.loads(p.read_text()) if p.exists() else {"dates":[]}
+          run=today not in data.get("dates",[])
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("should_generate="+str(run).lower()+"\n")
+          print("Generate new mixed trap:",run)
+          PY
+      - name: Set up Python
+        if: steps.daily_lock.outputs.should_generate == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Restore Lichess puzzle database cache
+        if: steps.daily_lock.outputs.should_generate == 'true'
+        id: dbcache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/lichess_db_puzzle.csv.zst
+          key: lichess-mixed-trap-db-v1
+      - name: Download official Lichess puzzle database
+        if: steps.daily_lock.outputs.should_generate == 'true' && steps.dbcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .cache
+          curl -fL --retry 5 --retry-delay 10 https://database.lichess.org/lichess_db_puzzle.csv.zst -o .cache/lichess_db_puzzle.csv.zst
+      - name: Save Lichess database cache
+        if: steps.daily_lock.outputs.should_generate == 'true' && steps.dbcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/lichess_db_puzzle.csv.zst
+          key: lichess-mixed-trap-db-v1
+      - name: Install FFmpeg and render dependencies
+        if: steps.daily_lock.outputs.should_generate == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: -r requirements.txt
+          npm install --no-save --no-package-lock stockfish@19.0.1
+      - name: Generate and verify Mixed Trap Reel
+        if: steps.daily_lock.outputs.should_generate == 'true'
+        env:
+          PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
+          STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
+          ENGINE_DEPTH: "15"
+          OUTPUT_DIR: dist/mixed-trap
+        run: python scripts/generate_mixed_trap.py
+      - name: Validate MP4, frame rate, duration and ZIP
+        if: steps.daily_lock.outputs.should_generate == 'true'
+        run: |
+          python - <<'PY'
+          import json, subprocess, zipfile
+          from pathlib import Path
+          p=Path("dist/mixed-trap")
+          m=json.loads((p/"metadata.json").read_text())
+          assert m["duration_seconds"] == 30 and m["fps"] == 30 and m["board_size"] == 990
+          v=p/"mixed_trap_reel.mp4"
+          q=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(v)],text=True))
+          stream=next(x for x in q["streams"] if x["codec_type"]=="video")
+          assert stream["width"]==1080 and stream["height"]==1920
+          assert stream["r_frame_rate"]=="30/1"
+          assert abs(float(q["format"]["duration"])-30)<0.25
+          z=p/m["file"]
+          with zipfile.ZipFile(z) as a:
+              assert {"mixed_trap_reel.mp4","caption.txt","metadata.json","PRIVATE/answer.txt"}.issubset(set(a.namelist()))
+              assert a.testzip() is None
+          print("MIXED TRAP PACKAGE QA PASS: 1080x1920, 30fps, 30s, 990px board, ZIP CRC valid.")
+          PY
+      - name: Upload Mixed Trap artifact
+        if: steps.daily_lock.outputs.should_generate == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_MIXED_TRAP_DAILY
+          path: dist/mixed-trap/ONLINEMANIA_MIXED_TRAP_*.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish dated Mixed Trap Reel to website
+        if: steps.daily_lock.outputs.should_generate == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p downloads/mixed-traps
+          ZIP_PATH="$(find dist/mixed-trap -maxdepth 1 -name 'ONLINEMANIA_MIXED_TRAP_*.zip' -print -quit)"
+          test -n "$ZIP_PATH"
+          cp "$ZIP_PATH" downloads/mixed-traps/
+          cp dist/mixed-trap/metadata.json downloads/mixed-traps/metadata.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          p=Path("downloads/mixed-traps/metadata.json")
+          d=json.loads(p.read_text())
+          d["published_at"]=datetime.now(ZoneInfo("Asia/Kolkata")).isoformat()
+          p.write_text(json.dumps(d,ensure_ascii=False,indent=2))
+          Path("downloads/mixed-traps/latest.json").write_text(json.dumps(d,ensure_ascii=False,indent=2))
+          PY
+      - name: Persist duplicate ledger and publish
+        if: steps.daily_lock.outputs.should_generate == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/mixed_traps_history.json downloads/mixed-traps
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish daily mixed tactical trap Reel"
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then exit 0; fi
+              sleep 3
+            done
+            exit 1
+          fi
