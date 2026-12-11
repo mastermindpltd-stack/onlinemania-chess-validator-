@@ -4,10 +4,6 @@ on:
   schedule:
     - cron: "30 2 * * *" # 08:00 Asia/Kolkata; independent of the 07:00 six-puzzle job
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/mate-in-2.yml"
-      - "scripts/generate_mate_in_2.py"
 
 permissions:
   contents: write
