@@ -2,7 +2,8 @@
 """Focused semantic regression tests for daily puzzle category selection."""
 import unittest
 
-from generate_daily import validate_selected_categories
+import chess
+from generate_daily import validate_selected_categories, explain_king_pawn_zugzwang
 
 
 def sample(themes):
@@ -42,6 +43,22 @@ class CategoryValidationTests(unittest.TestCase):
     def test_mate_in_two_sacrifice_requires_both_tags(self):
         with self.assertRaisesRegex(RuntimeError, "mateIn2 and sacrifice"):
             validate_selected_categories(self.selected(category1={"mateIn2"}))
+
+
+    def test_king_pawn_zugzwang_explains_the_actual_pawn_win(self):
+        board = chess.Board("8/7p/6p1/8/4k1P1/7K/8/8 b - - 0 54")
+        sans = ["Kf4", "g5", "Kf5", "Kg3", "Kxg5"]
+        moves = [chess.Move.from_uci(x) for x in
+                 ["e4f4", "g4g5", "f4f5", "h3g3", "f5g5"]]
+        explanation = explain_king_pawn_zugzwang(board, moves, sans)
+        self.assertIn("g4-pawn", explanation)
+        self.assertIn("attacks it on g5", explanation)
+        self.assertIn("wins it", explanation)
+
+    def test_king_pawn_zugzwang_does_not_guess_without_pawn_capture(self):
+        board = chess.Board()
+        moves = [chess.Move.from_uci(x) for x in ["e2e4", "e7e5"]]
+        self.assertIsNone(explain_king_pawn_zugzwang(board, moves, ["e4", "e5"]))
 
     def test_wrong_number_of_categories_fails(self):
         with self.assertRaisesRegex(RuntimeError, "Expected 4"):
