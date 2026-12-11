@@ -137,7 +137,7 @@ def check_move_frame_timeline(plies: int) -> int:
 def check_capture_animation(game: chess.pgn.Game, plies: int) -> int:
     """Verify that every capture has visible motion/fade frames around its target square."""
     board = game.board()
-    total_frames = 90 * 24
+    total_frames = 90 * 30
     states = plies + 1
     checked_captures = 0
     for ply, move in enumerate(game.mainline_moves(), start=1):
