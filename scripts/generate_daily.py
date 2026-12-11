@@ -225,13 +225,13 @@ def candidate_quality_score(p):
 
 
 def render_solution_reveal(p, puzzle_image, target):
-    im = Image.open(puzzle_image).convert("RGB")
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((54, 260, 1026, 340), radius=24, fill="#0D1B3D", outline="#D4AF37", width=4)
-    d.text((540, 270), "SOLUTION REVEAL", font=font(25, True), fill="#D4AF37", anchor="mt")
-    moves = "  ".join(p["moves_san"])
-    d.text((540, 310), moves[:70], font=font(19, True), fill="#F7F8FC", anchor="mt")
-    im.save(target, format="PNG", optimize=True)
+    im=Image.open(puzzle_image).convert("RGB")
+    d=ImageDraw.Draw(im)
+    d.rounded_rectangle((70,1640,1010,1770),radius=28,fill="#0A3A28",outline="#D7AD54",width=5)
+    d.text((540,1660),"SOLUTION REVEAL",font=font(30,True),fill="#F4E4BF",anchor="mt")
+    moves="  ".join(p["moves_san"])
+    d.text((540,1715),moves[:70],font=font(25,True),fill="#FFFFFF",anchor="mt")
+    im.save(target,format="PNG",optimize=True)
 
 
 def render_reel(p, puzzle_image, target, folder):
@@ -419,73 +419,110 @@ def render_reel(p, puzzle_image, target, folder):
         if proc.poll() is None:
             proc.kill()
 
+WOOD_CACHE = {}
+
+def wood_tile(light, size=112, seed=0):
+    """Create a warm, photographic-looking wood square with grain and beveled edges."""
+    key=(light,size,seed)
+    if key in WOOD_CACHE: return WOOD_CACHE[key]
+    import random
+    rng=random.Random(seed + (1 if light else 97))
+    base=(226,166,91) if light else (119,65,31)
+    tile=Image.new("RGB",(size,size))
+    px=tile.load()
+    for y in range(size):
+        shade=0.84 + 0.16*(1-y/size) + 0.035*math.sin(y/7.5)
+        for x in range(size):
+            grain=1 + 0.045*math.sin((x + y*0.23 + seed*3)/5.8) + rng.uniform(-0.025,0.025)
+            px[x,y]=tuple(max(0,min(255,int(c*shade*grain))) for c in base)
+    d=ImageDraw.Draw(tile,"RGBA")
+    for i in range(8):
+        y=rng.randint(5,size-5)
+        d.arc((-size//2,y-12,size*1.5,y+12),0,180,fill=(74,38,17,28),width=1)
+    d.line((0,0,size-1,0),fill=(255,222,158,95),width=2)
+    d.line((0,0,0,size-1),fill=(255,222,158,65),width=2)
+    d.line((0,size-1,size-1,size-1),fill=(35,18,10,90),width=3)
+    d.line((size-1,0,size-1,size-1),fill=(35,18,10,90),width=3)
+    WOOD_CACHE[key]=tile
+    return tile
+
+def load_brand_logo():
+    path=ROOT/"assets"/"onlinemania_logo.png"
+    if not path.exists():
+        raise RuntimeError("Official ONLINEMANIA logo asset is missing; refusing to render a substitute logo.")
+    return Image.open(path).convert("RGB")
+
 def render_board(p, title, target):
-    # Premium ONLINEMANIA editorial layout: royal navy / white / metallic gold.
-    W, H = 1080, 1350
-    forest, deep, sand, gold = "#17366B", "#0D1B3D", "#F7F8FC", "#D4AF37"
-    im = Image.new("RGB", (W, H), deep)
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((24, 24, W-24, H-24), radius=28, outline=gold, width=4)
-    # Use the supplied original academy logo when present; preserve its artwork.
-    logo_path = ROOT / "assets" / "onlinemania_logo.png"
-    if logo_path.exists():
-        logo = Image.open(logo_path).convert("RGBA")
-        logo.thumbnail((112, 112), Image.Resampling.LANCZOS)
-        im.paste(logo, ((W-logo.width)//2, 30), logo)
-        d.text((W//2, 150), "ONLINEMANIA CHESS ACADEMY", font=font(24, True), fill=gold, anchor="mt")
+    # New 9:16 premium forest-green / sand / electric-purple identity.
+    W,H=1080,1920
+    forest="#06291D"; forest2="#0A3A28"; sand="#F4E4BF"; gold="#D7AD54"; purple="#6824A8"
+    im=Image.new("RGB",(W,H),forest)
+    d=ImageDraw.Draw(im)
+    # Deep green vignette-like bands and restrained gold frame.
+    for y in range(H):
+        t=abs(y-H*0.48)/(H*0.55)
+        shade=max(0,min(255,int(14-7*t)))
+        d.line((0,y,W,y),fill=(3,shade+27,shade+17))
+    d.rounded_rectangle((22,22,W-22,H-22),radius=34,outline=gold,width=5)
+    # Place the exact supplied logo file, preserving its full aspect ratio.
+    logo=load_brand_logo()
+    logo.thumbnail((370,235),Image.Resampling.LANCZOS)
+    card=(W-logo.width)//2
+    im.paste(logo,(card,42))
+    d=ImageDraw.Draw(im)
+    d.text((W//2,270),"DAILY CHESS CHALLENGE",font=font(27,True),fill=sand,anchor="mt")
+    d.line((130,320,W-130,320),fill=gold,width=3)
+    d.rounded_rectangle((105,350,W-105,445),radius=22,fill=sand,outline=purple,width=6)
+    d.text((W//2,371),title.upper(),font=font(38,True),fill=forest,anchor="mt")
+    side="WHITE" if p["puzzle_side"]==chess.WHITE else "BLACK"
+    mate_theme=next((x for x in p["themes"] if x in ("mateIn1","mateIn2","mateIn3")),None)
+    if mate_theme and title=="Checkmate Challenge":
+        challenge=f"{side} TO PLAY  •  CHECKMATE IN {mate_theme.replace('mateIn','')}"
     else:
-        d.text((W//2, 52), "♞  ONLINEMANIA", font=font(46, True), fill=sand, anchor="mt")
-        d.text((W//2, 111), "CHESS ACADEMY", font=font(25, True), fill=gold, anchor="mt")
-    d.line((150, 184, W-150, 184), fill=gold, width=3)
-    d.rounded_rectangle((185, 202, W-185, 270), radius=18, fill=forest, outline=gold, width=2)
-    d.text((W//2, 212), title.upper(), font=font(32, True), fill=sand, anchor="mt")
-    side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
-    mate_theme = next((x for x in p["themes"] if x in ("mateIn1", "mateIn2", "mateIn3")), None)
-    if mate_theme and title == "Checkmate Challenge":
-        mate_count = mate_theme.replace("mateIn", "")
-        challenge = f"{side} TO PLAY  •  CHECKMATE IN {mate_count}"
-    else:
-        challenge = {
-            "01_MATE_IN_2_SACRIFICE": f"{side} TO PLAY  •  MATE IN 2 WITH SACRIFICE",
-            "02_BRILLIANT_MOVE": f"{side} TO PLAY  •  FIND THE BRILLIANT MOVE",
-            "03_TRICK_MATE": f"{side} TO PLAY  •  FIND THE TRICK MATE",
-            "04_ONLY_MOVE_ZUGZWANG": f"{side} TO PLAY  •  FIND THE ONLY MOVE",
-        }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
-    d.text((W//2, 282), challenge, font=font(23, True), fill=gold, anchor="mt")
-    d.text((W//2, 314), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
-    d.text((W//2, 329), f"{difficulty_label(p['rating'])}  •  RATING {p['rating']}", font=font(13, True), fill=gold, anchor="mt")
-
-    board = chess.Board(p["fen"])
-    left, top, size = 120, 346, 840
-    cell = size // 8
-    d.rounded_rectangle((left-10, top-10, left+size+10, top+size+10), radius=12, fill=gold)
-    for rank in range(7, -1, -1):
-        for file in range(8):
-            x, y = left + file*cell, top + (7-rank)*cell
-            d.rectangle((x, y, x+cell, y+cell), fill="#E8EDF7" if (rank+file)%2 else "#536B96")
-            piece = board.piece_at(chess.square(file, rank))
-            if piece:
-                code = ("w" if piece.color else "b") + {chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
-                sprite = render_piece(code, 100)
-                alpha = sprite.getchannel("A")
-                shadow = Image.new("RGBA", sprite.size, (12, 9, 5, 0))
-                shadow.putalpha(alpha.point(lambda a: int(a * 0.24)))
-                px = x + (cell-sprite.width)//2
-                py = y + (cell-sprite.height)//2 + 3
-                im.paste(shadow, (px+2, py+3), shadow)
-                im.paste(sprite, (px, py), sprite)
-    d = ImageDraw.Draw(im)
+        challenge={
+          "01_MATE_IN_2_SACRIFICE":f"{side} TO PLAY  •  MATE IN 2 WITH SACRIFICE",
+          "02_BRILLIANT_MOVE":f"{side} TO PLAY  •  FIND THE BRILLIANT MOVE",
+          "03_TRICK_MATE":f"{side} TO PLAY  •  FIND THE TRICK MATE",
+          "04_ONLY_MOVE_ZUGZWANG":f"{side} TO PLAY  •  FIND THE ONLY MOVE",
+        }.get(next((n for n,t,_ in CATEGORIES if t==title),""),f"{side} TO PLAY  •  FIND THE BEST MOVE")
+    d.text((W//2,475),challenge,font=font(24,True),fill=gold,anchor="mt")
+    d.text((W//2,510),"TAKE YOUR TIME  •  CALCULATE BEFORE YOU MOVE",font=font(17,True),fill=sand,anchor="mt")
+    board=chess.Board(p["fen"])
+    left,top,size=86,570,908
+    cell=size//8
+    # Thick wooden frame with layered bevels and inner gold pinstripe.
+    d.rounded_rectangle((left-28,top-28,left+size+28,top+size+28),radius=22,fill="#3A1D0D",outline=gold,width=6)
+    d.rounded_rectangle((left-17,top-17,left+size+17,top+size+17),radius=16,fill="#8A4D20",outline="#E8BD73",width=4)
+    for rank in range(7,-1,-1):
+      for file in range(8):
+        x,y=left+file*cell,top+(7-rank)*cell
+        sq=chess.square(file,rank)
+        tile=wood_tile((rank+file)%2==1,cell,rank*8+file)
+        im.paste(tile,(x,y))
+        piece=board.piece_at(sq)
+        if piece:
+          code=("w" if piece.color else "b")+{chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
+          sprite=render_piece(code,104)
+          alpha=sprite.getchannel("A")
+          shadow=Image.new("RGBA",sprite.size,(12,7,2,0))
+          shadow.putalpha(alpha.point(lambda a:int(a*0.34)))
+          px=x+(cell-sprite.width)//2
+          py=y+(cell-sprite.height)//2+7
+          im.paste(shadow,(px+5,py+7),shadow)
+          # subtle warm highlight gives the existing Staunton silhouettes more depth
+          im.paste(sprite,(px,py),sprite)
+    d=ImageDraw.Draw(im)
     for file in range(8):
-        d.text((left+file*cell+cell//2, top+size+11), "abcdefgh"[file], font=font(21, True), fill=sand, anchor="mt")
+      d.text((left+file*cell+cell//2,top+size+20),"abcdefgh"[file],font=font(25,True),fill=sand,anchor="mt")
     for row in range(8):
-        d.text((left-30, top+row*cell+cell//2), str(8-row), font=font(21, True), fill=sand, anchor="mm")
-
-    d.line((110, 1212, W-110, 1212), fill=gold, width=2)
-    d.text((W//2, 1224), "SAVE THIS CHALLENGE  •  TAG A FRIEND", font=font(20, True), fill=sand, anchor="mt")
-    d.rounded_rectangle((215, 1252, W-215, 1306), radius=27, fill=gold)
-    d.text((W//2, 1263), "FOLLOW FOR DAILY CHESS PUZZLES", font=font(20, True), fill=deep, anchor="mt")
-    d.text((W//2, 1310), "@maniachessindia", font=font(14, True), fill=gold, anchor="mt")
-    im.save(target, format="PNG", optimize=True)
+      d.text((left-37,top+row*cell+cell//2),str(8-row),font=font(24,True),fill=sand,anchor="mm")
+    d.rounded_rectangle((120,1540,W-120,1650),radius=26,fill="#0C3A29",outline=gold,width=3)
+    d.text((W//2,1561),"CAN YOU FIND THE MOVE?",font=font(32,True),fill=sand,anchor="mt")
+    d.text((W//2,1608),"COMMENT YOUR ANSWER BELOW",font=font(21,True),fill=gold,anchor="mt")
+    d.rounded_rectangle((180,1695,W-180,1775),radius=38,fill=purple,outline=gold,width=4)
+    d.text((W//2,1717),"FOLLOW FOR DAILY CHESS PUZZLES",font=font(23,True),fill="#FFFFFF",anchor="mt")
+    d.text((W//2,1810),"@maniachessindia",font=font(22,True),fill=sand,anchor="mt")
+    im.save(target,format="PNG",optimize=True)
 
 def write_pack(selected, engine_name):
     OUT.mkdir(parents=True,exist_ok=True)
