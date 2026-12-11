@@ -1,9 +1,11 @@
 {
   "schema_version": 1,
   "used_games": [
-    "8c3d9a41386578dbeb9cbb6e6e54c1ce6ae740a6abb112d987b7a61fde46ac35"
+    "8c3d9a41386578dbeb9cbb6e6e54c1ce6ae740a6abb112d987b7a61fde46ac35",
+    "4642df089dff83bb96bc8b7357affac30d17738fd6e3fa07fa4c13b1c5bd1c39"
   ],
   "dates": [
-    "2026-12-11"
+    "2026-12-11",
+    "2026-12-12"
   ]
 }
