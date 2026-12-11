@@ -68,8 +68,18 @@ def collect_candidates(ledger):
 def main():
     ledger = load_ledger()
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    if any(x.get("date") == today for x in ledger.get("days", [])):
-        raise RuntimeError(f"Mate-in-2 pack already generated for {today}; refusing duplicate daily output.")
+    existing_today = next((x for x in ledger.get("days", []) if x.get("date") == today), None)
+    if existing_today:
+        # A duplicate workflow dispatch on the same day reuses the already-published pack.
+        published = ROOT / "downloads" / "mate-in-2" / "latest.zip"
+        if not published.is_file():
+            raise RuntimeError("Today's Mate-in-2 entry exists but the published ZIP is missing.")
+        OUT.mkdir(parents=True, exist_ok=True)
+        reuse = OUT / f"ONLINEMANIA_MATE_IN_2_DAY_{int(existing_today['day']):02d}_{today}.zip"
+        import shutil
+        shutil.copy2(published, reuse)
+        print(f"REUSED existing daily Mate-in-2 pack: {reuse}")
+        return
     if len(ledger.get("days", [])) >= 30:
         raise RuntimeError("The 30-day Mate-in-2 series is complete.")
     candidates = collect_candidates(ledger)
