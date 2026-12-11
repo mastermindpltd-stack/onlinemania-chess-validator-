@@ -227,10 +227,10 @@ def candidate_quality_score(p):
 def render_solution_reveal(p, puzzle_image, target):
     im=Image.open(puzzle_image).convert("RGB")
     d=ImageDraw.Draw(im)
-    d.rounded_rectangle((70,1640,1010,1770),radius=28,fill="#0A3A28",outline="#D7AD54",width=5)
-    d.text((540,1660),"SOLUTION REVEAL",font=font(30,True),fill="#F4E4BF",anchor="mt")
+    d.rounded_rectangle((70,1700,1010,1850),radius=28,fill="#0A3A28",outline="#D7AD54",width=5)
+    d.text((540,1720),"SOLUTION REVEAL",font=font(30,True),fill="#F4E4BF",anchor="mt")
     moves="  ".join(p["moves_san"])
-    d.text((540,1715),moves[:70],font=font(25,True),fill="#FFFFFF",anchor="mt")
+    d.text((540,1780),moves[:70],font=font(25,True),fill="#FFFFFF",anchor="mt")
     im.save(target,format="PNG",optimize=True)
 
 
@@ -434,27 +434,32 @@ def render_reel(p, puzzle_image, target, folder):
 WOOD_CACHE = {}
 
 def wood_tile(light, size=112, seed=0):
-    """Create a warm, photographic-looking wood square with grain and beveled edges."""
+    """Create warm, clean wood grain without repetitive horizontal stripe bands."""
     key=(light,size,seed)
     if key in WOOD_CACHE: return WOOD_CACHE[key]
     import random
     rng=random.Random(seed + (1 if light else 97))
-    base=(244,190,112) if light else (105,49,22)
+    base=(246,194,119) if light else (111,52,24)
     tile=Image.new("RGB",(size,size))
     px=tile.load()
+    phase=rng.random()*math.tau
     for y in range(size):
-        shade=1.0
         for x in range(size):
-            grain=1 + 0.018*math.sin((x + y*0.23 + seed*3)/5.8) + rng.uniform(-0.006,0.006)
-            px[x,y]=tuple(max(0,min(255,int(c*shade*grain))) for c in base)
+            wave=0.012*math.sin((x*0.72 + y*0.19 + phase)/8.5)
+            cloud=0.008*math.sin((x*0.11 - y*0.07 + phase)/5.2)
+            noise=rng.uniform(-0.008,0.008)
+            shade=1.0+wave+cloud+noise
+            px[x,y]=tuple(max(0,min(255,int(c*shade))) for c in base)
     d=ImageDraw.Draw(tile,"RGBA")
-    for i in range(8):
-        y=rng.randint(5,size-5)
-        d.arc((-size//2,y-12,size*1.5,y+12),0,180,fill=(74,38,17,28),width=1)
-    d.line((0,0,size-1,0),fill=(255,222,158,95),width=2)
-    d.line((0,0,0,size-1),fill=(255,222,158,65),width=2)
-    d.line((0,size-1,size-1,size-1),fill=(35,18,10,90),width=3)
-    d.line((size-1,0,size-1,size-1),fill=(35,18,10,90),width=3)
+    for _ in range(5):
+        x=rng.randint(4,size-12); y=rng.randint(5,size-5)
+        length=rng.randint(8,max(10,size//3))
+        d.line((x,y,min(size-3,x+length),y+rng.choice([-2,-1,0,1,2])),
+               fill=(76,39,17,18) if light else (225,160,91,17),width=1)
+    d.line((0,0,size-1,0),fill=(255,229,178,105),width=2)
+    d.line((0,0,0,size-1),fill=(255,229,178,70),width=2)
+    d.line((0,size-1,size-1,size-1),fill=(35,18,10,85),width=3)
+    d.line((size-1,0,size-1,size-1),fill=(35,18,10,75),width=3)
     WOOD_CACHE[key]=tile
     return tile
 
@@ -570,11 +575,11 @@ def render_board(p, title, target):
                font=font(34, True), fill=sand, anchor="mm", stroke_width=2, stroke_fill="#071F18")
 
     # Strong, simple CTA; public puzzle image never contains the solution.
-    d.rounded_rectangle((92, 1540, 988, 1690), radius=32, fill="#061F18", outline=gold_hi, width=5)
+    d.rounded_rectangle((92, 1515, 988, 1645), radius=32, fill="#061F18", outline=gold_hi, width=5)
     d.text((540, 1565), "CAN YOU SOLVE THIS POSITION?", font=font(36, True), fill="#FFFFFF", anchor="mt")
     d.text((540, 1625), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
            font=font(26, True), fill=gold_hi, anchor="mt")
-    d.text((540, 1740), "@maniachessindia", font=font(25, True), fill=sand, anchor="mt")
+    d.text((540, 1680), "@maniachessindia", font=font(25, True), fill=sand, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
