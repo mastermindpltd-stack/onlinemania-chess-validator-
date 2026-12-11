@@ -22,12 +22,29 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Check whether today's Famous Game is already published
+        id: daily_lock
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          today=datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+          history=json.loads(Path("data/famous_games_history.json").read_text()) if Path("data/famous_games_history.json").exists() else {"dates":[]}
+          should_generate=today not in history.get("dates",[])
+          with open(__import__("os").environ["GITHUB_OUTPUT"],"a") as output:
+              output.write("should_generate="+str(should_generate).lower()+"\\n")
+          print("New daily game required:",should_generate)
+          PY
       - name: Set up Python
+        if: steps.daily_lock.outputs.should_generate == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
       - name: Install rendering dependencies
+        if: steps.daily_lock.outputs.should_generate == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
@@ -35,16 +52,20 @@ jobs:
           python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1
           npm install --no-save --no-package-lock stockfish@19.0.1
       - name: Generate wooden chess sound effects
+        if: steps.daily_lock.outputs.should_generate == 'true'
         run: |
           python scripts/create_chess_sfx.py
       - name: Generate and validate one complete famous game Reel
+        if: steps.daily_lock.outputs.should_generate == 'true'
         env:
           OUTPUT_DIR: dist/famous
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
         run: python scripts/generate_famous_game.py
       - name: Run fail-closed PGN, Stockfish, video and ZIP quality gate
+        if: steps.daily_lock.outputs.should_generate == 'true'
         run: python scripts/validate_famous_package.py
       - name: Upload independent Reel ZIP
+        if: steps.daily_lock.outputs.should_generate == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ONLINEMANIA_FAMOUS_GAME_${{ github.run_id }}
@@ -52,6 +73,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Publish independent dated Reel and manifest
+        if: steps.daily_lock.outputs.should_generate == 'true'
         run: |
           mkdir -p downloads/famous-games
           ZIP_PATH="$(find dist/famous -maxdepth 1 -type f -name 'ONLINEMANIA_FAMOUS_GAME_*.zip' -print -quit)"
@@ -72,6 +94,7 @@ jobs:
           PY
           cp downloads/famous-games/metadata.json downloads/famous-games/latest.json
       - name: Persist separate famous-game history and publish
+        if: steps.daily_lock.outputs.should_generate == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
