@@ -271,7 +271,7 @@ def main():
     fps=12
     frames_per_state=max(1,round(90*fps/len(states)))
     total_frames=frames_per_state*len(states)
-    # Keep the final position visible at the end; trim/pad the final frame to 60s.
+    # Keep the final position visible at the end of the 90-second master.
     total_frames=90*fps
     frames_dir=OUT/"frames";frames_dir.mkdir(exist_ok=True)
     white=headers.get("White","White");black=headers.get("Black","Black")
