@@ -54,7 +54,8 @@ for idx,(pos,last,notation) in enumerate(states):
         raw=min(1.0,(n-start+1)/max(1,round(.42*FPS)))
         eased=raw*raw*(3-2*raw)
         animated=[(p,a,b,eased) for p,a,b,_ in moving]
-        effect=(captured,capture_square,eased) if captured else None
+        capture_progress=max(0.0,min(1.0,(eased-0.78)/0.22))
+        effect=(captured,capture_square,capture_progress) if captured and capture_progress>0 else None
         frame=draw_board(pos,last,idx,"Preview White","Preview Black","Animation QA Fixture","2026","*",notation,animated,effect)
         frame.save(frames/f"frame_{n:05d}.png")
 video=OUT/"famous_animation_preview.mp4"
