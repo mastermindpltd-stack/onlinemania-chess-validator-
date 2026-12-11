@@ -1,48 +1,48 @@
 (()=> {
   const repo="mastermindpltd-stack/onlinemania-chess-validator-";
-  const status=document.getElementById("packStatus");
-  const title=document.getElementById("packTitle");
-  const info=document.getElementById("packInfo");
-  const date=document.getElementById("packDate");
-  const meta=document.getElementById("runMeta");
-  const bar=document.getElementById("progressBar");
-  const mainDownload=document.getElementById("downloadMain");
-  const cardDownload=document.getElementById("downloadCard");
-  const fmt=v=>new Date(v).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"});
+  const status=document.getElementById("packStatus"), title=document.getElementById("packTitle");
+  const info=document.getElementById("packInfo"), date=document.getElementById("packDate");
+  const meta=document.getElementById("runMeta"), bar=document.getElementById("progressBar");
+  const links=[document.getElementById("downloadMain"),document.getElementById("downloadCard")].filter(Boolean);
   const root="https://api.github.com/repos/"+repo;
+  const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const fmt=v=>new Date(v).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"});
+  function setDownloads(enabled,url,file){
+    links.forEach(a=>{
+      if(enabled){a.href=url;a.download=file;a.removeAttribute("aria-disabled");a.style.pointerEvents="auto";a.style.opacity="1";}
+      else{a.removeAttribute("href");a.removeAttribute("download");a.setAttribute("aria-disabled","true");a.style.pointerEvents="none";a.style.opacity=".45";}
+    });
+  }
+  function showUnavailable(kind,run,pack){
+    setDownloads(false);
+    status.textContent=kind;status.className="status-pill "+(kind==="GENERATING"?"running":"failed");
+    title.textContent=kind==="GENERATING"?"Today's pack is being generated":"Today's pack is not ready yet";
+    info.textContent="Only a ZIP generated for today's India date can be downloaded. Yesterday's ZIP will never be substituted.";
+    date.textContent=pack?.date||("Today · "+today());
+    meta.textContent=run?"Latest run #"+run.run_number+" · "+run.status+" · "+(run.conclusion||""):"Schedule: 07:00 IST";
+    bar.style.width=kind==="GENERATING"?"55%":"0%";
+  }
   Promise.all([
-    fetch("downloads/latest.json?ts="+Date.now()).then(r=>{if(!r.ok)throw Error("No published pack");return r.json()}),
+    fetch("downloads/latest.json?ts="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("No published pack");return r.json()}),
     fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>{if(!r.ok)throw Error("GitHub status unavailable");return r.json()})
   ]).then(([pack,d])=>{
-    const runs=d.workflow_runs||[];
-    const latest=runs[0];
-    const file="downloads/"+pack.file+"?v="+encodeURIComponent(pack.run_id||pack.generated_at||Date.now());
-    [mainDownload,cardDownload].forEach(a=>{if(a){a.href=file;a.download=pack.file;}});
-    status.textContent="LATEST PACK READY";
-    status.className="status-pill success";
-    title.textContent="Your verified daily pack is ready";
-    info.textContent="Six verified puzzles · branded challenge images · private answers · animated sound-only Reels · no voiceover";
-    date.textContent=fmt(pack.generated_at);
-    meta.textContent="Generated "+fmt(pack.generated_at)+" · Run #"+pack.run_number;
+    const latest=(d.workflow_runs||[])[0], packDate=pack.date||String(pack.generated_at||"").slice(0,10);
+    if(latest&&latest.status!=="completed"){showUnavailable("GENERATING",latest,pack);return;}
+    if(latest&&latest.conclusion!=="success"){showUnavailable("TODAY'S RUN FAILED",latest,pack);return;}
+    if(packDate!==today()){showUnavailable("NO TODAY'S PACK",latest,pack);return;}
+    if(!pack.file||!/^ONLINEMANIA_DAILY_4_PUZZLES_\\d{4}-\\d{2}-\\d{2}\\.zip$/.test(pack.file)){showUnavailable("PACK NOT VALID",latest,pack);return;}
+    const url="downloads/"+encodeURIComponent(pack.file)+"?v="+encodeURIComponent(pack.run_id||pack.generated_at||Date.now());
+    setDownloads(true,url,pack.file);
+    status.textContent="TODAY'S PACK READY";status.className="status-pill success";
+    title.textContent="Today's verified 4-puzzle pack is ready";
+    info.textContent="Four approved categories · puzzle image · solution reveal · animated Reel · private Stockfish-verified answers · captions + hashtags";
+    date.textContent=packDate;meta.textContent="Generated "+fmt(pack.generated_at)+" · Run #"+pack.run_number;
     bar.style.width="100%";
-    if(latest && latest.status!=="completed"){
-      meta.textContent+=" · A newer run is "+latest.status;
-    }
   }).catch(()=>{
+    setDownloads(false);
     fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>r.json()).then(d=>{
-      const runs=d.workflow_runs||[],latest=runs[0];
-      status.textContent=latest&&latest.status!=="completed"?latest.status.toUpperCase():"NO NEW PACK";
-      status.className="status-pill "+(latest&&latest.status!=="completed"?"running":"failed");
-      title.textContent=latest&&latest.status!=="completed"?"Today's pack is being generated":"No published daily pack found";
-      info.textContent="The scheduled job runs daily at 07:00 AM IST. If GitHub delays or fails a run, check the run history.";
-      date.textContent=latest?fmt(latest.created_at):"Waiting for first run";
-      meta.textContent=latest?"Latest run #"+latest.run_number+" · "+latest.status+" · "+(latest.conclusion||""):"Schedule: 07:00 IST";
-      bar.style.width=latest&&latest.status==="in_progress"?"55%":"0%";
-    }).catch(()=>{
-      status.textContent="STATUS UNAVAILABLE";status.className="status-pill running";
-      title.textContent="Could not load the latest pack status";
-      info.textContent="Open GitHub Actions to inspect the daily generation workflow.";
-      date.textContent="Status unavailable";meta.textContent="Schedule: daily at 07:00 IST";
-    });
+      const latest=(d.workflow_runs||[])[0];
+      showUnavailable(latest&&latest.status!=="completed"?"GENERATING":"NO TODAY'S PACK",latest,null);
+    }).catch(()=>showUnavailable("STATUS UNAVAILABLE",null,null));
   });
 })();
