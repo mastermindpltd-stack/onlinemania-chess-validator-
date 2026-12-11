@@ -147,9 +147,9 @@ def piece_sprite(piece,size=100):
         CACHE[key]=Image.open(io.BytesIO(cairosvg.svg2png(bytestring=assets[code].encode(),output_width=size,output_height=size))).convert("RGBA")
     return CACHE[key]
 
-def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None):
+def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None,capture_effect=None):
     # Premium frame treatment only. Board geometry, square colours, coordinates,
-    # piece sprites, piece positions and animation interpolation are unchanged.
+    # piece sprites and game positions are unchanged; movement effects are visual-only.
     im=Image.new("RGB",(W,H),COLORS["bg"])
     d=ImageDraw.Draw(im)
     for y in range(H):
@@ -193,6 +193,20 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             if p:
                 sprite=piece_sprite(p,104)
                 im.paste(sprite,(x+(CELL-104)//2,y+(CELL-104)//2),sprite)
+    # Captured piece shrinks and fades at the capture square (visual-only).
+    if capture_effect:
+        captured_piece, capture_square, progress = capture_effect
+        cx = LEFT + (chess.square_file(capture_square) + 0.5) * CELL
+        cy = TOP + (7 - chess.square_rank(capture_square) + 0.5) * CELL
+        scale = max(1, int(104 * (1.0 - 0.72 * progress)))
+        sprite = piece_sprite(captured_piece, scale).copy()
+        alpha = int(255 * (1.0 - progress))
+        sprite.putalpha(sprite.getchannel("A").point(lambda value: value * alpha // 255))
+        im.paste(sprite, (int(cx-scale/2), int(cy-scale/2)), sprite)
+        d = ImageDraw.Draw(im)
+        radius = int(18 + 42 * progress)
+        d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
+                  outline=(233,190,96), width=max(1, int(5*(1-progress))))
     if moving_pieces:
         for moving_piece, from_sq, to_sq, progress in moving_pieces:
             fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
@@ -273,7 +287,7 @@ def main():
     if stockfish_rows:
         (OUT/"stockfish_position_analysis.json").write_text(json.dumps(stockfish_rows,ensure_ascii=False,indent=2),encoding="utf-8")
     # All moves get equal screen time; exact 90s duration even for long games.
-    fps=12
+    fps=24
     frames_per_state=max(1,round(90*fps/len(states)))
     total_frames=frames_per_state*len(states)
     # Keep the final position visible at the end of the 90-second master.
@@ -296,6 +310,12 @@ def main():
         if moved_piece is None:
             raise RuntimeError(f"Animation source square empty at ply {ply}: {last.uci()}")
         moving.append((moved_piece,last.from_square,last.to_square,0.0))
+        captured_piece = previous.piece_at(last.to_square)
+        capture_square = last.to_square
+        if board.is_en_passant(last):
+            capture_square = chess.square(chess.square_file(last.to_square),
+                                          chess.square_rank(last.from_square))
+            captured_piece = previous.piece_at(capture_square)
         # Animate the rook as well during castling instead of snapping it.
         if previous.is_castling(last):
             rank=chess.square_rank(last.from_square)
@@ -307,10 +327,15 @@ def main():
                 raise RuntimeError(f"Castling rook missing at ply {ply}")
             moving.append((rook_piece,rook_from,rook_to,0.0))
         frame_total=max(1,end-start)
+        # Animate each move for ~0.42s, then hold the completed position.
+        animation_frames=max(1,round(0.42*fps))
         for frame_no in range(start,end):
-            progress=(frame_no-start+1)/frame_total
+            raw_progress=min(1.0,(frame_no-start+1)/min(animation_frames,frame_total))
+            # Smoothstep easing gives gentle starts/stops with exact endpoints.
+            progress=raw_progress*raw_progress*(3-2*raw_progress)
             animated=[(piece,src,dst,progress) for piece,src,dst,_ in moving]
-            frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated)
+            capture_effect=(captured_piece,capture_square,progress) if captured_piece is not None else None
+            frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated,capture_effect)
             frame.save(frames_dir/f"frame_{frame_no:05d}.png")
     sfx=OUT/"wooden_moves.wav"
     make_sfx(sfx,90,sound_events)
