@@ -7,8 +7,8 @@ from PIL import Image
 from generate_famous_game import draw_board, W, H
 
 OUT=Path(os.getenv("PREVIEW_DIR","dist/famous-preview"))
-FPS=24
-DURATION_PER_MOVE=0.8
+FPS=30
+DURATION_PER_MOVE=0.9
 # Includes ordinary capture, en-passant capture, and a second capture sequence.
 UCI=["e2e4","a7a6","e4e5","d7d5","e5d6","c7d6","g1f3","g8f6","f1b5","a6b5"]
 board=chess.Board()
@@ -50,11 +50,13 @@ for idx,(pos,last,notation) in enumerate(states):
     if previous.is_en_passant(last):
         capture_square=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
         captured=previous.piece_at(capture_square)
+    animation_frames=max(1,min(round(.50*FPS),move_frames))
+    fade_frames=max(1,round(.24*FPS))
     for n in range(start,end):
-        raw=min(1.0,(n-start+1)/max(1,round(.42*FPS)))
-        eased=raw*raw*(3-2*raw)
+        raw=min(1.0,(n-start+1)/animation_frames)
+        eased=raw*raw*raw*(raw*(raw*6-15)+10)
         animated=[(p,a,b,eased) for p,a,b,_ in moving]
-        capture_progress=max(0.0,min(1.0,(eased-0.78)/0.22))
+        capture_progress=max(0.0,min(1.0,(n-(start+animation_frames)+1)/fade_frames))
         effect=(captured,capture_square,capture_progress) if captured and capture_progress>0 else None
         frame=draw_board(pos,last,idx,"Preview White","Preview Black","Animation QA Fixture","2026","*",notation,animated,effect)
         frame.save(frames/f"frame_{n:05d}.png")
