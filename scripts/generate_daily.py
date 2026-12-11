@@ -825,7 +825,7 @@ def write_pack(selected, engine_name):
     validate_selected_categories(selected)
     OUT.mkdir(parents=True,exist_ok=True)
     day = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
-    zip_path = OUT / f"ONLINEMANIA_DAILY_4_PUZZLES_{day}.zip"
+    zip_path = OUT / f"OMDP{datetime.now(ZoneInfo('Asia/Kolkata')).strftime('%d%m%y')}.zip"
     with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as zf:
         for (folder,title,_),p in zip(CATEGORIES,selected):
             base = Path(folder)
