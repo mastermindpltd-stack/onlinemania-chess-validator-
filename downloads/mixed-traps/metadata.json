@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-12",
+  "puzzle_id": "JqPJv",
+  "theme": "fork",
+  "title": "THE FORK TRAP",
+  "hook": "One move attacks two targets.",
+  "side_to_play": "White",
+  "rating": 1588,
+  "moves_san": [
+    "Bg6+",
+    "Kf8",
+    "Rxf3+",
+    "Kg7",
+    "Rxg3"
+  ],
+  "moves_uci": [
+    "d3g6",
+    "e8f8",
+    "f1f3",
+    "f8g7",
+    "f3g3"
+  ],
+  "duration_seconds": 30,
+  "fps": 30,
+  "board_size": 990,
+  "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
+  "analysis": [
+    {
+      "ply": 1,
+      "score": "+714",
+      "depth": 13
+    },
+    {
+      "ply": 2,
+      "score": "-711",
+      "depth": 13
+    },
+    {
+      "ply": 3,
+      "score": "+714",
+      "depth": 13
+    },
+    {
+      "ply": 4,
+      "score": "-697",
+      "depth": 13
+    },
+    {
+      "ply": 5,
+      "score": "+726",
+      "depth": 13
+    }
+  ],
+  "file": "ONLINEMANIA_MIXED_TRAP_20261212.zip",
+  "published_at": "2026-12-12T02:49:40.792111+05:30"
+}
