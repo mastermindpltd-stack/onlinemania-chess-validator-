@@ -43,7 +43,7 @@ def check_av(path: Path) -> None:
 def check_visual_frames() -> int:
     frames_dir = OUT / "frames"
     frames = sorted(frames_dir.glob("frame_*.png"))
-    expected_count = 60 * 12
+    expected_count = 90 * 12
     if len(frames) != expected_count:
         raise RuntimeError(f"Expected {expected_count} rendered frames, found {len(frames)}")
     expected_names = [f"frame_{i:05d}.png" for i in range(expected_count)]
@@ -51,7 +51,7 @@ def check_visual_frames() -> int:
         raise RuntimeError("Rendered frame sequence has missing or misnumbered frames")
 
     # Check canvas dimensions and the alternating wooden-square pattern.
-    for index in (0, 1, 90, 180, 270, 360, 450, 540, 630, 718, 719):
+    for index in (0, 1, 135, 270, 405, 540, 675, 810, 945, 1078, 1079):
         path = frames[index]
         with Image.open(path) as image:
             if image.size != (1080, 1920):
@@ -84,7 +84,7 @@ def check_clip_continuity(master: Path) -> int:
     for index in range(4):
         clip = OUT / f"famous_game_part_{index + 1}.mp4"
         for offset in (0.10, 14.80):
-            master_time = index * 15 + offset
+            master_time = index * 22.5 + offset
             master_frame = decoded_frame(master, master_time)
             clip_frame = decoded_frame(clip, offset)
             if master_frame.size != clip_frame.size:
@@ -99,7 +99,7 @@ def check_clip_continuity(master: Path) -> int:
 def check_move_frame_timeline(plies: int) -> int:
     """Require visible piece interpolation throughout every PGN move interval."""
     frames_dir = OUT / "frames"
-    total_frames = 60 * 12
+    total_frames = 90 * 12
     states = plies + 1
     previous_end = None
     transition_count = 0
@@ -158,7 +158,7 @@ def main() -> None:
     metadata = json.loads((OUT / "metadata.json").read_text(encoding="utf-8"))
     if metadata.get("plies") != plies:
         raise RuntimeError("Metadata ply count does not match replayed PGN")
-    if metadata.get("duration_seconds") != 60 or metadata.get("clip_duration_seconds") != 15:
+    if metadata.get("duration_seconds") != 90 or metadata.get("clip_duration_seconds") != 22.5:
         raise RuntimeError("Metadata duration contract mismatch")
 
     analysis = json.loads((OUT / "stockfish_position_analysis.json").read_text(encoding="utf-8"))
@@ -172,15 +172,15 @@ def main() -> None:
     master = OUT / "famous_game_reel.mp4"
     check_av(master)
     master_duration = duration(master)
-    if abs(master_duration - 60.0) > 0.20:
-        raise RuntimeError(f"Master duration is {master_duration:.3f}s, expected 60s")
+    if abs(master_duration - 90.0) > 0.20:
+        raise RuntimeError(f"Master duration is {master_duration:.3f}s, expected 90s")
 
     for i in range(1, 5):
         clip = OUT / f"famous_game_part_{i}.mp4"
         check_av(clip)
         clip_duration = duration(clip)
-        if abs(clip_duration - 15.0) > 0.20:
-            raise RuntimeError(f"{clip.name} duration is {clip_duration:.3f}s, expected 15s")
+        if abs(clip_duration - 22.5) > 0.20:
+            raise RuntimeError(f"{clip.name} duration is {clip_duration:.3f}s, expected 22.5s")
 
     continuity_checks = check_clip_continuity(master)
     frame_count = check_visual_frames()
@@ -198,7 +198,7 @@ def main() -> None:
         if archive.testzip() is not None:
             raise RuntimeError("ZIP CRC integrity check failed")
 
-    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames; {move_transitions} PGN-to-frame transitions; {continuity_checks} clip/master boundary-frame comparisons passed; board checks passed; master {master_duration:.3f}s; 4 clips 15s each; ZIP CRC and contents valid.")
+    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames; {move_transitions} PGN-to-frame transitions; {continuity_checks} clip/master boundary-frame comparisons passed; board checks passed; master {master_duration:.3f}s; 4 clips 22.5s each; ZIP CRC and contents valid.")
 
 if __name__ == "__main__":
     main()
