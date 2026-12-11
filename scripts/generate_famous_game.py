@@ -194,7 +194,7 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
             tx, ty = chess.square_file(to_sq), chess.square_rank(to_sq)
             cx = LEFT + (fx + 0.5 + (tx-fx)*progress) * CELL
-            cy = TOP + (7-fy + (ty-fy)*progress) * CELL
+            cy = TOP + (7-fy + (fy-ty)*progress) * CELL
             sprite = piece_sprite(moving_piece,104)
             im.paste(sprite,(int(cx-52),int(cy-52)),sprite)
     # Coordinates.
