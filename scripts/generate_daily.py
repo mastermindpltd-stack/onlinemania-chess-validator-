@@ -225,17 +225,22 @@ def candidate_quality_score(p):
 
 
 def render_solution_reveal(p, puzzle_image, target):
-    """Teaching reveal: slim red move cue, unobstructed pieces, readable coordinates and a real reason."""
+    """Coach-style reveal: uncluttered board, one move cue, concrete tactical reason and verified line."""
     W, H = 1080, 1920
     im = Image.open(puzzle_image).convert("RGB").resize((W,H), Image.Resampling.LANCZOS)
-    d = ImageDraw.Draw(im)
     board = chess.Board(p["fen"])
-    if not p.get("moves_uci"):
+    moves = [chess.Move.from_uci(u) for u in p.get("moves_uci", [])]
+    if not moves:
         raise RuntimeError("Cannot create solution reveal without a verified move.")
-    first = chess.Move.from_uci(p["moves_uci"][0])
-    if first not in board.legal_moves:
-        raise RuntimeError("Solution reveal first move is illegal.")
-    san = board.san(first)
+    replay = board.copy()
+    sans = []
+    for mv in moves:
+        if mv not in replay.legal_moves:
+            raise RuntimeError(f"Illegal move in reveal line: {mv.uci()}")
+        sans.append(replay.san(mv))
+        replay.push(mv)
+    first = moves[0]
+    san = sans[0]
     moving_piece = board.piece_at(first.from_square)
     if moving_piece is None:
         raise RuntimeError("Solution reveal source square is empty.")
@@ -244,9 +249,10 @@ def render_solution_reveal(p, puzzle_image, target):
     piece_names = {chess.PAWN:"pawn",chess.KNIGHT:"knight",chess.BISHOP:"bishop",
                    chess.ROOK:"rook",chess.QUEEN:"queen",chess.KING:"king"}
     piece_name = piece_names[moving_piece.piece_type]
-    to_sq = chess.square_name(first.to_square)
+    from_sq, to_sq = chess.square_name(first.from_square), chess.square_name(first.to_square)
+    themes = set(p.get("themes", []))
 
-    # Slim red arrow. All original pieces are repainted above it, never obscured.
+    # Match the public poster's board geometry. Use a slim red arrow and repaint pieces above it.
     left, top, size = 78, 505, 924
     cell = size // 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
@@ -254,90 +260,136 @@ def render_solution_reveal(p, puzzle_image, target):
     x1, y1 = left+(fx+0.5)*cell, top+(7-fy+0.5)*cell
     x2, y2 = left+(tx+0.5)*cell, top+(7-ty+0.5)*cell
     import math
-    length = max(1, math.hypot(x2-x1,y2-y1))
-    inset = cell*0.27
+    length = max(1, math.hypot(x2-x1, y2-y1))
+    inset = cell*0.30
     sx, sy = x1+(x2-x1)*inset/length, y1+(y2-y1)*inset/length
     ex, ey = x2-(x2-x1)*inset/length, y2-(y2-y1)*inset/length
-    angle = math.atan2(y2-y1,x2-x1)
-    d.line((sx,sy,ex,ey), fill="#A30D18", width=8)
-    head=21
-    p1=(ex-head*math.cos(angle-math.pi/6),ey-head*math.sin(angle-math.pi/6))
-    p2=(ex-head*math.cos(angle+math.pi/6),ey-head*math.sin(angle+math.pi/6))
-    d.polygon([(ex,ey),p1,p2],fill="#D71928",outline="#FFE0A6")
+    angle = math.atan2(y2-y1, x2-x1)
+    d = ImageDraw.Draw(im)
+    d.line((sx,sy,ex,ey), fill="#A30D18", width=7)
+    head = 18
+    p1 = (ex-head*math.cos(angle-math.pi/6), ey-head*math.sin(angle-math.pi/6))
+    p2 = (ex-head*math.cos(angle+math.pi/6), ey-head*math.sin(angle+math.pi/6))
+    d.polygon([(ex,ey),p1,p2], fill="#D71928", outline="#FFE0A6")
     for sq in (first.from_square, first.to_square):
-        sf,sr=chess.square_file(sq),chess.square_rank(sq)
-        bx,by=left+sf*cell,top+(7-sr)*cell
+        sf, sr = chess.square_file(sq), chess.square_rank(sq)
+        bx, by = left+sf*cell, top+(7-sr)*cell
         d.rounded_rectangle((bx+5,by+5,bx+cell-5,by+cell-5),
-                            radius=8,outline="#D71928",width=4)
+                            radius=8, outline="#D71928", width=3)
 
-    # Restore every piece sprite on top of the arrow and highlights.
-    for sq,piece in board.piece_map().items():
-        sf,sr=chess.square_file(sq),chess.square_rank(sq)
-        x,y=left+sf*cell,top+(7-sr)*cell
-        code=("w" if piece.color else "b")+{
-            chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",
-            chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"
+    # Restore every piece on top of the arrow: the visual cue can never cover a piece.
+    for sq, piece in board.piece_map().items():
+        sf, sr = chess.square_file(sq), chess.square_rank(sq)
+        x, y = left+sf*cell, top+(7-sr)*cell
+        code = ("w" if piece.color else "b") + {
+            chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
+            chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
         }[piece.piece_type]
-        sprite=render_piece(code,116).convert("RGBA")
-        px,py=x+(cell-sprite.width)//2,y+(cell-sprite.height)//2-2
-        im.paste(sprite,(px,py),sprite)
+        sprite = render_piece(code, 116).convert("RGBA")
+        px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2-2
+        im.paste(sprite, (px,py), sprite)
 
-    # Explain the verified move using actual check/capture facts and puzzle tactical themes.
-    themes=set(p.get("themes",[]))
-    board.push(first)
-    gives_check,is_mate=board.is_check(),board.is_checkmate()
-    if is_mate:
-        reason="It is checkmate: the king has no legal escape."
-    elif gives_check and any(t.startswith("mateIn") for t in themes):
-        mt=next((t for t in sorted(themes) if t.startswith("mateIn")),None)
-        n={"mateIn1":"1","mateIn2":"2","mateIn3":"3"}.get(mt)
-        reason=f"It starts a forced mate in {n}." if n else "It starts a forced checkmating attack."
+    # Build an accurate explanation from the Lichess motif, actual move facts and full verified line.
+    first_board = board.copy()
+    gives_check = first_board.gives_check(first)
+    final_is_mate = replay.is_checkmate()
+    motif_text = {
+        "fork": "Fork: the move attacks two or more enemy targets at the same time.",
+        "pin": "Pin: moving the pinned defender would expose a more valuable piece behind it.",
+        "skewer": "Skewer: the more valuable target is attacked first, exposing the piece behind it.",
+        "discoveredAttack": "Discovered attack: moving this piece opens an attack from a second piece.",
+        "discoveredCheck": "Discovered check: the move uncovers a checking line from another piece.",
+        "doubleCheck": "Double check: two pieces attack the king at once, so the king must answer the check.",
+        "capturingDefender": "Remove the defender: the follow-up makes the piece or square it guarded vulnerable.",
+        "deflection": "Deflection: the move draws a defender away from the important square or piece it was guarding.",
+        "attraction": "Attraction: the move lures an enemy piece onto a square where the follow-up tactic works.",
+        "clearance": "Clearance: the move frees a key file, rank or diagonal for the next attacker.",
+        "interference": "Interference: the move blocks the coordination between enemy defenders.",
+        "intermezzo": " Zwischenzug: an in-between threat must be answered before the expected recapture.",
+        "quietMove": "Quiet move: it prepares a hidden threat that cannot be safely prevented.",
+        "zugzwang": "Zugzwang: every legal reply worsens the opponent's position.",
+        "onlyMove": "Only move: this is the sole move that keeps the position from worsening.",
+        "sacrifice": "Sacrifice: material is given up temporarily; the forced continuation is what justifies it.",
+        "promotion": "Promotion: the pawn reaches the last rank and becomes a stronger piece.",
+        "underPromotion": "Underpromotion: choosing a rook, bishop or knight is stronger than promoting to a queen.",
+        "xRayAttack": "X-ray: a line piece attacks or defends through another piece.",
+        "trappedPiece": "Trapped piece: the target has no safe escape and can be won.",
+        "hangingPiece": "Hanging piece: the move targets an enemy piece that is undefended or insufficiently defended."
+    }
+    priority = ("mateIn1","mateIn2","mateIn3","smotheredMate","backRankMate",
+                "fork","pin","skewer","discoveredAttack","discoveredCheck","doubleCheck",
+                "capturingDefender","deflection","attraction","clearance","interference",
+                "intermezzo","quietMove","zugzwang","onlyMove","sacrifice","promotion",
+                "underPromotion","xRayAttack","trappedPiece","hangingPiece")
+    motif = next((t for t in priority if t in themes), None)
+
+    if final_is_mate:
+        reason = "The shown continuation ends in CHECKMATE: the final move leaves the king with no legal escape."
+    elif motif and motif.startswith("mateIn"):
+        n = motif.replace("mateIn", "")
+        reason = f"The first move starts a forced mate in {n}. The opponent's best defence is met by the continuation shown below."
+    elif motif in motif_text:
+        reason = motif_text[motif]
     elif is_capture and captured_piece:
-        victim=piece_names[captured_piece.piece_type]
-        color="Black" if moving_piece.color else "White"
-        reason=f"The {piece_name} captures {color}'s {victim} on {to_sq}."
-        if "sacrifice" in themes:
-            reason+=" The sacrifice opens the decisive attack."
+        victim = piece_names[captured_piece.piece_type]
+        victim_colour = "Black" if moving_piece.color else "White"
+        reason = f"The {piece_name} on {from_sq} captures the {victim} on {to_sq}. The continuation shows why this exchange is favourable."
+    elif gives_check:
+        reason = f"{san} gives check. The opponent must answer the king threat, allowing the verified continuation to follow."
     else:
-        motif_reasons={
-            "fork":"It creates a fork, attacking two targets at once.",
-            "pin":"It creates a pin, restricting a key defender.",
-            "skewer":"It creates a skewer, exposing a valuable piece behind the target.",
-            "discoveredAttack":"It opens a discovered attack from another piece.",
-            "doubleCheck":"It gives double check, forcing the king to respond.",
-            "zugzwang":"It creates zugzwang: every legal reply worsens the position.",
-            "onlyMove":"It is the only move that preserves the position.",
-            "deflection":"It deflects a key defender from its duty.",
-            "attraction":"It lures a piece onto a vulnerable square.",
-            "promotion":"It creates a decisive promotion threat."
-        }
-        reason=next((motif_reasons[t] for t in
-                     ("fork","pin","skewer","discoveredAttack","doubleCheck","zugzwang",
-                      "onlyMove","deflection","attraction","promotion") if t in themes),"")
-        if not reason:
-            reason=f"Stockfish selects {san} as best; it starts the strongest verified continuation."
+        reason = f"{san} is the engine-verified best move. The opponent's strongest reply and the follow-up are shown in the move line."
 
-    d=ImageDraw.Draw(im)
-    # One compact red winning-move strip; show the move once.
-    d.rounded_rectangle((86,1500,994,1590),radius=22,
-                        fill="#8E111B",outline="#E6B94F",width=4)
-    d.text((125,1545),"WINNING MOVE",font=font(28,True),fill="#FFFFFF",anchor="lm")
-    d.text((930,1545),san,font=font(38,True),fill="#FFE5A6",anchor="rm")
+    # Add position-specific first-move information without inventing a target or material win.
+    if motif not in ("mateIn1","mateIn2","mateIn3") and not final_is_mate:
+        if is_capture and captured_piece:
+            victim = piece_names[captured_piece.piece_type]
+            colour = "Black" if moving_piece.color else "White"
+            detail = f"Here, {san} captures {colour}'s {victim} on {to_sq}."
+        elif gives_check:
+            detail = f"Here, {san} checks the king immediately."
+        else:
+            detail = f"Here, {san} moves the {piece_name} from {from_sq} to {to_sq}."
+        if detail.lower() not in reason.lower():
+            reason = detail + " " + reason
 
-    d.rounded_rectangle((62,1610,1018,1888),radius=28,
-                        fill="#052A1E",outline="#E6B94F",width=4)
-    d.rounded_rectangle((88,1630,350,1690),radius=20,
-                        fill="#8E111B",outline="#E6B94F",width=3)
-    d.text((219,1642),"WHY IT WINS",font=font(27,True),fill="#FFFFFF",anchor="mt")
+    # Format the complete verified SAN continuation in normal chess notation.
+    line_board = board.copy()
+    line_parts = []
+    for mv, move_san in zip(moves[:8], sans[:8]):
+        if line_board.turn == chess.WHITE:
+            line_parts.append(f"{line_board.fullmove_number}. {move_san}")
+        else:
+            if not line_parts or (moves.index(mv) == 0):
+                line_parts.append(f"{line_board.fullmove_number}... {move_san}")
+            else:
+                line_parts.append(move_san)
+        line_board.push(mv)
+    move_line = " ".join(line_parts)
+
+    # Cover the old CTA/handle completely in the reveal version; no ghost text behind panels.
+    d = ImageDraw.Draw(im)
+    d.rectangle((0,1470,W,H), fill="#022418")
+    d.rounded_rectangle((70,1490,1010,1585), radius=22,
+                        fill="#8E111B", outline="#E6B94F", width=4)
+    d.text((112,1537),"KEY MOVE",font=font(28,True),fill="#FFFFFF",anchor="lm")
+    d.text((968,1537),san,font=font(40,True),fill="#FFE5A6",anchor="rm")
+
+    # Teaching panel: one clear reason, then the actual forcing line.
+    d.rounded_rectangle((55,1605,1025,1888), radius=26,
+                        fill="#052A1E", outline="#E6B94F", width=4)
+    d.rounded_rectangle((82,1624,350,1680), radius=18,
+                        fill="#8E111B", outline="#E6B94F", width=2)
+    d.text((216,1635),"WHY IT WORKS",font=font(25,True),fill="#FFFFFF",anchor="mt")
     import textwrap
-    wrapped=textwrap.wrap(reason,width=58) or [reason]
-    yy=1710
+    wrapped = textwrap.wrap(reason, width=66) or [reason]
+    yy = 1700
     for line in wrapped[:3]:
-        d.text((105,yy),line,font=font(25,True),fill="#FFFFFF",anchor="lt")
-        yy+=38
-    continuation="  ".join(p.get("moves_san",[])[:8])
-    d.text((540,1840),f"VERIFIED LINE: {continuation[:58]}",
-           font=font(19,True),fill="#FFD66B",anchor="mt")
+        d.text((88,yy),line,font=font(22,True),fill="#FFFFFF",anchor="lt")
+        yy += 31
+    d.text((88,1800),"BEST PLAY:",font=font(20,True),fill="#FFD66B",anchor="lt")
+    line_wrapped = textwrap.wrap(move_line, width=75) or [move_line]
+    for idx, line in enumerate(line_wrapped[:2]):
+        d.text((235,1798+idx*27),line,font=font(19,True),fill="#FFFFFF",anchor="lt")
     im.save(target,format="PNG",optimize=True)
 
 def render_reel(p, puzzle_image, target, folder):
@@ -687,19 +739,15 @@ def render_board(p, title, target):
                 im.paste(gloss, (px-3, py-3), gloss)
 
     d = ImageDraw.Draw(im)
-    # Coordinates are mirrored on all four sides, sized for mobile readability.
-    coord_font = font(30, True)
+    # Standard chess coordinates only: files along the bottom, ranks on the left.
+    coord_font = font(34, True)
     for file in range(8):
         cx = left + file*cell + cell//2
-        d.text((cx, top-36), "abcdefgh"[file], font=coord_font, fill=sand,
-               anchor="mm", stroke_width=2, stroke_fill="#071F18")
-        d.text((cx, top+size+7), "abcdefgh"[file], font=coord_font, fill=sand,
-               anchor="mm", stroke_width=2, stroke_fill="#071F18")
+        d.text((cx, top+size+12), "abcdefgh"[file], font=coord_font, fill=sand,
+               anchor="mt", stroke_width=2, stroke_fill="#071F18")
     for row in range(8):
         cy = top + row*cell + cell//2
         d.text((left-24, cy), str(8-row), font=coord_font, fill=sand,
-               anchor="mm", stroke_width=2, stroke_fill="#071F18")
-        d.text((left+size+24, cy), str(8-row), font=coord_font, fill=sand,
                anchor="mm", stroke_width=2, stroke_fill="#071F18")
 
     # Strong, simple CTA; public puzzle image never contains the solution.
