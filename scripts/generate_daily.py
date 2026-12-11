@@ -42,18 +42,7 @@ def queen_sacrifice_eligible(p):
         board.push(move)
         return any(reply.to_square == move.to_square and board.is_capture(reply)
                    for reply in board.legal_moves)
-    except Exception:
-        return False
-
-
-def endgame_eligible(themes):
-    return "endgame" in themes or any(t.lower().endswith("endgame") for t in themes)
-
-
-CATEGORIES = [
-    ("01_MATE_IN_2_SACRIFICE", "Mate in 2",
-     lambda t: "mateIn2" in t and "sacrifice" in t),
-    ("02_QUEEN_SACRIFICE", "Queen 
+    except Except
 …[1 chars truncated — re-run with head/grep/tail for full output]…
 link(missing_ok=True)
     finally:
