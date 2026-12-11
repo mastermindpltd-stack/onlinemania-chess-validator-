@@ -233,7 +233,7 @@ def main():
         subprocess.run(["ffmpeg","-y","-loglevel","error","-ss",str(clip_index*15),"-i",str(video),"-t","15","-map","0:v:0","-map","0:a:0","-c:v","libx264","-preset","ultrafast","-crf","22","-c:a","aac","-b:a","160k","-movflags","+faststart",str(clip)],check=True)
         clips.append(clip)
     pgn_path=OUT/"full_game.pgn"
-    with pgn_path.open("w",encoding="utf-8") as f:chess.pgn.write_game(f,game)
+    with pgn_path.open("w",encoding="utf-8") as f:game.accept(chess.pgn.FileExporter(f))
     move_text=" ".join(f"{i//2+1}{'.' if i%2==0 else '...'}{v}" for i,v in enumerate(san))
     (OUT/"game_details.txt").write_text(
         f"ONLINEMANIA CHESS ACADEMY — DAILY FAMOUS GAME\nDate: {TODAY}\nWhite: {white}\nBlack: {black}\nEvent: {event}\nDate played: {headers.get('Date','Unknown')}\nResult: {result}\nTotal plies: {len(moves)}\nTotal moves: {len(moves)} half-moves\nSource: PGN Mentor player archive https://www.pgnmentor.com/files.html\nPGN source file: {slug}.pgn\nGame ID: {key}\n\nFULL VERIFIED MOVE LIST\n{move_text}\n",encoding="utf-8")
