@@ -6,7 +6,9 @@ on:
       - main
       - "feature/daily-puzzle-quality-upgrade"
     paths:
-      - "scripts/generate_daily.py"\n      - "scripts/generate_famous_game.py"\n      - ".github/workflows/famous-games.yml"
+      - "scripts/generate_daily.py"
+      - "scripts/generate_famous_game.py"
+      - ".github/workflows/famous-games.yml"
       - "scripts/test_daily_validation.py"
       - "app.js"
       - "index.html"
@@ -57,7 +59,9 @@ jobs:
           workflow = Path(".github/workflows/daily-puzzles.yml").read_text()
           app = Path("app.js").read_text()
           html = Path("index.html").read_text()
-          css = Path("style.css").read_text()\n          famous = Path("scripts/generate_famous_game.py").read_text()\n          famous_workflow = Path(".github/workflows/famous-games.yml").read_text()
+          css = Path("style.css").read_text()
+          famous = Path("scripts/generate_famous_game.py").read_text()
+          famous_workflow = Path(".github/workflows/famous-games.yml").read_text()
           expected = [
               "01_MATE_IN_2_SACRIFICE",
               "02_BRILLIANT_MOVE",
