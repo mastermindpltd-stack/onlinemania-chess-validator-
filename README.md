@@ -10,7 +10,7 @@ The GitHub Actions workflow builds six daily puzzle categories from the official
 2. Fork & Double Attack
 3. Pin & Skewer
 4. Brilliant Sacrifice & Attack
-5. Quiet Move & Zugzwang
+5. Endgame Technique, Quiet Move & Zugzwang
 6. Trick Mate & Special Mates
 
 Candidate ranking favors Lichess popularity, logarithmic play count, an accessible rating band, and relevant tactical themes. Ranking is only a selection preference: every published puzzle must still pass legal replay and Stockfish 19 top-move / principal-variation checks. Duplicate puzzle IDs, positions, and solutions are excluded using the persistent ledger.
