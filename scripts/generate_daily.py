@@ -34,7 +34,7 @@ CATEGORIES = [
     ("02_FORK_PUZZLE", "Fork & Double Attack", lambda t: "fork" in t or "doubleCheck" in t),
     ("03_PIN_SKEWER", "Pin & Skewer", lambda t: "pin" in t or "skewer" in t),
     ("04_BRILLIANT_ATTACK", "Brilliant Sacrifice & Attack", lambda t: any(x in t for x in ("sacrifice", "discoveredAttack", "discoveredCheck", "brilliantMove"))),
-    ("05_QUIET_ZUGZWANG", "Quiet Move & Zugzwang", lambda t: any(x in t for x in ("quietMove", "zugzwang", "defensiveMove", "onlyMove"))),
+    ("05_ENDGAME_QUIET", "Endgame Technique & Quiet Move", lambda t: any(x in t for x in ("endgame", "rookEndgame", "pawnEndgame", "bishopEndgame", "knightEndgame", "queenEndgame", "zugzwang", "promotion", "quietMove", "defensiveMove", "onlyMove"))),
     ("06_TRICK_MATE", "Trick Mate & Special Mates", lambda t: bool(t & SPECIAL_MATE_THEMES)),
 ]
 
@@ -334,7 +334,7 @@ def render_reel(p, puzzle_image, target, folder):
             "02_FORK_PUZZLE": "FORK",
             "03_PIN_SKEWER": "PIN / SKEWER",
             "04_BRILLIANT_ATTACK": "BRILLIANT SACRIFICE",
-            "05_QUIET_ZUGZWANG": "QUIET MOVE / ZUGZWANG",
+            "05_ENDGAME_QUIET": "ENDGAME / QUIET MOVE",
             "06_TRICK_MATE": "TRICK MATE",
         }
         category_label = challenge_by_folder.get(folder, "BEST MOVE")
@@ -448,7 +448,7 @@ def render_board(p, title, target):
             "02_FORK_PUZZLE": f"{side} TO PLAY  •  FIND THE FORK",
             "03_PIN_SKEWER": f"{side} TO PLAY  •  FIND THE PIN / SKEWER",
             "04_BRILLIANT_ATTACK": f"{side} TO PLAY  •  FIND THE BRILLIANT SACRIFICE",
-            "05_QUIET_ZUGZWANG": f"{side} TO PLAY  •  FIND THE QUIET MOVE",
+            "05_ENDGAME_QUIET": f"{side} TO PLAY  •  FIND THE ENDGAME PLAN",
             "06_TRICK_MATE": f"{side} TO PLAY  •  FIND THE TRICK MATE",
         }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
     d.text((W//2, 282), challenge, font=font(23, True), fill=gold, anchor="mt")
@@ -511,7 +511,7 @@ def write_pack(selected, engine_name):
                 "02_FORK_PUZZLE": "Can you spot the fork and win material?",
                 "03_PIN_SKEWER": "Find the pin or skewer. Which move wins?",
                 "04_BRILLIANT_ATTACK": "Can you spot the brilliant sacrifice or discovered attack?",
-                "05_QUIET_ZUGZWANG": "Find the quiet move, only move, or zugzwang idea.",
+                "05_ENDGAME_QUIET": "Find the endgame technique, quiet move, only move, or zugzwang idea.",
                 "06_TRICK_MATE": "Can you spot the special mating pattern and force the finish?",
             }.get(folder, "Find the best move.")
             caption = (
