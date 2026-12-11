@@ -97,32 +97,41 @@ def check_clip_continuity(master: Path) -> int:
     return comparisons
 
 def check_move_frame_timeline(plies: int) -> int:
-    """Ensure each PGN position occupies its exact frame interval and changes once."""
+    """Require visible piece interpolation throughout every PGN move interval."""
     frames_dir = OUT / "frames"
     total_frames = 60 * 12
     states = plies + 1
-    previous_digest = None
+    previous_end = None
     transition_count = 0
     for state_index in range(states):
         start = round(state_index * total_frames / states)
         end = round((state_index + 1) * total_frames / states)
         if end <= start:
             raise RuntimeError(f"Position {state_index} received no video frames")
-        state_digest = None
-        for frame_index in range(start, end):
+        # Sample the start, quarter points, and end of each move interval.
+        samples = sorted(set(start + round(i * (end-start-1) / 4) for i in range(5)))
+        digests = []
+        images = []
+        for frame_index in samples:
             path = frames_dir / f"frame_{frame_index:05d}.png"
-            digest = hashlib.sha256(path.read_bytes()).digest()
-            if state_digest is None:
-                state_digest = digest
-            elif digest != state_digest:
-                raise RuntimeError(f"Unexpected visual change inside position {state_index} at frame {frame_index}")
-        if previous_digest is not None:
-            if state_digest == previous_digest:
-                raise RuntimeError(f"No visible board/state change after PGN ply {state_index}")
+            with Image.open(path) as image:
+                rgb = image.convert("RGB")
+                images.append(rgb.crop((90,465,990,1365)))
+                digests.append(hashlib.sha256(images[-1].tobytes()).digest())
+        if state_index == 0:
+            # The starting position is deliberately held before the first move.
+            if len(set(digests)) != 1:
+                raise RuntimeError("Initial board position should remain still before move 1")
+        else:
+            if len(set(digests)) < min(4, len(samples)):
+                raise RuntimeError(f"Move {state_index} lacks smooth visible piece animation")
             transition_count += 1
-        previous_digest = state_digest
+        if previous_end is not None:
+            if digests[0] == previous_end:
+                raise RuntimeError(f"No visible board change at PGN ply {state_index}")
+        previous_end = digests[-1]
     if transition_count != plies:
-        raise RuntimeError(f"Expected {plies} move transitions, found {transition_count}")
+        raise RuntimeError(f"Expected {plies} animated move transitions, found {transition_count}")
     return transition_count
 
 def main() -> None:
