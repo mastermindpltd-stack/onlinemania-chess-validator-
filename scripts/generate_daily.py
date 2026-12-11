@@ -511,7 +511,8 @@ def render_board(p, title, target):
     badge = (650, 48, 1015, 145)
     d.rounded_rectangle(badge, radius=30, fill="#06291D", outline=gold_hi, width=5)
     d.rounded_rectangle((660, 58, 1005, 135), radius=24, outline="#9A6C22", width=2)
-    puzzle_no = "PUZZLE #01"
+    puzzle_number = {name: f"PUZZLE #{idx+1:02d}" for idx, (name, _, _) in enumerate(CATEGORIES)}
+    puzzle_no = puzzle_number.get(folder, "DAILY PUZZLE")
     d.text(((badge[0]+badge[2])//2, 70), puzzle_no, font=font(43, True), fill=gold_hi, anchor="mt")
     d.line((70, 190, 1010, 190), fill=gold, width=3)
 
