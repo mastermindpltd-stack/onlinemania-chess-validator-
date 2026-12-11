@@ -101,7 +101,7 @@ jobs:
           assert 'moving_pieces=None,capture_effect=None' in famous
           assert 'fps=24' in famous and 'animation_frames=max(1,round(0.42*fps))' in famous
           assert 'raw_progress*raw_progress*(3-2*raw_progress)' in famous
-          assert 'captured_piece,capture_square,capture_progress' in famous
+          assert 'capture_effect=(captured_piece,capture_square,progress)' in famous
           assert 'expected_count = 90 * 24' in Path('scripts/validate_famous_package.py').read_text()
           assert 'smooth visible piece animation' in Path("scripts/validate_famous_package.py").read_text()
           assert 'ONLINEMANIA' in famous and 'CHESS ACADEMY  /  LEGENDARY GAMES' in famous
