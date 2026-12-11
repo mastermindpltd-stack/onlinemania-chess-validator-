@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Select one complete famous game, replay every move legally and render a 60s Reel."""
 from __future__ import annotations
-import hashlib, io, json, math, os, random, subprocess, wave, zipfile
+import hashlib, io, json, math, os, random, subprocess, wave, zipfile, shlex
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -183,6 +183,19 @@ def main():
         states.append((board.copy(),mv,idx+1,notation))
     result=headers.get("Result","*")
     if result not in ("1-0","0-1","1/2-1/2"):raise RuntimeError("Game result is incomplete.")
+    # Stockfish 19 checks the recorded opening and final positions as an independent
+    # position sanity check; the full PGN mainline above is replayed legally ply-by-ply.
+    engine_cmd=os.getenv("STOCKFISH_PATH","")
+    engine_note="Legal PGN replay passed; Stockfish position check not configured."
+    if engine_cmd:
+        try:
+            with chess.engine.SimpleEngine.popen_uci(shlex.split(engine_cmd),timeout=30) as engine:
+                engine.configure({"Threads":1})
+                engine.analyse(game.board(),chess.engine.Limit(depth=10))
+                engine.analyse(board,chess.engine.Limit(depth=10))
+                engine_note="Stockfish engine analysis completed on initial and final positions; all PGN plies replayed legally."
+        except Exception as exc:
+            raise RuntimeError(f"Stockfish 19 validation failed: {exc}") from exc
     # All moves get equal screen time; exact 60s duration even for long games.
     fps=12
     frames_per_state=max(1,round(60*fps/len(states)))
@@ -206,7 +219,7 @@ def main():
     move_text=" ".join(f"{i//2+1}{'.' if i%2==0 else '...'}{v}" for i,v in enumerate(san))
     (OUT/"game_details.txt").write_text(
         f"ONLINEMANIA CHESS ACADEMY — DAILY FAMOUS GAME\nDate: {TODAY}\nWhite: {white}\nBlack: {black}\nEvent: {event}\nDate played: {headers.get('Date','Unknown')}\nResult: {result}\nTotal plies: {len(moves)}\nTotal moves: {len(moves)} half-moves\nSource: PGN Mentor player archive https://www.pgnmentor.com/files.html\nPGN source file: {slug}.pgn\nGame ID: {key}\n\nFULL VERIFIED MOVE LIST\n{move_text}\n",encoding="utf-8")
-    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":60,"validation":"All mainline moves replayed legally from PGN"}
+    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":60,"validation":engine_note}
     (OUT/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
     guide=f"DAILY FAMOUS GAME REEL\n{white} vs {black}\n{event} ({year})\nResult: {result}\nDuration: 60 seconds\nAll {len(moves)} plies replayed legally.\nPost the MP4 as an Instagram Reel.\nCredit/source: PGN Mentor player archive.\n"
     (OUT/"POSTING_GUIDE.txt").write_text(guide,encoding="utf-8")
