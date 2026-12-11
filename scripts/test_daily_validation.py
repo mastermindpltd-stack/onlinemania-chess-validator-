@@ -49,7 +49,7 @@ class CategoryValidationTests(unittest.TestCase):
         board = chess.Board("8/7p/6p1/8/4k1PK/7P/8/8 b - - 5 54")
         sans = ["Kf4", "g5", "Kf5", "Kg3", "Kxg5"]
         moves = [chess.Move.from_uci(x) for x in
-                 ["e4f4", "g4g5", "f4f5", "h3g3", "f5g5"]]
+                 ["e4f4", "g4g5", "f4f5", "h4g3", "f5g5"]]
         explanation = explain_king_pawn_zugzwang(board, moves, sans)
         self.assertIn("g4-pawn", explanation)
         self.assertIn("attacks it on g5", explanation)
