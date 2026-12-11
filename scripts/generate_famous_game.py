@@ -18,6 +18,20 @@ HISTORY=ROOT/"data/famous_games_history.json"
 ASSETS=ROOT/"assets/pieces/cburnett.json"
 IST=ZoneInfo("Asia/Kolkata")
 TODAY=datetime.now(IST).date().isoformat()
+# Only events with a meaningful competitive pedigree qualify for the daily
+# "Famous Games" series. Online arenas/blitz streams are intentionally excluded.
+PRESTIGE_EVENTS={
+    "world championship":100, "candidates":95, "world cup":90,
+    "chess olympiad":90, "olympiad":88, "grand prix":85,
+    "tata steel":85, "norway chess":85, "sinquefield":85,
+    "grand chess tour":82, "european championship":78,
+    "us championship":78, "u.s. championship":78,
+    "russian championship":78, "chess.com global championship":75,
+    "grand swiss":82, "rapid championship":70,
+}
+EXCLUDED_EVENT_TERMS=("titled tuesday", "bullet", "blitz arena", "arena", "banter",
+                      "bullet chess", "online blitz", "online rapid", "speed chess")
+
 PLAYERS=[
  ("Carlsen","Magnus Carlsen"),("Anand","Viswanathan Anand"),
  ("Nakamura","Hikaru Nakamura"),("Caruana","Fabiano Caruana"),
@@ -68,6 +82,17 @@ def download_games(player):
         try:year=int(headers.get("Date","0000")[:4])
         except ValueError:year=0
         if not (2006<=year<=2026):continue
+        event=headers.get("Event","Unknown event").strip()
+        event_lower=event.lower()
+        if any(term in event_lower for term in EXCLUDED_EVENT_TERMS):continue
+        event_score=max((score for label,score in PRESTIGE_EVENTS.items() if label in event_lower),default=0)
+        if event_score==0:continue
+        try:
+            white_elo=int(headers.get("WhiteElo","0"))
+            black_elo=int(headers.get("BlackElo","0"))
+        except ValueError:
+            continue
+        if min(white_elo,black_elo)<2500:continue
         board=g.board()
         san=[]
         legal=True
@@ -76,16 +101,18 @@ def download_games(player):
             san.append(board.san(move));board.push(move)
         if not legal or len(san)<30:continue
         if headers.get("Result","*") not in ("1-0","0-1","1/2-1/2"):continue
-        event=headers.get("Event","Unknown event")
         white=headers.get("White","White")
         black=headers.get("Black","Black")
         # Prefer classical/tournament games with a known event and full score.
         key=hashlib.sha256((slug+"|"+year.__str__()+"|"+event+"|"+white+"|"+black+"|"+" ".join(san)).encode()).hexdigest()
-        games.append((key,g,san,slug,name))
-        # Bound retained PGN objects to keep CI memory predictable.
-        if len(games)>60:
-            games.sort(key=lambda x:(abs(len(x[2])-65),-len(x[2])))
-            del games[35:]
+        quality=(event_score,min(white_elo,black_elo),white_elo+black_elo,
+                 1 if headers.get("Result") in ("1-0","0-1") else 0,
+                 -abs(len(san)-65))
+        games.append((key,g,san,slug,name,quality))
+        # Keep only the strongest eligible games in memory.
+        if len(games)>80:
+            games.sort(key=lambda x:x[5],reverse=True)
+            del games[40:]
     return games
 
 def choose_game(history):
@@ -93,17 +120,23 @@ def choose_game(history):
     rng=random.Random(TODAY)
     order=PLAYERS[:]
     rng.shuffle(order)
-    # One archive is enough for a daily selection; avoid parsing every player
-    # archive during each run.
+    best=[]
     for p in order:
         try:
             games=download_games(p)
             fresh=[x for x in games if x[0] not in used]
-            if fresh:
-                fresh.sort(key=lambda x:(abs(len(x[2])-65),-len(x[2])))
-                return rng.choice(fresh[:min(35,len(fresh))])
+            best.extend(fresh)
+            best.sort(key=lambda x:x[5],reverse=True)
+            best=best[:25]
+            # A World Championship/Candidates/Olympiad-level game with elite
+            # opponents is already a strong daily choice; avoid scanning all archives.
+            if best and best[0][5][0]>=90 and best[0][5][1]>=2600:
+                break
         except Exception as e:
             print(f"Source unavailable for {p[1]}: {e}",flush=True)
+    if best:
+        chosen=rng.choice(best[:min(5,len(best))])
+        return chosen[:5]
     raise RuntimeError("No new eligible PGN game found; refusing to repeat a game.")
 
 def piece_sprite(piece,size=100):
