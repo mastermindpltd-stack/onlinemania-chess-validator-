@@ -591,9 +591,9 @@ def render_board(p, title, target):
 
     # Strong, simple CTA; public puzzle image never contains the solution.
     d.rounded_rectangle((92, 1510, 988, 1635), radius=32, fill="#061F18", outline=gold_hi, width=5)
-    d.text((540, 1565), "CAN YOU SOLVE THIS POSITION?", font=font(36, True), fill="#FFFFFF", anchor="mt")
-    d.text((540, 1625), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
-           font=font(26, True), fill=gold_hi, anchor="mt")
+    d.text((540, 1548), "CAN YOU SOLVE THIS POSITION?", font=font(36, True), fill="#FFFFFF", anchor="mt")
+    d.text((540, 1595), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
+           font=font(22, True), fill=gold_hi, anchor="mt")
     d.text((540, 1685), "@maniachessindia", font=font(25, True), fill=sand, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
