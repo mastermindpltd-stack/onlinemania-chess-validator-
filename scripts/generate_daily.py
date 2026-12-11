@@ -746,7 +746,7 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Render the approved ONLINEMANIA premium poster: centered brand, bold turn prompt, 3D wood board."""
+    """Render the ONLINEMANIA puzzle poster with the Famous Game flat board and piece style."""
     W, H = 1080, 1920
     forest = (2, 34, 24)
     gold = "#E6B94F"
@@ -793,12 +793,7 @@ def render_board(p, title, target):
     # Large framed wooden board; retain enough space for coordinates and CTA.
     left, top, size = 78, 505, 924
     cell = size // 8
-    d.rounded_rectangle((left-45, top-45, left+size+45, top+size+45),
-                        radius=38, fill="#160A04", outline="#A76525", width=10)
-    d.rounded_rectangle((left-31, top-31, left+size+31, top+size+31),
-                        radius=30, fill="#5A2B10", outline=gold, width=7)
-    d.rounded_rectangle((left-19, top-19, left+size+19, top+size+19),
-                        radius=23, fill="#261006", outline="#F0C875", width=4)
+    # Match Famous Game: retain its clean flat board presentation (no 3D wood frame).
     board = chess.Board(p["fen"])
     for rank in range(7, -1, -1):
         for file in range(8):
