@@ -183,19 +183,26 @@ def main():
         states.append((board.copy(),mv,idx+1,notation))
     result=headers.get("Result","*")
     if result not in ("1-0","0-1","1/2-1/2"):raise RuntimeError("Game result is incomplete.")
-    # Stockfish 19 checks the recorded opening and final positions as an independent
-    # position sanity check; the full PGN mainline above is replayed legally ply-by-ply.
+    # Stockfish 19 evaluates every position in the complete mainline.
+    # Legal move replay remains the authoritative legality check; engine scores
+    # are recorded for review and do not reject historically played moves.
     engine_cmd=os.getenv("STOCKFISH_PATH","")
-    engine_note="Legal PGN replay passed; Stockfish position check not configured."
+    engine_note="Legal PGN replay passed; Stockfish position analysis not configured."
+    stockfish_rows=[]
     if engine_cmd:
         try:
-            with chess.engine.SimpleEngine.popen_uci(shlex.split(engine_cmd),timeout=30) as engine:
+            with chess.engine.SimpleEngine.popen_uci(shlex.split(engine_cmd),timeout=45) as engine:
                 engine.configure({"Threads":1})
-                engine.analyse(game.board(),chess.engine.Limit(depth=10))
-                engine.analyse(board,chess.engine.Limit(depth=10))
-                engine_note="Stockfish engine analysis completed on initial and final positions; all PGN plies replayed legally."
+                for ply,(position,last_move,move_no,notation) in enumerate(states):
+                    info=engine.analyse(position,chess.engine.Limit(depth=7))
+                    score=info["score"].white()
+                    cp=score.score(mate_score=100000)
+                    stockfish_rows.append({"ply":ply,"move":notation,"score_cp_white":cp,"depth":info.get("depth",7)})
+            engine_note=f"Stockfish 19 depth-7 analysis completed on all {len(states)} positions; every PGN move replayed legally."
         except Exception as exc:
-            raise RuntimeError(f"Stockfish 19 validation failed: {exc}") from exc
+            raise RuntimeError(f"Stockfish 19 full-position analysis failed: {exc}") from exc
+    if stockfish_rows:
+        (OUT/"stockfish_position_analysis.json").write_text(json.dumps(stockfish_rows,ensure_ascii=False,indent=2),encoding="utf-8")
     # All moves get equal screen time; exact 60s duration even for long games.
     fps=12
     frames_per_state=max(1,round(60*fps/len(states)))
@@ -214,19 +221,26 @@ def main():
     make_sfx(sfx,60,sound_events)
     video=OUT/"famous_game_reel.mp4"
     subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(fps),"-i",str(frames_dir/"frame_%05d.png"),"-i",str(sfx),"-t","60","-vf","scale=1080:1920:flags=lanczos,format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","22","-c:a","aac","-b:a","160k","-shortest",str(video)],check=True)
+    # Keep the full master and export four continuous 15-second parts.
+    clips=[]
+    for clip_index in range(4):
+        clip=OUT/f"famous_game_part_{clip_index+1}.mp4"
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-ss",str(clip_index*15),"-i",str(video),"-t","15","-map","0:v:0","-map","0:a:0","-c:v","libx264","-preset","ultrafast","-crf","22","-c:a","aac","-b:a","160k","-movflags","+faststart",str(clip)],check=True)
+        clips.append(clip)
     pgn_path=OUT/"full_game.pgn"
     with pgn_path.open("w",encoding="utf-8") as f:chess.pgn.write_game(f,game)
     move_text=" ".join(f"{i//2+1}{'.' if i%2==0 else '...'}{v}" for i,v in enumerate(san))
     (OUT/"game_details.txt").write_text(
         f"ONLINEMANIA CHESS ACADEMY — DAILY FAMOUS GAME\nDate: {TODAY}\nWhite: {white}\nBlack: {black}\nEvent: {event}\nDate played: {headers.get('Date','Unknown')}\nResult: {result}\nTotal plies: {len(moves)}\nTotal moves: {len(moves)} half-moves\nSource: PGN Mentor player archive https://www.pgnmentor.com/files.html\nPGN source file: {slug}.pgn\nGame ID: {key}\n\nFULL VERIFIED MOVE LIST\n{move_text}\n",encoding="utf-8")
-    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":60,"validation":engine_note}
+    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":60,"clips":[p.name for p in clips],"clip_duration_seconds":15,"validation":engine_note}
     (OUT/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
-    guide=f"DAILY FAMOUS GAME REEL\n{white} vs {black}\n{event} ({year})\nResult: {result}\nDuration: 60 seconds\nAll {len(moves)} plies replayed legally.\nPost the MP4 as an Instagram Reel.\nCredit/source: PGN Mentor player archive.\n"
+    guide=f"DAILY FAMOUS GAME REEL\n{white} vs {black}\n{event} ({year})\nResult: {result}\nDuration: 60 seconds total, split into four continuous 15-second clips.\nAll {len(moves)} plies replayed legally.\nPost the four parts in order (Part 1–4); the 60-second master is also included.\nCredit/source: PGN Mentor player archive.\n"
     (OUT/"POSTING_GUIDE.txt").write_text(guide,encoding="utf-8")
     zip_path=OUT/f"ONLINEMANIA_FAMOUS_GAME_{TODAY.replace('-','')}.zip"
     with zipfile.ZipFile(zip_path,"w",zipfile.ZIP_DEFLATED) as z:
-        for name in ("famous_game_reel.mp4","full_game.pgn","game_details.txt","metadata.json","POSTING_GUIDE.txt"):
+        for name in ("famous_game_reel.mp4","famous_game_part_1.mp4","famous_game_part_2.mp4","famous_game_part_3.mp4","famous_game_part_4.mp4","full_game.pgn","game_details.txt","metadata.json","POSTING_GUIDE.txt"):
             z.write(OUT/name,name)
+        if (OUT/"stockfish_position_analysis.json").exists():z.write(OUT/"stockfish_position_analysis.json","stockfish_position_analysis.json")
         z.write(sfx,"wooden_move_sounds.wav")
     history.setdefault("used_games",[]).append(key)
     history.setdefault("dates",[]).append(TODAY)
