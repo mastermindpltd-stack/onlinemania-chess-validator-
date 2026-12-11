@@ -207,10 +207,24 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
         radius = int(18 + 42 * progress)
         d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
                   outline=(233,190,96), width=max(1, int(5*(1-progress))))
+        inner=max(5,int(radius*0.58))
+        d.ellipse((cx-inner,cy-inner,cx+inner,cy+inner),
+                  outline=(255,224,153),width=max(1,int(3*(1-progress))))
     if moving_pieces:
         for moving_piece, from_sq, to_sq, progress in moving_pieces:
             fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
             tx, ty = chess.square_file(to_sq), chess.square_rank(to_sq)
+            # Two faint trailing silhouettes add a sense of speed without
+            # obscuring the actual Staunton piece or changing the board.
+            for trail_distance, trail_alpha in ((0.16, 34), (0.30, 20)):
+                trail_progress=max(0.0,progress-trail_distance)
+                if trail_progress <= 0:
+                    continue
+                trail_x=LEFT+(fx+0.5+(tx-fx)*trail_progress)*CELL
+                trail_y=TOP+(7-fy+(fy-ty)*trail_progress)*CELL
+                ghost=piece_sprite(moving_piece,104).copy()
+                ghost.putalpha(ghost.getchannel("A").point(lambda value: value*trail_alpha//255))
+                im.paste(ghost,(int(trail_x-52),int(trail_y-52)),ghost)
             cx = LEFT + (fx + 0.5 + (tx-fx)*progress) * CELL
             cy = TOP + (7-fy + (fy-ty)*progress) * CELL
             sprite = piece_sprite(moving_piece,104)
