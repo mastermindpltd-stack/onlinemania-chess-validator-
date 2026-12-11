@@ -36,8 +36,8 @@
     famousLink.removeAttribute("href");famousLink.setAttribute("aria-disabled","true");famousLink.classList.add("disabled");
     famousStatus.textContent=label;famousStatus.className="status-pill "+(label==="GENERATING"?"running":"failed");
     famousTitle.textContent=label==="GENERATING"?"Tonight's game is being prepared":"Today's famous game is not ready";
-    famousInfo.textContent="The separate 9 PM workflow publishes the full-game Reel ZIP after legal move replay and rendering finish.";
-    famousDate.textContent="Daily · 09:00 PM IST";
+    famousInfo.textContent="The separate 11 AM workflow publishes the full-game Reel ZIP after legal move replay and rendering finish.";
+    famousDate.textContent="Daily · 11:00 AM IST";
     famousPlayers.textContent=run?"Run #"+run.run_number+" · "+run.status:"Independent workflow";
     famousResult.textContent="Full game · 60 seconds";
   }
