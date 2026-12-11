@@ -305,7 +305,7 @@ def render_solution_reveal(p, puzzle_image, target):
         "attraction": "Attraction: the move lures an enemy piece onto a square where the follow-up tactic works.",
         "clearance": "Clearance: the move frees a key file, rank or diagonal for the next attacker.",
         "interference": "Interference: the move blocks the coordination between enemy defenders.",
-        "intermezzo": " Zwischenzug: an in-between threat must be answered before the expected recapture.",
+        "intermezzo": "Zwischenzug: an in-between threat must be answered before the expected recapture.",
         "quietMove": "Quiet move: it prepares a hidden threat that cannot be safely prevented.",
         "zugzwang": "Zugzwang: every legal reply worsens the opponent's position.",
         "onlyMove": "Only move: this is the sole move that keeps the position from worsening.",
@@ -323,11 +323,11 @@ def render_solution_reveal(p, puzzle_image, target):
                 "underPromotion","xRayAttack","trappedPiece","hangingPiece")
     motif = next((t for t in priority if t in themes), None)
 
-    if final_is_mate:
-        reason = "The shown continuation ends in CHECKMATE: the final move leaves the king with no legal escape."
-    elif motif and motif.startswith("mateIn"):
+    if motif and motif.startswith("mateIn"):
         n = motif.replace("mateIn", "")
-        reason = f"The first move starts a forced mate in {n}. The opponent's best defence is met by the continuation shown below."
+        reason = f"{san} starts a forced mate in {n}. The opponent's best defence is answered by the exact continuation shown below, ending in checkmate."
+    elif final_is_mate:
+        reason = "The shown continuation ends in CHECKMATE: the final move leaves the king with no legal escape."
     elif motif in motif_text:
         reason = motif_text[motif]
     elif is_capture and captured_piece:
@@ -355,11 +355,11 @@ def render_solution_reveal(p, puzzle_image, target):
     # Format the complete verified SAN continuation in normal chess notation.
     line_board = board.copy()
     line_parts = []
-    for mv, move_san in zip(moves[:8], sans[:8]):
+    for idx, (mv, move_san) in enumerate(zip(moves[:8], sans[:8])):
         if line_board.turn == chess.WHITE:
             line_parts.append(f"{line_board.fullmove_number}. {move_san}")
         else:
-            if not line_parts or (moves.index(mv) == 0):
+            if idx == 0:
                 line_parts.append(f"{line_board.fullmove_number}... {move_san}")
             else:
                 line_parts.append(move_san)
