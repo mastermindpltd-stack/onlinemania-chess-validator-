@@ -536,7 +536,7 @@ def render_board(p, title, target):
            font=font(23, True), fill=sand, anchor="mt")
 
     # Give the board priority: one concise instruction line, then a larger square board.
-    left, top, size = 60, 365, 960
+    left, top, size = 80, 380, 920
     cell = size // 8
     d.rounded_rectangle((left-42, top-42, left+size+42, top+size+42),
                         radius=30, fill="#241006", outline="#8E531F", width=8)
@@ -566,17 +566,17 @@ def render_board(p, title, target):
     d = ImageDraw.Draw(im)
     # Coordinates are deliberately large and outside the playing squares.
     for file in range(8):
-        d.text((left+file*cell+cell//2, top+size+17), "abcdefgh"[file],
-               font=font(31, True), fill=sand, anchor="mt", stroke_width=2, stroke_fill="#071F18")
+        d.text((left+file*cell+cell//2, top+size+50), "abcdefgh"[file],
+               font=font(34, True), fill=sand, anchor="mt", stroke_width=2, stroke_fill="#071F18")
     for row in range(8):
         d.text((left-28, top+row*cell+cell//2), str(8-row),
                font=font(31, True), fill=sand, anchor="mm", stroke_width=2, stroke_fill="#071F18")
 
     # Gold-and-green footer banner, no solution text on the public puzzle image.
-    d.rounded_rectangle((190, 1455, 890, 1550), radius=24, fill="#061F18", outline=gold, width=4)
-    d.text((540, 1470), "CAN YOU SOLVE THIS POSITION?", font=font(29, True), fill=sand, anchor="mt")
-    d.text((540, 1515), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
-           font=font(19, True), fill=gold_hi, anchor="mt")
+    d.rounded_rectangle((190, 1465, 890, 1555), radius=24, fill="#061F18", outline=gold, width=4)
+    d.text((540, 1480), "CAN YOU SOLVE THIS POSITION?", font=font(28, True), fill=sand, anchor="mt")
+    d.text((540, 1520), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
+           font=font(18, True), fill=gold_hi, anchor="mt")
     d.text((540, 1640), "@maniachessindia", font=font(24, True), fill=sand, anchor="mt")
     d.line((300, 1695, 780, 1695), fill=gold, width=2)
     im.save(target, format="PNG", optimize=True)
