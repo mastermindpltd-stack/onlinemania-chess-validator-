@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build six verified daily puzzle folders from the official Lichess puzzle dump."""
 from __future__ import annotations
-import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess
+import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess, math
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -23,13 +23,19 @@ POOL_PER_CATEGORY = 160
 PIECE_ASSETS = ROOT / "assets" / "pieces" / "cburnett.json"
 PIECE_CACHE = {}
 
+SPECIAL_MATE_THEMES = {
+    "smotheredMate", "backRankMate", "arabianMate", "hookMate", "bodenMate",
+    "doubleBishopMate", "anastasiaMate", "dovetailMate", "killBoxMate",
+    "cornerMate", "operaMate",
+}
+
 CATEGORIES = [
-    ("01_CHECKMATE", "Checkmate Challenge", lambda t: any(x in t for x in ("mateIn1","mateIn2","mateIn3"))),
-    ("02_FORK_PUZZLE", "Fork Puzzle", lambda t: "fork" in t or "doubleCheck" in t),
+    ("01_CHECKMATE", "Checkmate Challenge", lambda t: any(x in t for x in ("mateIn1", "mateIn2", "mateIn3"))),
+    ("02_FORK_PUZZLE", "Fork & Double Attack", lambda t: "fork" in t or "doubleCheck" in t),
     ("03_PIN_SKEWER", "Pin & Skewer", lambda t: "pin" in t or "skewer" in t),
-    ("04_SACRIFICE_ATTACK", "Sacrifice & Discovered Attack", lambda t: any(x in t for x in ("sacrifice","discoveredAttack","discoveredCheck"))),
-    ("05_ENDGAME_BEST_MOVE", "Endgame & Best Move", lambda t: any(x in t for x in ("endgame","rookEndgame","pawnEndgame","bishopEndgame","knightEndgame","queenEndgame","zugzwang","promotion"))),
-    ("06_GAMBIT", "Gambit Tactics", lambda t: "gambit" in t or ("opening" in t and "sacrifice" in t)),
+    ("04_BRILLIANT_ATTACK", "Brilliant Sacrifice & Attack", lambda t: any(x in t for x in ("sacrifice", "discoveredAttack", "discoveredCheck", "brilliantMove"))),
+    ("05_QUIET_ZUGZWANG", "Quiet Move & Zugzwang", lambda t: any(x in t for x in ("quietMove", "zugzwang", "defensiveMove", "onlyMove"))),
+    ("06_TRICK_MATE", "Trick Mate & Special Mates", lambda t: bool(t & SPECIAL_MATE_THEMES)),
 ]
 
 def load_ledger():
@@ -196,6 +202,23 @@ def difficulty_label(rating):
     return "MASTER"
 
 
+def candidate_quality_score(p):
+    """Rank eligible puzzles for audience appeal without weakening engine checks."""
+    popularity = max(0, min(100, int(p.get("popularity") or 0)))
+    plays = max(0, int(p.get("plays") or 0))
+    rating = int(p.get("rating") or 0)
+    themes = set(p.get("themes") or [])
+    score = popularity * 2.0 + min(40.0, math.log10(max(1, plays)) * 8.0)
+    score += max(0.0, 24.0 - abs(rating - 1750) / 35.0)
+    if themes & {"crushing", "veryLong", "short", "master"}:
+        score += 2.0
+    if themes & SPECIAL_MATE_THEMES:
+        score += 8.0
+    if themes & {"onlyMove", "quietMove", "zugzwang"}:
+        score += 6.0
+    return round(score, 3)
+
+
 def render_solution_reveal(p, puzzle_image, target):
     im = Image.open(puzzle_image).convert("RGB")
     d = ImageDraw.Draw(im)
@@ -310,9 +333,9 @@ def render_reel(p, puzzle_image, target, folder):
             "01_CHECKMATE": "CHECKMATE",
             "02_FORK_PUZZLE": "FORK",
             "03_PIN_SKEWER": "PIN / SKEWER",
-            "04_SACRIFICE_ATTACK": "SACRIFICE",
-            "05_ENDGAME_BEST_MOVE": "ENDGAME MOVE",
-            "06_GAMBIT": "OPENING GAMBIT IDEA",
+            "04_BRILLIANT_ATTACK": "BRILLIANT SACRIFICE",
+            "05_QUIET_ZUGZWANG": "QUIET MOVE / ZUGZWANG",
+            "06_TRICK_MATE": "TRICK MATE",
         }
         category_label = challenge_by_folder.get(folder, "BEST MOVE")
         if folder == "01_CHECKMATE":
@@ -424,9 +447,9 @@ def render_board(p, title, target):
         challenge = {
             "02_FORK_PUZZLE": f"{side} TO PLAY  •  FIND THE FORK",
             "03_PIN_SKEWER": f"{side} TO PLAY  •  FIND THE PIN / SKEWER",
-            "04_SACRIFICE_ATTACK": f"{side} TO PLAY  •  FIND THE SACRIFICE",
-            "05_ENDGAME_BEST_MOVE": f"{side} TO PLAY  •  FIND THE BEST MOVE",
-            "06_GAMBIT": f"{side} TO PLAY  •  FIND THE GAMBIT IDEA",
+            "04_BRILLIANT_ATTACK": f"{side} TO PLAY  •  FIND THE BRILLIANT SACRIFICE",
+            "05_QUIET_ZUGZWANG": f"{side} TO PLAY  •  FIND THE QUIET MOVE",
+            "06_TRICK_MATE": f"{side} TO PLAY  •  FIND THE TRICK MATE",
         }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
     d.text((W//2, 282), challenge, font=font(23, True), fill=gold, anchor="mt")
     d.text((W//2, 314), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
@@ -487,9 +510,9 @@ def write_pack(selected, engine_name):
                 "01_CHECKMATE": "Can you find the forced checkmate? Name the mating move or line.",
                 "02_FORK_PUZZLE": "Can you spot the fork and win material?",
                 "03_PIN_SKEWER": "Find the pin or skewer. Which move wins?",
-                "04_SACRIFICE_ATTACK": "Would you sacrifice material here? Find the tactical breakthrough.",
-                "05_ENDGAME_BEST_MOVE": "Find the strongest endgame move. What is the winning plan?",
-                "06_GAMBIT": "Can you spot the opening gambit and calculate the tactical idea?",
+                "04_BRILLIANT_ATTACK": "Can you spot the brilliant sacrifice or discovered attack?",
+                "05_QUIET_ZUGZWANG": "Find the quiet move, only move, or zugzwang idea.",
+                "06_TRICK_MATE": "Can you spot the special mating pattern and force the finish?",
             }.get(folder, "Find the best move.")
             caption = (
                 f"♞ ONLINEMANIA CHESS ACADEMY\n"
@@ -534,7 +557,9 @@ def main():
         selected_solutions = set()
         for name,title,_ in CATEGORIES:
             candidates = pools[name]
-            random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d")+name).shuffle(candidates)
+            day_seed = datetime.now(timezone.utc).strftime("%Y-%m-%d") + name
+            tie_rng = random.Random(day_seed)
+            candidates.sort(key=lambda p: (candidate_quality_score(p), tie_rng.random()), reverse=True)
             accepted = None
             for p in candidates:
                 if p["id"] in selected_ids or p["position_sig"] in selected_positions or p["solution_sig"] in selected_solutions:
@@ -564,6 +589,7 @@ def main():
     zip_path = write_pack(selected,engine_name)
     print(f"SUCCESS: {zip_path} ({zip_path.stat().st_size:,} bytes)")
     print("Exactly six folders; all six puzzles passed legal replay and Stockfish top-move checks.")
+    print("Selection ranks popularity, logarithmic plays, accessible rating, and tactical-theme bonuses.")
 
 if __name__ == "__main__":
     main()
