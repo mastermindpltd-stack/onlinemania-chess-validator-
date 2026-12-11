@@ -32,7 +32,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --upgrade pip
-          python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1\n          npm install --no-save --no-package-lock stockfish@19.0.1
+          python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1
+          npm install --no-save --no-package-lock stockfish@19.0.1
       - name: Generate wooden chess sound effects
         run: |
           python scripts/create_chess_sfx.py
