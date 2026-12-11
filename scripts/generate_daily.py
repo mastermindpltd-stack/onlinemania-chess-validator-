@@ -227,10 +227,10 @@ def candidate_quality_score(p):
 def render_solution_reveal(p, puzzle_image, target):
     im=Image.open(puzzle_image).convert("RGB")
     d=ImageDraw.Draw(im)
-    d.rounded_rectangle((70,1700,1010,1850),radius=28,fill="#0A3A28",outline="#D7AD54",width=5)
-    d.text((540,1720),"SOLUTION REVEAL",font=font(30,True),fill="#F4E4BF",anchor="mt")
+    d.rounded_rectangle((70,1730,1010,1875),radius=28,fill="#0A3A28",outline="#D7AD54",width=5)
+    d.text((540,1745),"SOLUTION REVEAL",font=font(30,True),fill="#F4E4BF",anchor="mt")
     moves="  ".join(p["moves_san"])
-    d.text((540,1780),moves[:70],font=font(25,True),fill="#FFFFFF",anchor="mt")
+    d.text((540,1805),moves[:70],font=font(25,True),fill="#FFFFFF",anchor="mt")
     im.save(target,format="PNG",optimize=True)
 
 
@@ -544,26 +544,41 @@ def render_board(p, title, target):
                     chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
                 }[piece.piece_type]
                 sprite = render_piece(code, 116).convert("RGBA")
-                # Add soft cast shadow and a raised, glossy bevel treatment to the Staunton silhouette.
+                # Build a stronger raised Staunton treatment from the piece silhouette:
+                # deep offset contact shadow, dark lower bevel, bright upper rim and a soft gloss.
+                from PIL import ImageFilter, ImageChops
                 mask = sprite.getchannel("A")
-                shadow = Image.new("RGBA", sprite.size, (20, 9, 3, 0))
-                shadow.putalpha(mask.point(lambda a: int(a * 0.55)))
-                shadow = shadow.filter(__import__("PIL.ImageFilter", fromlist=["GaussianBlur"]).GaussianBlur(5))
                 px = x + (cell-sprite.width)//2
                 py = y + (cell-sprite.height)//2 - 2
-                im.paste(shadow, (px+4, py+7), shadow)
-                # Keep original piece artwork, with a fine contrasting outline and specular edge.
-                outline = Image.new("RGBA", sprite.size, (0, 0, 0, 0))
-                outline_draw = ImageDraw.Draw(outline)
-                outline_draw.bitmap((0, 0), mask, fill=(35, 19, 8, 255))
-                outline = outline.filter(__import__("PIL.ImageFilter", fromlist=["MaxFilter"]).MaxFilter(5))
-                im.paste(outline, (px, py), outline)
+
+                shadow = Image.new("RGBA", sprite.size, (18, 8, 3, 0))
+                shadow.putalpha(mask.point(lambda a: int(a * 0.72)))
+                shadow = shadow.filter(ImageFilter.GaussianBlur(5))
+                im.paste(shadow, (px+5, py+8), shadow)
+
+                expanded = mask.filter(ImageFilter.MaxFilter(9))
+                contracted = mask.filter(ImageFilter.MinFilter(5))
+                bevel = ImageChops.subtract(expanded, contracted)
+                dark_rim = Image.new("RGBA", sprite.size, (27, 13, 5, 0))
+                dark_rim.putalpha(bevel.point(lambda a: int(a * 0.82)))
+                im.paste(dark_rim, (px+1, py+3), dark_rim)
+
+                # Directional edge lighting: light from upper-left, deeper shade at lower-right.
+                upper = ImageChops.subtract(mask, ImageChops.offset(mask, 0, 3))
+                lower = ImageChops.subtract(mask, ImageChops.offset(mask, 0, -3))
+                hi = Image.new("RGBA", sprite.size, (255, 245, 218, 0))
+                hi.putalpha(upper.point(lambda a: int(a * 0.72)))
+                lo = Image.new("RGBA", sprite.size, (12, 8, 5, 0))
+                lo.putalpha(lower.point(lambda a: int(a * 0.55)))
+                im.paste(lo, (px+1, py+2), lo)
                 im.paste(sprite, (px, py), sprite)
-                # Thin upper-left highlight gives the piece a polished, dimensional edge.
-                highlight = Image.new("RGBA", sprite.size, (255, 255, 255, 0))
-                hmask = mask.point(lambda a: int(a * 0.18))
-                highlight.putalpha(hmask)
-                im.paste(highlight, (px-2, py-2), highlight)
+                im.paste(hi, (px-2, py-2), hi)
+
+                # Small glossy highlight across the crown makes the silhouette read as polished wood/ivory.
+                gloss = Image.new("RGBA", sprite.size, (255, 255, 255, 0))
+                gloss_mask = mask.filter(ImageFilter.GaussianBlur(1)).point(lambda a: int(a * 0.10))
+                gloss.putalpha(gloss_mask)
+                im.paste(gloss, (px-3, py-3), gloss)
 
     d = ImageDraw.Draw(im)
     # Coordinate labels sit outside the board frame with generous breathing room.
@@ -575,11 +590,11 @@ def render_board(p, title, target):
                font=font(34, True), fill=sand, anchor="mm", stroke_width=2, stroke_fill="#071F18")
 
     # Strong, simple CTA; public puzzle image never contains the solution.
-    d.rounded_rectangle((92, 1515, 988, 1645), radius=32, fill="#061F18", outline=gold_hi, width=5)
+    d.rounded_rectangle((92, 1510, 988, 1635), radius=32, fill="#061F18", outline=gold_hi, width=5)
     d.text((540, 1565), "CAN YOU SOLVE THIS POSITION?", font=font(36, True), fill="#FFFFFF", anchor="mt")
     d.text((540, 1625), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
            font=font(26, True), fill=gold_hi, anchor="mt")
-    d.text((540, 1680), "@maniachessindia", font=font(25, True), fill=sand, anchor="mt")
+    d.text((540, 1685), "@maniachessindia", font=font(25, True), fill=sand, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
