@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "scripts/generate_daily.py"
+      - "scripts/test_daily_validation.py"
       - "app.js"
       - "index.html"
       - ".github/workflows/daily-puzzles.yml"
@@ -23,8 +24,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install generator dependencies
+        run: python -m pip install --only-binary=:all: -r requirements.txt
       - name: Compile generator
         run: python -m py_compile scripts/generate_daily.py
+      - name: Run semantic category regression tests
+        run: python scripts/test_daily_validation.py
       - name: Check website JavaScript syntax
         run: node --check app.js
       - name: Verify four-category and date-locked publishing contract
