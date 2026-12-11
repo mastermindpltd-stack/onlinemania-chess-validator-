@@ -3,6 +3,7 @@ name: Validate Daily Puzzle Generator and Website
 on:
   push:
     branches:
+      - main
       - "feature/daily-puzzle-quality-upgrade"
     paths:
       - "scripts/generate_daily.py"
