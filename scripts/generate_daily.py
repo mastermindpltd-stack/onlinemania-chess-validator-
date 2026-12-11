@@ -533,12 +533,10 @@ def render_board(p, title, target):
 
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     d.text((540, 315), f"{side} TO PLAY  •  FIND THE BEST MOVE",
-           font=font(25, True), fill=sand, anchor="mt")
-    d.text((540, 352), "TAKE YOUR TIME  •  CALCULATE BEFORE YOU MOVE",
-           font=font(18, True), fill=gold_hi, anchor="mt")
+           font=font(23, True), fill=sand, anchor="mt")
 
-    # Large square wooden board with deep bevels and warm photographic wood grain.
-    left, top, size = 88, 405, 904
+    # Give the board priority: one concise instruction line, then a larger square board.
+    left, top, size = 60, 365, 960
     cell = size // 8
     d.rounded_rectangle((left-42, top-42, left+size+42, top+size+42),
                         radius=30, fill="#241006", outline="#8E531F", width=8)
@@ -560,34 +558,27 @@ def render_board(p, title, target):
                     chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
                     chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 104).convert("RGBA")
-                # Dark cast shadow and slight offset create a raised, dimensional appearance.
-                alpha = sprite.getchannel("A")
-                shadow = Image.new("RGBA", sprite.size, (10, 5, 1, 0))
-                shadow.putalpha(alpha.point(lambda a: int(a * 0.48)))
+                sprite = render_piece(code, 112).convert("RGBA")
+                # Keep pieces crisp without cast shadows tinting the light wooden squares.
                 px = x + (cell-sprite.width)//2
-                py = y + (cell-sprite.height)//2 + 3
-                im.paste(shadow, (px+6, py+8), shadow)
+                py = y + (cell-sprite.height)//2
                 im.paste(sprite, (px, py), sprite)
     d = ImageDraw.Draw(im)
     # Coordinates are deliberately large and outside the playing squares.
     for file in range(8):
         d.text((left+file*cell+cell//2, top+size+17), "abcdefgh"[file],
-               font=font(27, True), fill=sand, anchor="mt")
+               font=font(31, True), fill=sand, anchor="mt", stroke_width=2, stroke_fill="#071F18")
     for row in range(8):
         d.text((left-28, top+row*cell+cell//2), str(8-row),
-               font=font(27, True), fill=sand, anchor="mm")
+               font=font(31, True), fill=sand, anchor="mm", stroke_width=2, stroke_fill="#071F18")
 
     # Gold-and-green footer banner, no solution text on the public puzzle image.
-    d.rounded_rectangle((145, 1450, 935, 1590), radius=28, fill="#061F18", outline=gold, width=5)
-    d.rounded_rectangle((157, 1462, 923, 1578), radius=22, outline="#8D6427", width=2)
-    d.rounded_rectangle((168, 1472, 912, 1568), radius=18, fill="#E8B33C", outline=gold_hi, width=2)
-    d.text((540, 1491), "YOUR MOVE?", font=font(43, True), fill="#071E17", anchor="mt")
-    d.text((540, 1645), "CAN YOU SOLVE THIS POSITION?", font=font(31, True), fill=sand, anchor="mt")
-    d.text((540, 1692), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
-           font=font(21, True), fill=gold_hi, anchor="mt")
-    d.text((540, 1780), "@maniachessindia", font=font(25, True), fill=sand, anchor="mt")
-    d.line((250, 1835, 830, 1835), fill=gold, width=2)
+    d.rounded_rectangle((190, 1455, 890, 1550), radius=24, fill="#061F18", outline=gold, width=4)
+    d.text((540, 1470), "CAN YOU SOLVE THIS POSITION?", font=font(29, True), fill=sand, anchor="mt")
+    d.text((540, 1515), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
+           font=font(19, True), fill=gold_hi, anchor="mt")
+    d.text((540, 1640), "@maniachessindia", font=font(24, True), fill=sand, anchor="mt")
+    d.line((300, 1695, 780, 1695), fill=gold, width=2)
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
