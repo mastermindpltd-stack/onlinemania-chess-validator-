@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-11",
+  "white": "Mamedyarov,S",
+  "black": "Kramnik,V",
+  "event": "FIDE Candidates 2018",
+  "game_date": "2018.03.16",
+  "result": "1-0",
+  "plies": 127,
+  "game_id": "8c3d9a41386578dbeb9cbb6e6e54c1ce6ae740a6abb112d987b7a61fde46ac35",
+  "source": "PGN Mentor",
+  "source_url": "https://www.pgnmentor.com/files.html",
+  "video": "famous_game_reel.mp4",
+  "duration_seconds": 60,
+  "clips": [
+    "famous_game_part_1.mp4",
+    "famous_game_part_2.mp4",
+    "famous_game_part_3.mp4",
+    "famous_game_part_4.mp4"
+  ],
+  "clip_duration_seconds": 15,
+  "validation": "Stockfish 19 depth-7 analysis completed on all 128 positions; every PGN move replayed legally.",
+  "file": "ONLINEMANIA_FAMOUS_GAME_20261211.zip",
+  "published_at": "2026-12-11T23:36:14.796096+05:30"
+}
