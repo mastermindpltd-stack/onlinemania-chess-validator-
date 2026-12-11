@@ -468,239 +468,69 @@ def render_solution_reveal(p, puzzle_image, target):
     im.save(target,format="PNG",optimize=True)
 
 def render_reel(p, puzzle_image, target, folder):
-    """Render a hook-led public challenge Reel; never reveal the solution in the video."""
+    """Premium editorial challenge Reel; preserves the position and hides every solution move."""
     W, H, FPS, DURATION = 720, 1280, 12, 15
     hooks = {
-        "01_MATE_IN_2_SACRIFICE": "ONLY ONE MOVE FORCES MATE IN 2!",
-        "02_QUEEN_SACRIFICE": "WOULD YOU SACRIFICE YOUR QUEEN?",
-        "03_ENDGAME": "THIS ENDGAME LOOKS DRAWN… FIND THE WIN!",
+        "01_MATE_IN_2_SACRIFICE": ("THE SACRIFICE", "MATE IN 2"),
+        "02_QUEEN_SACRIFICE": ("WOULD YOU GIVE UP", "YOUR QUEEN?"),
+        "03_ENDGAME": ("IT LOOKS DRAWN.", "CAN YOU WIN?"),
     }
-    hook = hooks.get(folder, "CAN YOU FIND THE WINNING MOVE?")
+    eyebrow, hook = hooks.get(folder, ("ONLINEMANIA CHESS", "FIND THE BEST MOVE"))
     source = Image.open(puzzle_image).convert("RGB")
-    # Use the supplied approved wooden puzzle artwork as the central visual.
-    source.thumbnail((680, 1000), Image.Resampling.LANCZOS)
-    base = Image.new("RGB", (W, H), "#06291D")
-    base.paste(source, ((W-source.width)//2, 155))
+    # Preserve the poster board geometry and pieces; redesign only the Reel composition.
+    board = source.crop((48, 480, 1032, 1460))
+    board.thumbnail((650, 650), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
-    import textwrap
-    for frame_no in range(FPS*DURATION):
-        frame = base.copy()
+    import shutil, math
+    logo = load_brand_logo().convert("RGBA")
+    logo.thumbnail((150, 66), Image.Resampling.LANCZOS)
+    for frame_no in range(FPS * DURATION):
+        t = frame_no / FPS
+        frame = Image.new("RGB", (W, H), "#071B16")
         d = ImageDraw.Draw(frame)
-        d.rounded_rectangle((18, 12, W-18, 142), radius=22, fill="#082F22", outline="#D7AD54", width=3)
-        lines = textwrap.wrap(hook, width=35)[:2]
-        for line_no, line in enumerate(lines):
-            d.text((W//2, 35+line_no*42), line, font=font(29 if len(lines)==1 else 25, True), fill="#FFE2A0", anchor="mt")
-        d.rounded_rectangle((30, 1165, W-30, 1260), radius=20, fill="#082F22", outline="#D7AD54", width=3)
-        elapsed = frame_no / FPS
-        if elapsed < 3:
-            prompt = "PAUSE — STUDY THE POSITION"
-        elif elapsed < 10:
-            prompt = "COMMENT YOUR MOVE BELOW"
-        elif elapsed < 14:
-            prompt = f"{max(1, 5-int(elapsed-10))}  •  THINK FAST!"
+        for y in range(H):
+            glow = max(0, 12 - int(abs(y - 610) / 80))
+            d.line((0, y, W, y), fill=(7, 27 + glow, 22 + glow // 2))
+        d.rounded_rectangle((14, 14, W-14, H-14), radius=25, outline="#8F713D", width=2)
+        d.rounded_rectangle((22, 22, W-22, H-22), radius=20, outline="#D6B46C", width=1)
+        frame.paste(logo, (34, 34), logo)
+        d.text((W-34, 52), "DAILY CHESS CHALLENGE", font=font(12, True), fill="#C9B98E", anchor="rt")
+        d.line((34, 112, W-34, 112), fill="#806A42", width=2)
+        d.text((W//2, 144), eyebrow.upper(), font=font(17, True), fill="#D6B46C", anchor="mt")
+        d.text((W//2, 180), hook, font=font(37, True), fill="#FFF1D0", anchor="mt",
+               stroke_width=1, stroke_fill="#5B4625")
+        bw, bh = board.size
+        bx, by = (W-bw)//2, 285
+        d.rounded_rectangle((bx-9, by-9, bx+bw+9, by+bh+9), radius=12,
+                            fill="#101F19", outline="#D6B46C", width=3)
+        frame.paste(board, (bx, by))
+        pulse = 2 + int(2 * (0.5 + 0.5 * math.sin(t * math.pi * 1.4)))
+        d.rounded_rectangle((bx-15, by-15, bx+bw+15, by+bh+15),
+                            radius=16, outline="#9B7A43", width=pulse)
+        d.line((34, 1000, W-34, 1000), fill="#806A42", width=2)
+        if t < 3:
+            primary, secondary = "STUDY THE POSITION", "WHITE TO PLAY  •  FIND THE MOVE"
+        elif t < 10:
+            primary, secondary = "WHAT WOULD YOU PLAY?", "COMMENT YOUR MOVE BELOW"
+        elif t < 14:
+            countdown = max(1, 5 - int(t - 10))
+            primary, secondary = f"REVEAL IN  {countdown}", "LOCK IN YOUR ANSWER"
         else:
-            prompt = "FOLLOW @maniachessindia"
-        d.text((W//2, 1194), prompt, font=font(24, True), fill="#FFFFFF", anchor="mt")
-        frame.save(frames_dir/f"frame_{frame_no:04d}.jpg", quality=88)
+            primary, secondary = "FOLLOW FOR THE ANSWER", "@maniachessindia  •  DAILY PUZZLES"
+        d.rounded_rectangle((34, 1040, W-34, 1170), radius=20,
+                            fill="#102D22", outline="#D6B46C", width=2)
+        d.text((W//2, 1063), primary, font=font(27, True), fill="#FFF1D0", anchor="mt")
+        d.text((W//2, 1120), secondary, font=font(16, True), fill="#D6B46C", anchor="mt")
+        d.text((W//2, 1202), "ONLINEMANIA CHESS ACADEMY",
+               font=font(11, True), fill="#9C9A84", anchor="mt")
+        frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=92, optimize=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
-                    "-i", str(frames_dir/"frame_%04d.jpg"), "-t", str(DURATION),
+                    "-i", str(frames_dir / "frame_%04d.jpg"), "-t", str(DURATION),
                     "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
-                    "-crf", "21", "-movflags", "+faststart", str(target)], check=True)
-    import shutil
+                    "-crf", "19", "-movflags", "+faststart", str(target)], check=True)
     shutil.rmtree(frames_dir, ignore_errors=True)
-    return
 
-    W, H, FPS = 720, 1280, 12
-    board_left, board_top, board_size = 44, 248, 632
-    cell = board_size // 8
-    gold, navy, light, dark = "#D7AD54", "#06291D", "#E8EDF7", "#536B96"
-    source_board = chess.Board(p["fen"])
-    moves = [chess.Move.from_uci(u) for u in p["moves_uci"]]
-    # Re-check the entire line immediately before rendering. Never animate an illegal move.
-    check = source_board.copy()
-    for move in moves:
-        if move not in check.legal_moves:
-            raise RuntimeError(f"Refusing to render illegal solution move: {move.uci()}")
-        check.push(move)
-    if len(moves) != len(p["moves_san"]):
-        raise RuntimeError("Solution SAN/UCI lengths differ; refusing to render.")
-    silent_path = target.with_name(target.stem + "_silent.mp4")
-    audio_path = target.with_suffix(".wav")
-    proc = subprocess.Popen(
-        ["ffmpeg", "-y", "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
-         "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264",
-         "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(silent_path)],
-        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
-    )
-
-    def draw_frame(board, move_no, total, san, moving=None, highlight=None, header="SOLUTION REVEAL"):
-        frame = Image.new("RGB", (W, H), navy)
-        d = ImageDraw.Draw(frame)
-        logo=load_brand_logo()
-        logo.thumbnail((235,156),Image.Resampling.LANCZOS)
-        frame.paste(logo,((W-logo.width)//2,10))
-        d = ImageDraw.Draw(frame)
-        d.text((W//2, 168), header, font=font(32, True), fill="#F4E4BF", anchor="mt")
-        d.rounded_rectangle((board_left-14, board_top-14, board_left+board_size+14, board_top+board_size+14), radius=18, fill="#8A4D20", outline=gold, width=5)
-        d.rounded_rectangle((board_left-7, board_top-7, board_left+board_size+7, board_top+board_size+7), radius=13, fill="#3A1D0D", outline="#E8BD73", width=3)
-        for rank in range(7, -1, -1):
-            for file in range(8):
-                x = board_left + file*cell
-                y = board_top + (7-rank)*cell
-                sq = chess.square(file, rank)
-                is_light=(rank+file)%2==1
-                tile=wood_tile(is_light,cell,rank*8+file).copy()
-                if highlight and sq in highlight:
-                    overlay=Image.new("RGB",(cell,cell),"#D9B34D")
-                    tile=Image.blend(tile,overlay,0.48)
-                frame.paste(tile,(x,y))
-                piece = board.piece_at(sq)
-                if piece:
-                    if moving and sq == moving["from_sq"]:
-                        continue
-                    code = ("w" if piece.color else "b") + {chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
-                    sprite = render_piece(code, 88)
-                    px = x+(cell-sprite.width)//2
-                    py = y+(cell-sprite.height)//2+2
-                    frame.paste(sprite,(px,py),sprite)
-        if moving:
-            piece = moving["piece"]
-            code = ("w" if piece.color else "b") + {chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
-            sprite = render_piece(code, 88)
-            px = int(moving["x"]-sprite.width/2)
-            py = int(moving["y"]-sprite.height/2+2)
-            frame.paste(sprite,(px,py),sprite)
-        for file in range(8):
-            d.text((board_left+file*cell+cell//2, board_top+board_size+9), "abcdefgh"[file], font=font(17,True), fill="#F7F8FC", anchor="mt")
-        for row in range(8):
-            d.text((board_left-18, board_top+row*cell+cell//2), str(8-row), font=font(17,True), fill="#F7F8FC", anchor="mm")
-        d.rounded_rectangle((35, 1005, 685, 1218), radius=24, fill="#0A3A28", outline=gold, width=3)
-        d.text((W//2, 1024), f"MOVE {move_no} / {total}" if total else "FIND THE BEST MOVE", font=font(20,True), fill=gold, anchor="mt")
-        # Wrap long challenge/solution labels into centered lines inside the panel.
-        # Keep the full gambit prompt readable on narrow mobile screens.
-        label = san or "Watch the solution"
-        label_size = 29
-        wrapped = []
-        while label_size >= 19:
-            label_font = font(label_size, True)
-            wrapped = []
-            current = ""
-            for word in label.split():
-                candidate = f"{current} {word}".strip()
-                if current and d.textbbox((0, 0), candidate, font=label_font)[2] > 610:
-                    wrapped.append(current)
-                    current = word
-                else:
-                    current = candidate
-            if current:
-                wrapped.append(current)
-            if len(wrapped) <= 2 and all(d.textbbox((0, 0), line, font=label_font)[2] <= 610 for line in wrapped):
-                break
-            label_size -= 1
-        line_gap = label_size + 7
-        first_y = 1074 - ((len(wrapped)-1) * line_gap // 2)
-        for line_no, line in enumerate(wrapped):
-            d.text((W//2, first_y + line_no*line_gap), line, font=font(label_size,True),
-                   fill="#FFFFFF", anchor="mt")
-        d.text((W//2, 1152), "FOLLOW @maniachessindia", font=font(20,True), fill=gold, anchor="mt")
-        return frame
-
-    def write(frame):
-        proc.stdin.write(frame.tobytes())
-
-    try:
-        # Public challenge hold first: keep the solution hidden before the reveal.
-        side_to_play = "WHITE" if source_board.turn == chess.WHITE else "BLACK"
-        # Use the pack category, not incidental overlapping Lichess themes.
-        # This prevents a fork/endgame/gambit puzzle carrying a mate theme from
-        # being mislabeled as a checkmate challenge.
-        challenge_by_folder = {
-            "01_MATE_IN_2_SACRIFICE": "MATE IN 2 — CAN YOU FIND IT?",
-            "02_QUEEN_SACRIFICE": "WOULD YOU SACRIFICE YOUR QUEEN?",
-            "03_ENDGAME": "THIS ENDGAME LOOKS DRAWN — FIND THE WIN!",
-        }
-        category_label = challenge_by_folder.get(folder, "BEST MOVE")
-        if folder == "01_MATE_IN_2_SACRIFICE":
-            if "mateIn2" not in p["themes"] or "sacrifice" not in p["themes"]:
-                raise RuntimeError("Mate-in-2 sacrifice category tags do not match the selected puzzle.")
-        if folder == "02_QUEEN_SACRIFICE" and not queen_sacrifice_eligible(p):
-            raise RuntimeError("Queen-sacrifice category requires a sacrifice-tagged queen offer that can be captured.")
-        if folder == "03_ENDGAME" and not endgame_eligible(set(p["themes"])):
-            raise RuntimeError("Endgame category requires an explicit Lichess endgame theme.")
-        challenge_text = f"{side_to_play} TO PLAY — FIND THE {category_label}"
-        # Hold the untouched puzzle position for three seconds before any solution move.
-        for _ in range(FPS*3):
-            write(draw_frame(source_board, 0, len(moves), challenge_text,
-                             header="CAN YOU SOLVE THIS?"))
-        board = source_board.copy()
-        for idx, move in enumerate(moves):
-            moving_piece = board.piece_at(move.from_square)
-            if moving_piece is None:
-                raise RuntimeError("Missing moving piece while rendering verified line.")
-            san = board.san(move)
-            from_file, from_rank = chess.square_file(move.from_square), chess.square_rank(move.from_square)
-            to_file, to_rank = chess.square_file(move.to_square), chess.square_rank(move.to_square)
-            x1 = board_left + (from_file+0.5)*cell
-            y1 = board_top + (7-from_rank+0.5)*cell
-            x2 = board_left + (to_file+0.5)*cell
-            y2 = board_top + (7-to_rank+0.5)*cell
-            # Smooth interpolation: the actual piece sprite travels between the two square centers.
-            for frame_idx in range(10):
-                t = frame_idx/9
-                eased = t*t*(3-2*t)
-                moving = {"from_sq":move.from_square,"piece":moving_piece,
-                          "x":x1+(x2-x1)*eased,"y":y1+(y2-y1)*eased}
-                write(draw_frame(board, idx+1, len(moves), san, moving,
-                                 {move.from_square,move.to_square}, header="SOLUTION REVEAL"))
-            board.push(move)
-            for _ in range(5):
-                write(draw_frame(board, idx+1, len(moves), san,
-                                 highlight={move.from_square,move.to_square}, header="PIECE IN MOTION"))
-        for _ in range(FPS*2):
-            write(draw_frame(board, len(moves), len(moves), " ".join(p["moves_san"]),
-                             header="SOLUTION COMPLETE"))
-        proc.stdin.close()
-        err = proc.stderr.read().decode("utf-8", "replace")
-        code = proc.wait()
-        if code != 0:
-            raise RuntimeError("ffmpeg animated solution render failed: " + err[-1200:])
-        # Locally generated wooden-style chess-piece movement and capture SFX.
-        move_sfx = os.environ.get("CHESS_MOVE_SFX", "assets/sfx/chess-move.wav")
-        capture_sfx = os.environ.get("CHESS_CAPTURE_SFX", "assets/sfx/chess-capture.wav")
-        if not Path(move_sfx).is_file() or not Path(capture_sfx).is_file():
-            raise RuntimeError("Required local chess movement/capture SFX assets are missing.")
-        # Place the sound at the landing frame of each animated move (10 travel + 5 hold frames).
-        inputs = ["-i", str(silent_path)]
-        filters = []
-        labels = []
-        for idx, move in enumerate(moves):
-            board_at_move = source_board.copy()
-            for previous in moves[:idx]:
-                board_at_move.push(previous)
-            is_capture = board_at_move.is_capture(move)
-            asset = capture_sfx if is_capture else move_sfx
-            inputs += ["-i", asset]
-            input_no = idx + 1
-            delay_ms = int((2.0 + (idx * 15 + 10) / FPS) * 1000)
-            label = f"a{idx}"
-            filters.append(f"[{input_no}:a]adelay={delay_ms}|{delay_ms},volume=0.92[{label}]")
-            labels.append(f"[{label}]")
-        # Pad the mixed SFX track so a short final sound cannot truncate the
-        # video; -shortest will then end on the full video duration.
-        filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,alimiter=limit=0.95,apad[aout]")
-        mux = subprocess.run(
-            ["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
-             "-map", "0:v:0", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac",
-             "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(target)],
-            capture_output=True, text=True
-        )
-        if mux.returncode != 0:
-            raise RuntimeError("ffmpeg real SFX mux failed: " + mux.stderr[-1600:])
-        silent_path.unlink(missing_ok=True)
-    finally:
-        if proc.poll() is None:
-            proc.kill()
 
 WOOD_CACHE = {}
 
