@@ -51,7 +51,7 @@ jobs:
         run: python scripts/test_daily_validation.py
       - name: Check website JavaScript syntax
         run: node --check app.js
-      - name: Verify four-category and date-locked publishing contract
+      - name: Verify three-puzzle and date-locked publishing contract
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -64,9 +64,8 @@ jobs:
           famous_workflow = Path(".github/workflows/famous-games.yml").read_text()
           expected = [
               "01_MATE_IN_2_SACRIFICE",
-              "02_BRILLIANT_MOVE",
-              "03_TRICK_MATE",
-              "04_ONLY_MOVE_ZUGZWANG",
+              "02_QUEEN_SACRIFICE",
+              "03_ENDGAME",
           ]
           assert all(item in generator for item in expected), "Missing approved puzzle category"
           assert "OMDP" in generator and "strftime('%d%m%y')" in generator
@@ -75,7 +74,10 @@ jobs:
           assert "TODAY_ISO" in workflow and '"date"' in workflow
           assert 'const expected="OMDP"+todayCode+".zip"' in app
           assert "pack.date!==todayIso" in app
-          assert "Inside every pack" in html
+          assert "Your daily puzzle Reels" in html
+          assert '"categories":3' in workflow
+          assert "queen_sacrifice_eligible" in generator
+          assert "endgame_eligible" in generator
           assert "@media(max-width:620px)" in css
           assert "schedule:" in famous_workflow and 'cron: "30 15 * * *"' in famous_workflow
           assert "workflow_dispatch:" in famous_workflow
@@ -84,6 +86,6 @@ jobs:
           assert "famous-games/latest.json" in app
           assert "downloadFamous" in html and "Daily Famous Game Reel" in html
           assert "60 seconds" in famous and "mainline_moves" in famous
-          print("Puzzle workflow contract preserved: PASS")
+          print("Three-puzzle hook-led workflow contract: PASS")
           print("Independent 21:00 IST Famous Game workflow + website module: PASS")
           PY
