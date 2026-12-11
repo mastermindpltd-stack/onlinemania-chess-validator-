@@ -32,9 +32,9 @@ if not any(ep for _,ep in captures) or not any(not ep for _,ep in captures):
 OUT.mkdir(parents=True,exist_ok=True)
 frames=OUT/"frames"
 frames.mkdir(exist_ok=True)
-total=hold_frames+(len(states)-1)*move_frames
 move_frames=round(DURATION_PER_MOVE*FPS)
 hold_frames=max(1,round(0.20*FPS))
+total=hold_frames+(len(states)-1)*move_frames
 for idx,(pos,last,notation) in enumerate(states):
     if idx==0:
         frame=draw_board(pos,last,0,"Preview White","Preview Black","Animation QA Fixture","2026","*",notation)
