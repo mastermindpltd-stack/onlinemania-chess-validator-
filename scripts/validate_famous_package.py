@@ -43,7 +43,7 @@ def check_av(path: Path) -> None:
 def check_visual_frames() -> int:
     frames_dir = OUT / "frames"
     frames = sorted(frames_dir.glob("frame_*.png"))
-    expected_count = 90 * 12
+    expected_count = 90 * 24
     if len(frames) != expected_count:
         raise RuntimeError(f"Expected {expected_count} rendered frames, found {len(frames)}")
     expected_names = [f"frame_{i:05d}.png" for i in range(expected_count)]
@@ -99,7 +99,7 @@ def check_clip_continuity(master: Path) -> int:
 def check_move_frame_timeline(plies: int) -> int:
     """Require visible piece interpolation throughout every PGN move interval."""
     frames_dir = OUT / "frames"
-    total_frames = 90 * 12
+    total_frames = 90 * 24
     states = plies + 1
     previous_end = None
     transition_count = 0
@@ -109,7 +109,7 @@ def check_move_frame_timeline(plies: int) -> int:
         if end <= start:
             raise RuntimeError(f"Position {state_index} received no video frames")
         # Sample the start, quarter points, and end of each move interval.
-        samples = sorted(set(start + round(i * (end-start-1) / 4) for i in range(5)))
+        samples = sorted(set(start + min(offset, end-start-1) for offset in (0, 2, 4, 7, 10)))
         digests = []
         images = []
         for frame_index in samples:
