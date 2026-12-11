@@ -32,14 +32,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --upgrade pip
-          python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1
+          python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1\n          npm install --no-save --no-package-lock stockfish@19.0.1
       - name: Generate wooden chess sound effects
         run: |
           python scripts/create_chess_sfx.py
       - name: Generate and validate one complete famous game Reel
         env:
           OUTPUT_DIR: dist/famous
-          STOCKFISH_VERIFY: "false"
+          STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
         run: python scripts/generate_famous_game.py
       - name: Upload independent Reel ZIP
         uses: actions/upload-artifact@v4
