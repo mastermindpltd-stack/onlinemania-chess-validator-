@@ -48,6 +48,8 @@ jobs:
         run: python -m py_compile scripts/generate_daily.py
       - name: Compile independent famous-game generator
         run: python -m py_compile scripts/generate_famous_game.py
+      - name: Compile Famous Game package validator
+        run: python -m py_compile scripts/validate_famous_package.py
       - name: Run semantic category regression tests
         run: python scripts/test_daily_validation.py
       - name: Check website JavaScript syntax
@@ -96,6 +98,8 @@ jobs:
           assert 'COLORS={"light":"#E7D5B5","dark":"#9A6847"' in famous
           assert 'sprite=piece_sprite(p,104)' in famous
           assert 'THE BRILLIANT MOVE THAT SHOCKED THE CHESS WORLD!' in famous
+          assert 'moving_pieces=None' in famous and 'progress=(frame_no-start+1)/frame_total' in famous
+          assert 'smooth visible piece animation' in Path("scripts/validate_famous_package.py").read_text()
           assert 'ONLINEMANIA' in famous and 'CHESS ACADEMY  /  LEGENDARY GAMES' in famous
           print("Three-puzzle hook-led workflow contract: PASS")
           print("Puzzle/Famous Game board-style and opening-hook regression gates: PASS")
