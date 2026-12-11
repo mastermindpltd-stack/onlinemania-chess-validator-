@@ -7,7 +7,20 @@ from generate_daily import validate_selected_categories, explain_king_pawn_zugzw
 
 
 def sample(themes):
-    return {"themes": sorted(themes)}
+    themes = set(themes)
+    mate_tags = [t for t in themes if t.startswith("mateIn") and t[6:].isdigit()]
+    mate_length = int(mate_tags[0][6:]) if mate_tags else 2
+    is_mate = bool(themes & ({
+        "mateIn1", "mateIn2", "mateIn3", "mateIn4",
+        "smotheredMate", "backRankMate", "arabianMate", "hookMate",
+        "bodenMate", "doubleBishopMate", "anastasiaMate", "dovetailMate",
+        "killBoxMate", "cornerMate", "operaMate",
+    }))
+    return {
+        "themes": sorted(themes),
+        "is_mate": is_mate,
+        "moves_uci": ["test"] * (2 * mate_length - 1),
+    }
 
 
 class CategoryValidationTests(unittest.TestCase):
@@ -32,13 +45,30 @@ class CategoryValidationTests(unittest.TestCase):
         ))
 
     def test_trick_mate_requires_explicit_mate_theme(self):
-        with self.assertRaisesRegex(RuntimeError, "explicit checkmate theme"):
+        with self.assertRaisesRegex(RuntimeError, "verified checkmate in 1–3"):
             validate_selected_categories(self.selected(category3={"fork", "pin"}))
 
     def test_special_mate_theme_is_valid(self):
         self.assertTrue(validate_selected_categories(
             self.selected(category3={"smotheredMate"})
         ))
+
+    def test_mate_in_four_is_rejected_from_trick_mate(self):
+        with self.assertRaisesRegex(RuntimeError, "verified checkmate in 1–3"):
+            validate_selected_categories(
+                self.selected(category3={"operaMate", "mateIn4"})
+            )
+
+    def test_short_special_mate_theme_is_valid(self):
+        self.assertTrue(validate_selected_categories(
+            self.selected(category3={"smotheredMate"})
+        ))
+
+    def test_long_special_mate_line_is_rejected_without_length_tag(self):
+        selected = self.selected(category3={"operaMate"})
+        selected[2]["moves_uci"] = ["test"] * 7
+        with self.assertRaisesRegex(RuntimeError, "verified checkmate in 1–3"):
+            validate_selected_categories(selected)
 
     def test_mate_in_two_sacrifice_requires_both_tags(self):
         with self.assertRaisesRegex(RuntimeError, "mateIn2 and sacrifice"):
