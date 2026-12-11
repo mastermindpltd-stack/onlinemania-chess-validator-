@@ -134,6 +134,34 @@ def check_move_frame_timeline(plies: int) -> int:
         raise RuntimeError(f"Expected {plies} animated move transitions, found {transition_count}")
     return transition_count
 
+def check_capture_animation(game: chess.pgn.Game, plies: int) -> int:
+    """Verify that every capture has visible motion/fade frames around its target square."""
+    board = game.board()
+    total_frames = 90 * 24
+    states = plies + 1
+    checked_captures = 0
+    for ply, move in enumerate(game.mainline_moves(), start=1):
+        start = round(ply * total_frames / states)
+        end = round((ply + 1) * total_frames / states)
+        if board.is_capture(move):
+            capture_square = move.to_square
+            if board.is_en_passant(move):
+                capture_square = chess.square(chess.square_file(move.to_square), chess.square_rank(move.from_square))
+            cx = 90 + (chess.square_file(capture_square) + 0.5) * 112
+            cy = 465 + (7 - chess.square_rank(capture_square) + 0.5) * 112
+            samples = sorted(set(start + min(offset, end-start-1) for offset in (1, 4, 8, 12)))
+            digests = []
+            for frame_index in samples:
+                path = OUT / "frames" / ("frame_%05d.png" % frame_index)
+                with Image.open(path) as image:
+                    crop = image.convert("RGB").crop((int(cx-58), int(cy-58), int(cx+58), int(cy+58)))
+                    digests.append(hashlib.sha256(crop.tobytes()).digest())
+            if len(set(digests)) < min(3, len(samples)):
+                raise RuntimeError("Capture at PGN ply %d has no visible shrink/fade animation" % ply)
+            checked_captures += 1
+        board.push(move)
+    return checked_captures
+
 def main() -> None:
     for name in EXPECTED:
         p = OUT / name
@@ -185,6 +213,7 @@ def main() -> None:
     continuity_checks = check_clip_continuity(master)
     frame_count = check_visual_frames()
     move_transitions = check_move_frame_timeline(plies)
+    capture_animations = check_capture_animation(game, plies)
 
     zip_path = OUT / f"ONLINEMANIA_FAMOUS_GAME_{metadata['date'].replace('-', '')}.zip"
     if not zip_path.is_file():
@@ -198,7 +227,7 @@ def main() -> None:
         if archive.testzip() is not None:
             raise RuntimeError("ZIP CRC integrity check failed")
 
-    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames; {move_transitions} PGN-to-frame transitions; {continuity_checks} clip/master boundary-frame comparisons passed; board checks passed; master {master_duration:.3f}s; 4 clips 22.5s each; ZIP CRC and contents valid.")
+    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames at 24fps; {move_transitions} PGN-to-frame transitions; {capture_animations} capture animations; {continuity_checks} clip/master boundary-frame comparisons passed; board checks passed; master {master_duration:.3f}s; 4 clips 22.5s each; ZIP CRC and contents valid.")
 
 if __name__ == "__main__":
     main()
