@@ -470,45 +470,30 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Render the fixed ONLINEMANIA master poster: dark green, gold header and framed wooden board."""
+    """Render the approved ONLINEMANIA premium poster: centered brand, bold turn prompt, 3D wood board."""
     W, H = 1080, 1920
     forest = (2, 34, 24)
-    forest_mid = (5, 48, 32)
-    sand = "#F6E7BD"
     gold = "#E6B94F"
     gold_hi = "#FFD977"
-    purple = "#6E27A8"
+    sand = "#F6E7BD"
     im = Image.new("RGB", (W, H), forest)
     d = ImageDraw.Draw(im)
 
-    # Subtle luxury-green radial bands and fine gold outer frame.
+    # Rich forest-green background and double gold frame.
     for y in range(H):
         t = abs(y - H * 0.48) / (H * 0.60)
-        shade = max(0, int(15 * (1 - min(1, t))))
+        shade = max(0, int(17 * (1 - min(1, t))))
         d.line((0, y, W, y), fill=(forest[0], forest[1] + shade, forest[2] + shade // 2))
-    d.rounded_rectangle((20, 20, W-20, H-20), radius=30, outline=gold, width=4)
-    d.rounded_rectangle((29, 29, W-29, H-29), radius=25, outline="#805B22", width=2)
+    d.rounded_rectangle((18, 18, W-18, H-18), radius=32, outline=gold, width=4)
+    d.rounded_rectangle((28, 28, W-28, H-28), radius=27, outline="#805B22", width=2)
 
-    # Use the exact same untouched official logo asset as the Reel renderer.
-    # Avoid destructive white-pixel keying/cropping that can damage the logo artwork.
+    # Center the official, untouched academy logo as in the approved preview.
     logo = load_brand_logo().convert("RGB")
-    logo.thumbnail((475, 150), Image.Resampling.LANCZOS)
-    im.paste(logo, (58, 38))
+    logo.thumbnail((500, 205), Image.Resampling.LANCZOS)
+    im.paste(logo, ((W-logo.width)//2, 28))
     d = ImageDraw.Draw(im)
 
-    # Resolve the category before rendering its numbered badge.
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
-
-    # Puzzle number badge mirrors the supplied reference layout.
-    badge = (650, 48, 1015, 145)
-    d.rounded_rectangle(badge, radius=30, fill="#06291D", outline=gold_hi, width=5)
-    d.rounded_rectangle((660, 58, 1005, 135), radius=24, outline="#9A6C22", width=2)
-    puzzle_number = {name: f"PUZZLE #{idx+1:02d}" for idx, (name, _, _) in enumerate(CATEGORIES)}
-    puzzle_no = puzzle_number.get(folder, "DAILY PUZZLE")
-    d.text(((badge[0]+badge[2])//2, 70), puzzle_no, font=font(43, True), fill=gold_hi, anchor="mt")
-    d.line((70, 190, 1010, 190), fill=gold, width=3)
-
-    # Category title badge.
     category_titles = {
         "01_MATE_IN_2_SACRIFICE": "MATE IN 2  •  WITH SACRIFICE",
         "02_BRILLIANT_MOVE": "FIND THE BRILLIANT MOVE",
@@ -516,23 +501,29 @@ def render_board(p, title, target):
         "04_ONLY_MOVE_ZUGZWANG": "ONLY MOVE / ZUGZWANG",
     }
     label = category_titles.get(folder, title.upper())
-    d.rounded_rectangle((112, 210, 968, 292), radius=24, fill="#071F18", outline=gold, width=5)
-    d.rounded_rectangle((123, 220, 957, 282), radius=18, outline="#8D6427", width=2)
-    d.text((540, 226), label, font=font(34, True), fill=gold_hi, anchor="mt")
+    # Category remains, but the separate puzzle-number badge is intentionally removed.
+    d.rounded_rectangle((112, 245, 968, 330), radius=30, fill="#071F18", outline=gold_hi, width=5)
+    d.rounded_rectangle((123, 255, 957, 320), radius=23, outline="#8D6427", width=2)
+    d.text((540, 263), label, font=font(36, True), fill=gold_hi, anchor="mt")
 
+    # Make the actual side-to-play instruction the strongest, unmistakable callout.
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
-    d.text((540, 315), f"{side} TO PLAY  •  FIND THE BEST MOVE",
-           font=font(23, True), fill=sand, anchor="mt")
+    prompt_box = (55, 355, 1025, 465)
+    d.rounded_rectangle(prompt_box, radius=34, fill="#071F18", outline=gold_hi, width=6)
+    d.rounded_rectangle((66, 366, 1014, 454), radius=27, fill="#0B2B20", outline="#A8792D", width=2)
+    d.rounded_rectangle((72, 372, 530, 448), radius=20, fill="#781D12" if side == "BLACK" else "#183F73")
+    d.text((300, 382), f"{side} TO PLAY", font=font(47, True), fill="#FFFFFF", anchor="mt")
+    d.text((770, 382), "FIND THE BEST MOVE", font=font(37, True), fill=gold_hi, anchor="mt")
 
-    # Give the board priority: one concise instruction line, then a larger square board.
-    left, top, size = 80, 380, 920
+    # Large framed wooden board; retain enough space for coordinates and CTA.
+    left, top, size = 78, 505, 924
     cell = size // 8
-    d.rounded_rectangle((left-42, top-42, left+size+42, top+size+42),
-                        radius=30, fill="#241006", outline="#8E531F", width=8)
-    d.rounded_rectangle((left-30, top-30, left+size+30, top+size+30),
-                        radius=24, fill="#6F3B17", outline=gold, width=6)
+    d.rounded_rectangle((left-45, top-45, left+size+45, top+size+45),
+                        radius=38, fill="#160A04", outline="#A76525", width=10)
+    d.rounded_rectangle((left-31, top-31, left+size+31, top+size+31),
+                        radius=30, fill="#5A2B10", outline=gold, width=7)
     d.rounded_rectangle((left-19, top-19, left+size+19, top+size+19),
-                        radius=18, fill="#321707", outline="#F0C875", width=3)
+                        radius=23, fill="#261006", outline="#F0C875", width=4)
     board = chess.Board(p["fen"])
     for rank in range(7, -1, -1):
         for file in range(8):
@@ -547,27 +538,43 @@ def render_board(p, title, target):
                     chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
                     chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 112).convert("RGBA")
-                # Keep pieces crisp without cast shadows tinting the light wooden squares.
+                sprite = render_piece(code, 116).convert("RGBA")
+                # Add soft cast shadow and a raised, glossy bevel treatment to the Staunton silhouette.
+                mask = sprite.getchannel("A")
+                shadow = Image.new("RGBA", sprite.size, (20, 9, 3, 0))
+                shadow.putalpha(mask.point(lambda a: int(a * 0.55)))
+                shadow = shadow.filter(__import__("PIL.ImageFilter", fromlist=["GaussianBlur"]).GaussianBlur(5))
                 px = x + (cell-sprite.width)//2
-                py = y + (cell-sprite.height)//2
+                py = y + (cell-sprite.height)//2 - 2
+                im.paste(shadow, (px+4, py+7), shadow)
+                # Keep original piece artwork, with a fine contrasting outline and specular edge.
+                outline = Image.new("RGBA", sprite.size, (0, 0, 0, 0))
+                outline_draw = ImageDraw.Draw(outline)
+                outline_draw.bitmap((0, 0), mask, fill=(35, 19, 8, 255))
+                outline = outline.filter(__import__("PIL.ImageFilter", fromlist=["MaxFilter"]).MaxFilter(5))
+                im.paste(outline, (px, py), outline)
                 im.paste(sprite, (px, py), sprite)
-    d = ImageDraw.Draw(im)
-    # Coordinates are deliberately large and outside the playing squares.
-    for file in range(8):
-        d.text((left+file*cell+cell//2, top+size+50), "abcdefgh"[file],
-               font=font(34, True), fill=sand, anchor="mt", stroke_width=2, stroke_fill="#071F18")
-    for row in range(8):
-        d.text((left-28, top+row*cell+cell//2), str(8-row),
-               font=font(31, True), fill=sand, anchor="mm", stroke_width=2, stroke_fill="#071F18")
+                # Thin upper-left highlight gives the piece a polished, dimensional edge.
+                highlight = Image.new("RGBA", sprite.size, (255, 255, 255, 0))
+                hmask = mask.point(lambda a: int(a * 0.18))
+                highlight.putalpha(hmask)
+                im.paste(highlight, (px-2, py-2), highlight)
 
-    # Gold-and-green footer banner, no solution text on the public puzzle image.
-    d.rounded_rectangle((190, 1465, 890, 1555), radius=24, fill="#061F18", outline=gold, width=4)
-    d.text((540, 1480), "CAN YOU SOLVE THIS POSITION?", font=font(28, True), fill=sand, anchor="mt")
-    d.text((540, 1520), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
-           font=font(18, True), fill=gold_hi, anchor="mt")
-    d.text((540, 1640), "@maniachessindia", font=font(24, True), fill=sand, anchor="mt")
-    d.line((300, 1695, 780, 1695), fill=gold, width=2)
+    d = ImageDraw.Draw(im)
+    # Coordinate labels sit outside the board frame with generous breathing room.
+    for file in range(8):
+        d.text((left+file*cell+cell//2, top+size+48), "abcdefgh"[file],
+               font=font(38, True), fill=sand, anchor="mt", stroke_width=2, stroke_fill="#071F18")
+    for row in range(8):
+        d.text((left-27, top+row*cell+cell//2), str(8-row),
+               font=font(34, True), fill=sand, anchor="mm", stroke_width=2, stroke_fill="#071F18")
+
+    # Strong, simple CTA; public puzzle image never contains the solution.
+    d.rounded_rectangle((92, 1540, 988, 1690), radius=32, fill="#061F18", outline=gold_hi, width=5)
+    d.text((540, 1565), "CAN YOU SOLVE THIS POSITION?", font=font(36, True), fill="#FFFFFF", anchor="mt")
+    d.text((540, 1625), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
+           font=font(26, True), fill=gold_hi, anchor="mt")
+    d.text((540, 1740), "@maniachessindia", font=font(25, True), fill=sand, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
