@@ -998,3 +998,39 @@ def main():
         selected_solutions = set()
         for name,title,_ in CATEGORIES:
             candidates = pools[name]
+            day_seed = datetime.now(timezone.utc).strftime("%Y-%m-%d") + name
+            tie_rng = random.Random(day_seed)
+            candidates.sort(key=lambda p: (candidate_quality_score(p), tie_rng.random()), reverse=True)
+            accepted = None
+            for p in candidates:
+                if p["id"] in selected_ids or p["position_sig"] in selected_positions or p["solution_sig"] in selected_solutions:
+                    continue
+                ok, note = engine_verify(p,engine)
+                if ok:
+                    p["engine_verification"] = note
+                    accepted = p
+                    break
+            if not accepted:
+                raise RuntimeError(f"No puzzle passed strict engine checks for {name}; refusing to publish an unverified puzzle.")
+            selected.append(accepted)
+            selected_ids.add(accepted["id"])
+            selected_positions.add(accepted["position_sig"])
+            selected_solutions.add(accepted["solution_sig"])
+            print(f"PASS {name}: {accepted['id']} — {accepted['engine_verification']}")
+    finally:
+        engine.quit()
+    ids = list(ledger.get("used_ids",[]))
+    pos = list(ledger.get("used_positions",[]))
+    sols = list(ledger.get("used_solutions",[]))
+    for p in selected:
+        ids.append(p["id"]); pos.append(p["position_sig"]); sols.append(p["solution_sig"])
+    ledger.update({"schema_version":1,"used_ids":ids[-50000:],"used_positions":pos[-50000:],"used_solutions":sols[-50000:],"last_generated_utc":datetime.now(timezone.utc).isoformat()})
+    LEDGER.parent.mkdir(parents=True,exist_ok=True)
+    LEDGER.write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")
+    zip_path = write_pack(selected,engine_name)
+    print(f"SUCCESS: {zip_path} ({zip_path.stat().st_size:,} bytes)")
+    print("Exactly three folders; all three puzzles passed legal replay and Stockfish top-move checks.")
+    print("Selection ranks popularity, logarithmic plays, accessible rating, and tactical-theme bonuses.")
+
+if __name__ == "__main__":
+    main()
