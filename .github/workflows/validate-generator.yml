@@ -86,6 +86,17 @@ jobs:
           assert "famous-games/latest.json" in app
           assert "downloadFamous" in html and "Daily Famous Game Reel" in html
           assert "60 seconds" in famous and "mainline_moves" in famous
+          # Branding and renderer regression gates: puzzle squares/pieces must
+          # use the Famous Game palette/assets, while Famous Game keeps its
+          # original renderer and gets a strong opening-only hook.
+          assert 'fill = "#E7D5B5" if (rank+file) % 2 == 0 else "#9A6847"' in generator
+          assert 'sprite = render_piece(code, 104)' in generator
+          assert "left-45" not in generator[generator.index("def render_board"):generator.index("def validate_selected_categories")]
+          assert 'COLORS={"light":"#E7D5B5","dark":"#9A6847"' in famous
+          assert 'sprite=piece_sprite(p,104)' in famous
+          assert 'THE BRILLIANT MOVE THAT SHOCKED THE CHESS WORLD!' in famous
+          assert 'ONLINEMANIA' in famous and 'CHESS ACADEMY  /  LEGENDARY GAMES' in famous
           print("Three-puzzle hook-led workflow contract: PASS")
+          print("Puzzle/Famous Game board-style and opening-hook regression gates: PASS")
           print("Independent 21:00 IST Famous Game workflow + website module: PASS")
           PY
