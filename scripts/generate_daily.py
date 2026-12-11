@@ -237,9 +237,9 @@ def render_solution_reveal(p, puzzle_image, target):
 def render_reel(p, puzzle_image, target, folder):
     """Render a vertical solution Reel with the verified UCI line animated on the board."""
     W, H, FPS = 720, 1280, 12
-    board_left, board_top, board_size = 44, 260, 632
+    board_left, board_top, board_size = 44, 248, 632
     cell = board_size // 8
-    gold, navy, light, dark = "#D4AF37", "#0D1B3D", "#E8EDF7", "#536B96"
+    gold, navy, light, dark = "#D7AD54", "#06291D", "#E8EDF7", "#536B96"
     source_board = chess.Board(p["fen"])
     moves = [chess.Move.from_uci(u) for u in p["moves_uci"]]
     # Re-check the entire line immediately before rendering. Never animate an illegal move.
@@ -262,18 +262,24 @@ def render_reel(p, puzzle_image, target, folder):
     def draw_frame(board, move_no, total, san, moving=None, highlight=None, header="SOLUTION REVEAL"):
         frame = Image.new("RGB", (W, H), navy)
         d = ImageDraw.Draw(frame)
-        d.text((W//2, 48), "ONLINEMANIA CHESS ACADEMY", font=font(22, True), fill=gold, anchor="mt")
-        d.text((W//2, 112), header, font=font(36, True), fill="#F7F8FC", anchor="mt")
-        d.rounded_rectangle((board_left-8, board_top-8, board_left+board_size+8, board_top+board_size+8), radius=12, fill=gold)
+        logo=load_brand_logo()
+        logo.thumbnail((235,156),Image.Resampling.LANCZOS)
+        frame.paste(logo,((W-logo.width)//2,10))
+        d = ImageDraw.Draw(frame)
+        d.text((W//2, 168), header, font=font(32, True), fill="#F4E4BF", anchor="mt")
+        d.rounded_rectangle((board_left-14, board_top-14, board_left+board_size+14, board_top+board_size+14), radius=18, fill="#8A4D20", outline=gold, width=5)
+        d.rounded_rectangle((board_left-7, board_top-7, board_left+board_size+7, board_top+board_size+7), radius=13, fill="#3A1D0D", outline="#E8BD73", width=3)
         for rank in range(7, -1, -1):
             for file in range(8):
                 x = board_left + file*cell
                 y = board_top + (7-rank)*cell
                 sq = chess.square(file, rank)
-                color = light if (rank+file)%2 else dark
+                is_light=(rank+file)%2==1
+                tile=wood_tile(is_light,cell,rank*8+file).copy()
                 if highlight and sq in highlight:
-                    color = "#E8C85A" if color == light else "#8B7B35"
-                d.rectangle((x,y,x+cell,y+cell), fill=color)
+                    overlay=Image.new("RGB",(cell,cell),"#D9B34D")
+                    tile=Image.blend(tile,overlay,0.48)
+                frame.paste(tile,(x,y))
                 piece = board.piece_at(sq)
                 if piece:
                     if moving and sq == moving["from_sq"]:
@@ -294,7 +300,7 @@ def render_reel(p, puzzle_image, target, folder):
             d.text((board_left+file*cell+cell//2, board_top+board_size+9), "abcdefgh"[file], font=font(17,True), fill="#F7F8FC", anchor="mt")
         for row in range(8):
             d.text((board_left-18, board_top+row*cell+cell//2), str(8-row), font=font(17,True), fill="#F7F8FC", anchor="mm")
-        d.rounded_rectangle((35, 1005, 685, 1218), radius=24, fill="#14294B", outline=gold, width=3)
+        d.rounded_rectangle((35, 1005, 685, 1218), radius=24, fill="#0A3A28", outline=gold, width=3)
         d.text((W//2, 1024), f"MOVE {move_no} / {total}" if total else "FIND THE BEST MOVE", font=font(20,True), fill=gold, anchor="mt")
         # Wrap long challenge/solution labels into centered lines inside the panel.
         # Keep the full gambit prompt readable on narrow mobile screens.
@@ -337,8 +343,8 @@ def render_reel(p, puzzle_image, target, folder):
         challenge_by_folder = {
             "01_MATE_IN_2_SACRIFICE": "MATE IN 2 WITH SACRIFICE",
             "02_BRILLIANT_MOVE": "BRILLIANT MOVE",
-            "03_TRICK_MATE": "TRICK MATE / PINNED-PIECE TWIST",
-            "04_ONLY_MOVE_ZUGZWANG": "THE ONLY MOVE / ZUGZWANG",
+            "03_TRICK_MATE": "TRICK MATE",
+            "04_ONLY_MOVE_ZUGZWANG": "FIND THE ONLY MOVE",
         }
         category_label = challenge_by_folder.get(folder, "BEST MOVE")
         if folder == "01_MATE_IN_2_SACRIFICE":
@@ -446,11 +452,16 @@ def wood_tile(light, size=112, seed=0):
     WOOD_CACHE[key]=tile
     return tile
 
+BRAND_LOGO_CACHE = None
+
 def load_brand_logo():
-    path=ROOT/"assets"/"onlinemania_logo.png"
-    if not path.exists():
-        raise RuntimeError("Official ONLINEMANIA logo asset is missing; refusing to render a substitute logo.")
-    return Image.open(path).convert("RGB")
+    global BRAND_LOGO_CACHE
+    if BRAND_LOGO_CACHE is None:
+        path=ROOT/"assets"/"onlinemania_logo.png"
+        if not path.exists():
+            raise RuntimeError("Official ONLINEMANIA logo asset is missing; refusing to render a substitute logo.")
+        BRAND_LOGO_CACHE=Image.open(path).convert("RGB")
+    return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
     # New 9:16 premium forest-green / sand / electric-purple identity.
