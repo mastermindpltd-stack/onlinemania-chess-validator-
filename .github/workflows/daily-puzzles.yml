@@ -74,6 +74,9 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt
           python --version
 
+      - name: Run puzzle category regression tests
+        run: python scripts/test_daily_validation.py
+
       - name: Generate and verify today's four puzzles
         env:
           PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
