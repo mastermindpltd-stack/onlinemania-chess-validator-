@@ -225,14 +225,96 @@ def candidate_quality_score(p):
 
 
 def render_solution_reveal(p, puzzle_image, target):
-    im=Image.open(puzzle_image).convert("RGB")
-    d=ImageDraw.Draw(im)
-    d.rounded_rectangle((70,1730,1010,1875),radius=28,fill="#0A3A28",outline="#D7AD54",width=5)
-    d.text((540,1745),"SOLUTION REVEAL",font=font(30,True),fill="#F4E4BF",anchor="mt")
-    moves="  ".join(p["moves_san"])
-    d.text((540,1805),moves[:70],font=font(25,True),fill="#FFFFFF",anchor="mt")
-    im.save(target,format="PNG",optimize=True)
+    """Create a distinct teaching-style reveal with move arrow and position-grounded explanation."""
+    W, H = 1080, 1920
+    im = Image.open(puzzle_image).convert("RGB").resize((W,H), Image.Resampling.LANCZOS)
+    d = ImageDraw.Draw(im)
 
+    board = chess.Board(p["fen"])
+    if not p.get("moves_uci"):
+        raise RuntimeError("Cannot create solution reveal without a verified move.")
+    first = chess.Move.from_uci(p["moves_uci"][0])
+    if first not in board.legal_moves:
+        raise RuntimeError("Solution reveal first move is illegal.")
+    san = board.san(first)
+    moving_piece = board.piece_at(first.from_square)
+    if moving_piece is None:
+        raise RuntimeError("Solution reveal source square is empty.")
+
+    # Draw a clear gold route arrow over the real board squares.
+    left, top, size = 78, 505, 924
+    cell = size // 8
+    fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
+    tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
+    x1, y1 = left+(fx+0.5)*cell, top+(7-fy+0.5)*cell
+    x2, y2 = left+(tx+0.5)*cell, top+(7-ty+0.5)*cell
+    # Soft glow behind the arrow.
+    d.line((x1,y1,x2,y2), fill="#8B3B00", width=30)
+    d.line((x1,y1,x2,y2), fill="#FFD52A", width=17)
+    import math
+    angle=math.atan2(y2-y1,x2-x1)
+    head=34
+    p1=(x2-head*math.cos(angle-math.pi/6), y2-head*math.sin(angle-math.pi/6))
+    p2=(x2-head*math.cos(angle+math.pi/6), y2-head*math.sin(angle+math.pi/6))
+    d.polygon([(x2,y2),p1,p2],fill="#FFD52A",outline="#FFF0A0")
+    for sx,sy in ((x1,y1),(x2,y2)):
+        r=cell*0.43
+        d.rounded_rectangle((sx-r,sy-r,sx+r,sy+r),radius=12,outline="#FFD52A",width=6)
+
+    # Describe only facts directly established by the verified position and move.
+    piece_names={
+        chess.PAWN:"pawn", chess.KNIGHT:"knight", chess.BISHOP:"bishop",
+        chess.ROOK:"rook", chess.QUEEN:"queen", chess.KING:"king"
+    }
+    piece_name=piece_names[moving_piece.piece_type]
+    from_sq=chess.square_name(first.from_square)
+    to_sq=chess.square_name(first.to_square)
+    is_capture=board.is_capture(first)
+    board.push(first)
+    gives_check=board.is_check()
+    is_mate=board.is_checkmate()
+    if is_mate:
+        explanation=[
+            f"The {piece_name} moves from {from_sq} to {to_sq}.",
+            "This move gives checkmate — the king has no legal escape."
+        ]
+    elif gives_check:
+        explanation=[
+            f"The {piece_name} moves from {from_sq} to {to_sq}.",
+            "This move gives check; the opponent must answer the king threat."
+        ]
+    elif is_capture:
+        explanation=[
+            f"The {piece_name} captures on {to_sq}.",
+            "The capture wins the piece on that square; follow the verified line."
+        ]
+    else:
+        explanation=[
+            f"The {piece_name} moves from {from_sq} to {to_sq}.",
+            "Stockfish verifies this as the best move in the supplied position.",
+            "Follow the continuation below to see the tactical idea."
+        ]
+
+    # Winning move banner, designed as a separate reveal from the public puzzle.
+    d.rounded_rectangle((70, 1490, 1010, 1625), radius=30, fill="#F4B92F", outline="#FFF0A0", width=6)
+    d.text((110, 1524), "THE WINNING MOVE:", font=font(34, True), fill="#071F18", anchor="lm")
+    d.rounded_rectangle((700, 1500, 990, 1615), radius=28, fill="#8D1010", outline="#FFD66B", width=5)
+    d.text((845, 1530), san, font=font(54, True), fill="#FFFFFF", anchor="mt")
+
+    # Explanation panel with clear, readable teaching bullets.
+    d.rounded_rectangle((48, 1645, 1032, 1888), radius=32, fill="#052A1E", outline="#E6B94F", width=5)
+    d.rounded_rectangle((70, 1665, 355, 1740), radius=25, fill="#F4B92F", outline="#FFE18A", width=3)
+    d.text((212, 1680), "EXPLANATION", font=font(29, True), fill="#071F18", anchor="mt")
+    yy=1670
+    for line in explanation[:3]:
+        d.ellipse((390, yy+12, 410, yy+32), fill="#F4B92F")
+        d.text((430, yy), line, font=font(24, True), fill="#FFFFFF", anchor="lt")
+        yy += 62
+    # Include the verified continuation in compact SAN notation.
+    continuation=" ".join(p.get("moves_san",[])[:8])
+    d.text((540, 1850), f"LINE: {continuation[:58]}", font=font(20, True),
+           fill="#FFD66B", anchor="mt")
+    im.save(target, format="PNG", optimize=True)
 
 def render_reel(p, puzzle_image, target, folder):
     """Render a vertical solution Reel with the verified UCI line animated on the board."""
