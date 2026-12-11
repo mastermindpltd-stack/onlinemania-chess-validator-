@@ -94,7 +94,7 @@ jobs:
           mkdir -p downloads
           ZIP_FILE="$(basename dist/ONLINEMANIA_DAILY_6_PUZZLES_*.zip)"
           cp "dist/$ZIP_FILE" "downloads/$ZIP_FILE"
-          printf '{"run_id":"%s","run_number":%s,"generated_at":"%s","file":"%s"}\\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$(TZ=Asia/Kolkata date +%Y-%m-%dT%H:%M:%S%:z)" "$ZIP_FILE" > downloads/latest.json
+          printf '{"run_id":"%s","run_number":%s,"generated_at":"%s","file":"%s"}\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$(TZ=Asia/Kolkata date +%Y-%m-%dT%H:%M:%S%:z)" "$ZIP_FILE" > downloads/latest.json
 
       - name: Persist duplicate ledger and publish website download
         run: |
