@@ -297,7 +297,8 @@ def render_solution_reveal(p, puzzle_image, target):
 
     # Match the public poster's board geometry. Use a slim red arrow and repaint pieces above it.
     left, top, size = 78, 505, 924
-    cell = size // 8    fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
+    cell = size // 8
+    fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
     x1, y1 = left+(fx+0.5)*cell, top+(7-fy+0.5)*cell
     x2, y2 = left+(tx+0.5)*cell, top+(7-ty+0.5)*cell
