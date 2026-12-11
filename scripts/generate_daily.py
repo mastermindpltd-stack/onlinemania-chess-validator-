@@ -3,6 +3,7 @@
 from __future__ import annotations
 import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import chess
@@ -465,7 +466,7 @@ def render_board(p, title, target):
 
 def write_pack(selected, engine_name):
     OUT.mkdir(parents=True,exist_ok=True)
-    day = datetime.now().strftime("%Y-%m-%d")
+    day = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
     zip_path = OUT / f"ONLINEMANIA_DAILY_6_PUZZLES_{day}.zip"
     with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as zf:
         for (folder,title,_),p in zip(CATEGORIES,selected):
