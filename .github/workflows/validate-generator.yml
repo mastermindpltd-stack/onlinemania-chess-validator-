@@ -8,6 +8,7 @@ on:
     paths:
       - "scripts/generate_daily.py"
       - "scripts/generate_famous_game.py"
+      - "scripts/validate_famous_package.py"
       - ".github/workflows/famous-games.yml"
       - "scripts/test_daily_validation.py"
       - "app.js"
