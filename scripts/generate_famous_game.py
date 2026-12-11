@@ -47,11 +47,16 @@ def get_history():
 
 def download_games(player):
     slug,name=player
-    url=f"https://www.pgnmentor.com/files/{slug}.pgn"
+    # PGN Mentor player downloads are ZIP archives under /players/.
+    url=f"https://pgnmentor.com/players/{slug}.zip"
     req=Request(url,headers={"User-Agent":"ONLINEMANIA-Chess-Academy/1.0"})
-    with urlopen(req,timeout=60) as r:
-        data=r.read()
-    text=data.decode("utf-8-sig",errors="replace")
+    with urlopen(req,timeout=90) as r:
+        archive_data=r.read()
+    with zipfile.ZipFile(io.BytesIO(archive_data)) as archive:
+        pgn_names=[n for n in archive.namelist() if n.lower().endswith(".pgn")]
+        if not pgn_names:
+            raise RuntimeError(f"No PGN file inside {slug}.zip")
+        text=archive.read(pgn_names[0]).decode("utf-8-sig",errors="replace")
     stream=io.StringIO(text)
     games=[]
     while True:
