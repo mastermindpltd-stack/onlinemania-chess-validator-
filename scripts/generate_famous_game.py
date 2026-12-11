@@ -334,7 +334,8 @@ def main():
             # Smoothstep easing gives gentle starts/stops with exact endpoints.
             progress=raw_progress*raw_progress*(3-2*raw_progress)
             animated=[(piece,src,dst,progress) for piece,src,dst,_ in moving]
-            capture_effect=(captured_piece,capture_square,progress) if captured_piece is not None else None
+            capture_progress=max(0.0,min(1.0,(progress-0.78)/0.22))
+            capture_effect=(captured_piece,capture_square,capture_progress) if captured_piece is not None and capture_progress>0 else None
             frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated,capture_effect)
             frame.save(frames_dir/f"frame_{frame_no:05d}.png")
     sfx=OUT/"wooden_moves.wav"
