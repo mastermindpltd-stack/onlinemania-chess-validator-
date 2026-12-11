@@ -287,7 +287,7 @@ def main():
     if stockfish_rows:
         (OUT/"stockfish_position_analysis.json").write_text(json.dumps(stockfish_rows,ensure_ascii=False,indent=2),encoding="utf-8")
     # All moves get equal screen time; exact 90s duration even for long games.
-    fps=24
+    fps=30
     frames_per_state=max(1,round(90*fps/len(states)))
     total_frames=frames_per_state*len(states)
     # Keep the final position visible at the end of the 90-second master.
@@ -327,14 +327,17 @@ def main():
                 raise RuntimeError(f"Castling rook missing at ply {ply}")
             moving.append((rook_piece,rook_from,rook_to,0.0))
         frame_total=max(1,end-start)
-        # Animate each move for ~0.42s, then hold the completed position.
-        animation_frames=max(1,round(0.42*fps))
+        # 30fps movement with quintic smootherstep easing. The captured piece
+        # remains fully present until the attacker reaches its destination.
+        animation_frames=max(1,min(round(0.50*fps),frame_total))
+        capture_fade_frames=max(1,round(0.24*fps))
         for frame_no in range(start,end):
-            raw_progress=min(1.0,(frame_no-start+1)/min(animation_frames,frame_total))
-            # Smoothstep easing gives gentle starts/stops with exact endpoints.
-            progress=raw_progress*raw_progress*(3-2*raw_progress)
+            raw_progress=min(1.0,(frame_no-start+1)/animation_frames)
+            # Quintic smootherstep: zero velocity/acceleration at both endpoints.
+            progress=raw_progress*raw_progress*raw_progress*(raw_progress*(raw_progress*6-15)+10)
             animated=[(piece,src,dst,progress) for piece,src,dst,_ in moving]
-            capture_progress=max(0.0,min(1.0,(progress-0.78)/0.22))
+            # Begin the capture impact only AFTER the attacker has arrived.
+            capture_progress=max(0.0,min(1.0,(frame_no-(start+animation_frames)+1)/capture_fade_frames))
             capture_effect=(captured_piece,capture_square,capture_progress) if captured_piece is not None and capture_progress>0 else None
             frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated,capture_effect)
             frame.save(frames_dir/f"frame_{frame_no:05d}.png")
