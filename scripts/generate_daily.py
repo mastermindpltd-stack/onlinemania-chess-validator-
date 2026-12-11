@@ -541,7 +541,25 @@ def render_board(p, title, target):
     d.text((W//2,1810),"@maniachessindia",font=font(22,True),fill=sand,anchor="mt")
     im.save(target,format="PNG",optimize=True)
 
+def validate_selected_categories(selected):
+    """Fail closed when a selected puzzle cannot prove its advertised category."""
+    if len(selected) != len(CATEGORIES):
+        raise RuntimeError(f"Expected {len(CATEGORIES)} category puzzles, got {len(selected)}.")
+    by_folder = {folder: puzzle for (folder, _, _), puzzle in zip(CATEGORIES, selected)}
+    p1 = set(by_folder["01_MATE_IN_2_SACRIFICE"].get("themes", []))
+    if not {"mateIn2", "sacrifice"}.issubset(p1):
+        raise RuntimeError("Category 01 requires explicit mateIn2 and sacrifice themes.")
+    p3 = set(by_folder["03_TRICK_MATE"].get("themes", []))
+    if not (p3 & (SPECIAL_MATE_THEMES | {"mateIn1", "mateIn2", "mateIn3"})):
+        raise RuntimeError("Category 03 requires an explicit checkmate theme.")
+    p4 = set(by_folder["04_ONLY_MOVE_ZUGZWANG"].get("themes", []))
+    if not (p4 & {"onlyMove", "zugzwang"}):
+        raise RuntimeError("Category 04 requires onlyMove or zugzwang; quietMove alone is insufficient.")
+    return True
+
+
 def write_pack(selected, engine_name):
+    validate_selected_categories(selected)
     OUT.mkdir(parents=True,exist_ok=True)
     day = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
     zip_path = OUT / f"ONLINEMANIA_DAILY_4_PUZZLES_{day}.zip"
@@ -562,7 +580,7 @@ def write_pack(selected, engine_name):
             tmp.unlink(missing_ok=True)
             category_prompt = {
                 "01_MATE_IN_2_SACRIFICE": "Find the sacrifice that forces checkmate in two.",
-                "02_BRILLIANT_MOVE": "Find the unexpected brilliant move, then explain why it works.",
+                "02_BRILLIANT_MOVE": "Find the strongest unexpected tactical idea, then explain why it works.",
                 "03_TRICK_MATE": "Find the tactical idea that leads to a forced checkmate.",
                 "04_ONLY_MOVE_ZUGZWANG": "Find the only move or zugzwang idea. Calculate carefully before you commit.",
             }.get(folder, "Find the best move.")
