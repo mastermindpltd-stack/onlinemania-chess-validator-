@@ -106,14 +106,15 @@ jobs:
           assert 'sprite=piece_sprite(p,104)' in famous
           assert 'A MASTERPIECE IN 90 SECONDS' in famous
           assert 'moving_pieces=None,capture_effect=None' in famous
-          assert 'fps=24' in famous and 'animation_frames=max(1,round(0.42*fps))' in famous
-          assert 'raw_progress*raw_progress*(3-2*raw_progress)' in famous
-          assert 'capture_progress=max(0.0,min(1.0,(progress-0.78)/0.22))' in famous
+          assert 'fps=30' in famous and 'round(0.50*fps)' in famous
+          assert 'raw_progress*raw_progress*raw_progress*(raw_progress*(raw_progress*6-15)+10)' in famous
+          assert 'frame_no-(start+animation_frames)+1' in famous
           assert 'capture_effect=(captured_piece,capture_square,capture_progress)' in famous
-          assert 'expected_count = 90 * 24' in Path('scripts/validate_famous_package.py').read_text()
+          assert 'expected_count = 90 * 30' in Path('scripts/validate_famous_package.py').read_text()
+          assert 'FPS=30' in Path('scripts/preview_famous_animation.py').read_text()
           assert 'smooth visible piece animation' in Path("scripts/validate_famous_package.py").read_text()
           assert 'ONLINEMANIA' in famous and 'CHESS ACADEMY  /  LEGENDARY GAMES' in famous
           print("Three-puzzle hook-led workflow contract: PASS")
           print("Puzzle/Famous Game board-style and opening-hook regression gates: PASS")
-          print("Independent 21:00 IST Famous Game workflow + website module: PASS")
+          print("Independent 11:00 IST Famous Game workflow + website module: PASS")
           PY
