@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/daily-puzzles.yml"
       - "scripts/**"
+      - "!scripts/generate_mate_in_2.py"
       - "assets/onlinemania_logo.png"
       - "requirements.txt"
 
