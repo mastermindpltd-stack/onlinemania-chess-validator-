@@ -1,1 +1,1 @@
-Manual daily pack generation trigger. Update this file to start a fresh verified daily pack from the main branch.
+Manual daily pack generation trigger. Run a fresh three-category daily pack with legal replay and Stockfish verification. Trigger requested 2026-12-11.
