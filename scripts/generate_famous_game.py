@@ -312,7 +312,7 @@ def main():
         moving.append((moved_piece,last.from_square,last.to_square,0.0))
         captured_piece = previous.piece_at(last.to_square)
         capture_square = last.to_square
-        if board.is_en_passant(last):
+        if previous.is_en_passant(last):
             capture_square = chess.square(chess.square_file(last.to_square),
                                           chess.square_rank(last.from_square))
             captured_piece = previous.piece_at(capture_square)
