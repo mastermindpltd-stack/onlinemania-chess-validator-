@@ -81,7 +81,7 @@ jobs:
       - name: Run puzzle category regression tests
         run: python scripts/test_daily_validation.py
 
-      - name: Generate and verify today's four puzzles
+      - name: Generate and verify today's three puzzles
         env:
           PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
@@ -107,7 +107,7 @@ jobs:
           TODAY_ISO="$(TZ=Asia/Kolkata date +%Y-%m-%d)"
           case "$ZIP_FILE" in "OMDP${TODAY_CODE}.zip") ;; *) echo "ZIP date does not match today's Asia/Kolkata date." >&2; exit 1 ;; esac
           cp "$ZIP_PATH" "downloads/$ZIP_FILE"
-          printf '{"run_id":"%s","run_number":%s,"date":"%s","generated_at":"%s","file":"%s","categories":4}\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$TODAY_ISO" "$(TZ=Asia/Kolkata date +%Y-%m-%dT%H:%M:%S%:z)" "$ZIP_FILE" > downloads/latest.json
+          printf '{"run_id":"%s","run_number":%s,"date":"%s","generated_at":"%s","file":"%s","categories":3}\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$TODAY_ISO" "$(TZ=Asia/Kolkata date +%Y-%m-%dT%H:%M:%S%:z)" "$ZIP_FILE" > downloads/latest.json
 
       - name: Persist duplicate ledger and publish website download
         if: github.ref == 'refs/heads/main'
