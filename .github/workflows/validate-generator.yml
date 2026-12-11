@@ -46,7 +46,7 @@ jobs:
           assert "ONLINEMANIA_DAILY_4_PUZZLES_*.zip" in workflow
           assert "TODAY_IST" in workflow and '"date"' in workflow
           assert "packDate!==today()" in app
-          assert "ONLINEMANIA_DAILY_4_PUZZLES_\\"+packDate+".zip" in app
+          assert '"ONLINEMANIA_DAILY_4_PUZZLES_"+packDate+".zip"' in app
           assert "<strong>04</strong>" in html
           assert "Four approved puzzle categories" in html
           print("Four-category and date-locked ZIP contract: PASS")
