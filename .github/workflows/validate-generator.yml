@@ -1,0 +1,74 @@
+name: Validate Daily Puzzle Generator and Website
+
+on:
+  push:
+    branches:
+      - "feature/daily-puzzle-quality-upgrade"
+    paths:
+      - "scripts/generate_daily.py"
+      - "scripts/test_daily_validation.py"
+      - "app.js"
+      - "index.html"
+      - "style.css"
+      - ".github/workflows/daily-puzzles.yml"
+      - ".github/workflows/validate-generator.yml"
+      - "assets/onlinemania_logo.png"
+  pull_request:
+    paths:
+      - "scripts/generate_daily.py"
+      - "scripts/test_daily_validation.py"
+      - "app.js"
+      - "index.html"
+      - "style.css"
+      - ".github/workflows/daily-puzzles.yml"
+      - ".github/workflows/validate-generator.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install generator dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt
+      - name: Compile generator
+        run: python -m py_compile scripts/generate_daily.py
+      - name: Run semantic category regression tests
+        run: python scripts/test_daily_validation.py
+      - name: Check website JavaScript syntax
+        run: node --check app.js
+      - name: Verify four-category and date-locked publishing contract
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          generator = Path("scripts/generate_daily.py").read_text()
+          workflow = Path(".github/workflows/daily-puzzles.yml").read_text()
+          app = Path("app.js").read_text()
+          html = Path("index.html").read_text()
+          css = Path("style.css").read_text()
+          expected = [
+              "01_MATE_IN_2_SACRIFICE",
+              "02_BRILLIANT_MOVE",
+              "03_TRICK_MATE",
+              "04_ONLY_MOVE_ZUGZWANG",
+          ]
+          assert all(item in generator for item in expected), "Missing approved puzzle category"
+          assert "OMDP" in generator and "strftime('%d%m%y')" in generator
+          assert "dist/OMDP*.zip" in workflow
+          assert "OMDP${TODAY_CODE}.zip" in workflow
+          assert "TODAY_ISO" in workflow and '"date"' in workflow
+          assert 'const expected="OMDP"+todayCode+".zip"' in app
+          assert "pack.date!==todayIso" in app
+          assert "Inside every pack" in html
+          assert "@media(max-width:620px)" in css
+          print("Four-category, compact ZIP, date-lock and responsive UI contract: PASS")
+          PY

@@ -1,48 +1,50 @@
 (()=> {
   const repo="mastermindpltd-stack/onlinemania-chess-validator-";
-  const status=document.getElementById("packStatus");
-  const title=document.getElementById("packTitle");
-  const info=document.getElementById("packInfo");
-  const date=document.getElementById("packDate");
-  const meta=document.getElementById("runMeta");
-  const bar=document.getElementById("progressBar");
-  const mainDownload=document.getElementById("downloadMain");
-  const cardDownload=document.getElementById("downloadCard");
-  const fmt=v=>new Date(v).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"});
   const root="https://api.github.com/repos/"+repo;
-  Promise.all([
-    fetch("downloads/latest.json?ts="+Date.now()).then(r=>{if(!r.ok)throw Error("No published pack");return r.json()}),
-    fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>{if(!r.ok)throw Error("GitHub status unavailable");return r.json()})
-  ]).then(([pack,d])=>{
-    const runs=d.workflow_runs||[];
-    const latest=runs[0];
-    const file="downloads/"+pack.file+"?v="+encodeURIComponent(pack.run_id||pack.generated_at||Date.now());
-    [mainDownload,cardDownload].forEach(a=>{if(a){a.href=file;a.download=pack.file;}});
-    status.textContent="LATEST PACK READY";
-    status.className="status-pill success";
-    title.textContent="Your verified daily pack is ready";
-    info.textContent="Six verified puzzles · branded challenge images · private answers · animated sound-only Reels · no voiceover";
-    date.textContent=fmt(pack.generated_at);
-    meta.textContent="Generated "+fmt(pack.generated_at)+" · Run #"+pack.run_number;
-    bar.style.width="100%";
-    if(latest && latest.status!=="completed"){
-      meta.textContent+=" · A newer run is "+latest.status;
-    }
-  }).catch(()=>{
-    fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>r.json()).then(d=>{
-      const runs=d.workflow_runs||[],latest=runs[0];
-      status.textContent=latest&&latest.status!=="completed"?latest.status.toUpperCase():"NO NEW PACK";
-      status.className="status-pill "+(latest&&latest.status!=="completed"?"running":"failed");
-      title.textContent=latest&&latest.status!=="completed"?"Today's pack is being generated":"No published daily pack found";
-      info.textContent="The scheduled job runs daily at 07:00 AM IST. If GitHub delays or fails a run, check the run history.";
-      date.textContent=latest?fmt(latest.created_at):"Waiting for first run";
-      meta.textContent=latest?"Latest run #"+latest.run_number+" · "+latest.status+" · "+(latest.conclusion||""):"Schedule: 07:00 IST";
-      bar.style.width=latest&&latest.status==="in_progress"?"55%":"0%";
-    }).catch(()=>{
-      status.textContent="STATUS UNAVAILABLE";status.className="status-pill running";
-      title.textContent="Could not load the latest pack status";
-      info.textContent="Open GitHub Actions to inspect the daily generation workflow.";
-      date.textContent="Status unavailable";meta.textContent="Schedule: daily at 07:00 IST";
+  const $=id=>document.getElementById(id);
+  const status=$("packStatus"), title=$("packTitle"), info=$("packInfo"), date=$("packDate");
+  const meta=$("runMeta"), bar=$("progressBar");
+  const links=[$("downloadMain"),$("downloadCard")].filter(Boolean);
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  const todayIso=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const todayCode=parts.day+parts.month+parts.year;
+  const fmt=v=>new Date(v).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"});
+  function downloads(enabled,url,file){
+    links.forEach(a=>{
+      if(enabled){a.href=url;a.download=file;a.removeAttribute("aria-disabled");a.classList.remove("disabled");}
+      else{a.removeAttribute("href");a.removeAttribute("download");a.setAttribute("aria-disabled","true");a.classList.add("disabled");}
     });
+  }
+  function unavailable(kind,run){
+    downloads(false);
+    status.textContent=kind;status.className="status-pill "+(kind==="GENERATING"?"running":"failed");
+    title.textContent=kind==="GENERATING"?"Today's pack is being prepared":"Today's verified pack is not ready";
+    info.textContent="The download unlocks only after today's four puzzles pass verification and the website publish step completes.";
+    date.textContent="Today · "+todayIso;
+    meta.textContent=run?"Run #"+run.run_number+" · "+run.status+" · "+(run.conclusion||""):"Daily schedule · 07:00 IST";
+    bar.style.width=kind==="GENERATING"?"58%":"0%";
+  }
+  Promise.all([
+    fetch("downloads/latest.json?ts="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("No published pack");return r.json()}),
+    fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>{if(!r.ok)throw Error("Workflow status unavailable");return r.json()})
+  ]).then(([pack,data])=>{
+    const latest=(data.workflow_runs||[]).find(run=>run.head_branch==="main")||(data.workflow_runs||[])[0];
+    const expected="OMDP"+todayCode+".zip";
+    if(latest&&latest.status!=="completed"){unavailable("GENERATING",latest);return;}
+    if(latest&&latest.conclusion!=="success"){unavailable("LATEST RUN FAILED",latest);return;}
+    if(pack.date!==todayIso||pack.file!==expected||pack.categories!==4){unavailable("NO VERIFIED PACK",latest);return;}
+    const url="downloads/"+encodeURIComponent(pack.file)+"?v="+encodeURIComponent(pack.run_id||pack.generated_at||Date.now());
+    downloads(true,url,pack.file);
+    status.textContent="VERIFIED · READY";status.className="status-pill success";
+    title.textContent="Today's four-puzzle pack is ready";
+    info.textContent="4 verified puzzles · challenge images · solution reveals · animated Reels · captions · private answers";
+    date.textContent=fmt(pack.generated_at);
+    meta.textContent="Daily run #"+pack.run_number+" · "+pack.file+" · "+(pack.file_size?Math.round(pack.file_size/1024/1024*10)/10+" MB":"ZIP ready");
+    bar.style.width="100%";
+  }).catch(()=>{
+    fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>r.json()).then(data=>{
+      const latest=(data.workflow_runs||[]).find(run=>run.head_branch==="main")||(data.workflow_runs||[])[0];
+      unavailable(latest&&latest.status!=="completed"?"GENERATING":"NO VERIFIED PACK",latest);
+    }).catch(()=>unavailable("STATUS UNAVAILABLE",null));
   });
 })();

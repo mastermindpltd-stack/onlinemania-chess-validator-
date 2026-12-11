@@ -2,48 +2,56 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1730"><title>ONLINEMANIA Chess Content Studio</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#09271f"><meta name="description" content="Daily Stockfish-verified chess puzzles and Instagram content from ONLINEMANIA Chess Academy.">
+<title>ONLINEMANIA · Daily Chess Puzzles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar"><a class="brand" href="./"><img src="assets/onlinemania_logo.png" alt="ONLINEMANIA Chess Academy logo"><span><b>ONLINEMANIA</b><small>CHESS CONTENT STUDIO</small></span></a><div class="top-actions"><span class="live-dot">DAILY AUTOMATION</span><a href="https://www.instagram.com/maniachessindia/" target="_blank" rel="noreferrer">@maniachessindia ↗</a></div></header>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="ONLINEMANIA home"><img src="assets/onlinemania_logo.png" alt=""><span><b>ONLINEMANIA</b><small>CHESS ACADEMY</small></span></a>
+  <div class="top-actions"><span class="live-dot">DAILY PUZZLE DROP</span><a href="https://www.instagram.com/maniachessindia/" target="_blank" rel="noreferrer">@maniachessindia <span>↗</span></a></div>
+</header>
 <main>
-<section class="welcome">
-<div><p class="eyebrow">YOUR DAILY CHESS CONTENT WORKSPACE</p><h1>One puzzle.<br><em>Content for every format.</em></h1><p class="lead">Verified chess puzzles, branded Instagram creatives, solution reveals and sound-only animated Reels — ready in one daily pack.</p>
-<div class="hero-actions"><a class="btn gold" href="downloads/latest.zip" id="downloadMain" download><span>↓</span> Download latest pack</a><a class="btn outline" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/daily-puzzles.yml" target="_blank" rel="noreferrer">＋ Generate now</a></div><p class="hint">Automatic generation every day at 7:00 AM IST · Manual generation opens the secure GitHub workflow.</p></div>
-<div class="hero-mark"><div class="ring"></div><img src="assets/onlinemania_logo.png" alt=""></div>
-</section>
-<section class="stats">
-<article><span class="stat-icon">♟</span><div><small>DAILY PUZZLES</small><strong>06</strong><p>Unique categories</p></div></article>
-<article><span class="stat-icon">♜</span><div><small>ENGINE CHECK</small><strong>Stockfish 19</strong><p>Verified before publish</p></div></article>
-<article><span class="stat-icon">◷</span><div><small>GENERATION</small><strong>07:00 AM</strong><p>India Standard Time</p></div></article>
-</section>
-<section class="section-head"><div><p class="eyebrow">DAILY WORKSPACE</p><h2>Today's content pack</h2></div><span id="packDate" class="date-chip">Checking latest pack…</span></section>
-<section class="pack-panel">
-<div class="pack-top"><div><span class="status-pill" id="packStatus">CHECKING</span><h3 id="packTitle">Loading latest generation</h3><p id="packInfo">Connecting to the daily puzzle workflow…</p></div><a class="btn gold compact" id="downloadCard" href="downloads/latest.zip" download>↓ Download ZIP</a></div>
-<div class="progress-track"><span id="progressBar"></span></div><div class="pack-foot"><span id="runMeta">Latest run status loading</span><a href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions" target="_blank" rel="noreferrer">View run history ↗</a></div>
-</section>
-<section class="section-head"><div><p class="eyebrow">INSIDE EVERY DAILY ZIP</p><h2>Six puzzle categories</h2></div></section>
-<section class="category-grid">
-<article><span class="number">01</span><div class="piece">♔</div><h3>Checkmate</h3><p>Mate in 1 · 2 · 3</p></article>
-<article><span class="number">02</span><div class="piece">♞</div><h3>Fork puzzle</h3><p>Double attack tactics</p></article>
-<article><span class="number">03</span><div class="piece">♝</div><h3>Pin / Skewer</h3><p>Win material with tactics</p></article>
-<article><span class="number">04</span><div class="piece">♜</div><h3>Sacrifice attack</h3><p>Combination and initiative</p></article>
-<article><span class="number">05</span><div class="piece">♟</div><h3>Endgame</h3><p>Best move / only move</p></article>
-<article><span class="number">06</span><div class="piece">♛</div><h3>Gambit</h3><p>Opening sacrifice tactics</p></article>
-</section>
-<section class="section-head"><div><p class="eyebrow">CONTENT OUTPUTS</p><h2>Everything ready to publish</h2></div></section>
-<section class="output-grid">
-<article><span>▧</span><div><h3>Puzzle image</h3><p>Public challenge artwork. Solution stays hidden.</p></div></article>
-<article><span>✦</span><div><h3>Solution reveal</h3><p>Separate answer graphic for reveal content.</p></div></article>
-<article><span>▶</span><div><h3>Instagram Reel</h3><p>Vertical 9:16 countdown and solution reveal video.</p></div></article>
-<article><span>♫</span><div><h3>Move sound effects</h3><p>Wooden-style move and capture sounds. No voiceover.</p></div></article>
-<article><span>✎</span><div><h3>Caption + hashtags</h3><p>Copy-ready Instagram caption for every puzzle.</p></div></article>
-<article><span>✓</span><div><h3>Private answer + source</h3><p>Keep answer.txt private. Never publish it with the challenge.</p></div></article>
-</section>
-<section class="trust"><div><span class="shield">✓</span><div><h3>Verified before it reaches you</h3><p>Official Lichess database · legal move replay · Stockfish 19 WASM verification · duplicate protection. If a puzzle fails verification, the pack is not published.</p></div></section>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-line"></span> THE DAILY CHESS ROOM</p>
+      <h1>Think sharp.<br><em>Play brilliant.</em></h1>
+      <p class="lead">Four hand-picked chess challenges. Engine-checked, beautifully presented and packed for your daily Instagram content.</p>
+      <div class="hero-actions">
+        <a class="btn primary disabled" href="#" id="downloadMain" aria-disabled="true"><span>↓</span> Download today's pack</a>
+        <a class="btn secondary" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/daily-puzzles.yml" target="_blank" rel="noreferrer">Generation status <span>↗</span></a>
+      </div>
+      <div class="hero-note"><span class="pulse"></span> Daily generation · 07:00 AM IST <i>•</i> Stockfish 19 verified</div>
+    </div>
+    <div class="hero-art" aria-hidden="true"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="hero-logo"><img src="assets/onlinemania_logo.png" alt=""></div><span class="floating-piece piece-a">♞</span><span class="floating-piece piece-b">♛</span><span class="floating-piece piece-c">♜</span></div>
+    <div class="hero-index"><span>OM / 01</span><span>DAILY EDITION</span></div>
+  </section>
+
+  <section class="status-section" aria-labelledby="today-heading">
+    <div class="section-heading"><div><p class="eyebrow">YOUR DAILY DROP</p><h2 id="today-heading">Today's puzzle pack</h2></div><span id="packDate" class="date-chip">Checking date…</span></div>
+    <div class="pack-card">
+      <div class="pack-card-main"><div class="pack-icon">♟</div><div class="pack-copy"><span class="status-pill" id="packStatus">CHECKING</span><h3 id="packTitle">Checking today's pack</h3><p id="packInfo">Connecting to the verified daily release…</p></div></div>
+      <a class="btn primary pack-download disabled" id="downloadCard" href="#" aria-disabled="true"><span>↓</span> Download ZIP</a>
+      <div class="progress-track"><span id="progressBar"></span></div>
+      <div class="pack-meta"><span id="runMeta">Daily schedule · 07:00 IST</span><span class="pack-lock">✓ Verified release only</span></div>
+    </div>
+  </section>
+
+  <section class="categories-section">
+    <div class="section-heading"><div><p class="eyebrow">FOUR WAYS TO OUTPLAY</p><h2>Inside every pack</h2></div><span class="section-aside">01 — 04 / PUZZLE SERIES</span></div>
+    <div class="category-grid">
+      <article class="category-card"><div class="card-top"><span>01 / MATE</span><span class="card-symbol">♔</span></div><h3>Sacrifice<br>to mate in 2</h3><p>Find the bold offering that forces checkmate.</p><span class="card-accent"></span></article>
+      <article class="category-card"><div class="card-top"><span>02 / TACTICS</span><span class="card-symbol">♞</span></div><h3>The brilliant<br>move</h3><p>Spot the unexpected move and calculate why it works.</p><span class="card-accent"></span></article>
+      <article class="category-card"><div class="card-top"><span>03 / TRICK</span><span class="card-symbol">♝</span></div><h3>Hidden<br>mating trick</h3><p>Uncover the tactical detail that seals the king's fate.</p><span class="card-accent"></span></article>
+      <article class="category-card"><div class="card-top"><span>04 / PRECISION</span><span class="card-symbol">♜</span></div><h3>Only move<br>& zugzwang</h3><p>Find the one move that changes everything.</p><span class="card-accent"></span></article>
+    </div>
+  </section>
+
+  <section class="quality-strip"><div class="quality-mark">✓</div><div><p class="eyebrow">QUALITY GATE</p><h3>No engine pass. No release.</h3><p>Every selected puzzle is replayed legally and checked with Stockfish 19. Previously used puzzle IDs, positions and solutions are screened against the duplicate ledger.</p></div><div class="quality-tags"><span>LICHESS DB</span><span>STOCKFISH 19</span><span>ANTI-REPEAT</span></div></section>
 </main>
-<footer><b>ONLINEMANIA CHESS ACADEMY</b><span>Royal Navy · Metallic Gold · Built for daily chess learning</span></footer>
+<footer><a class="footer-brand" href="./">ONLINEMANIA <span>CHESS ACADEMY</span></a><span>Built for curious minds. Updated every day.</span><a href="https://www.instagram.com/maniachessindia/" target="_blank" rel="noreferrer">FOLLOW THE DAILY CHALLENGE ↗</a></footer>
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>
