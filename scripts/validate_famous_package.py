@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed QA gate for the daily ONLINEMANIA famous-game video package."""
 from __future__ import annotations
-import json, subprocess, zipfile
+import hashlib, json, subprocess, zipfile
 from pathlib import Path
 import chess
 import chess.pgn
@@ -19,7 +19,7 @@ EXPECTED = [
     "metadata.json",
     "POSTING_GUIDE.txt",
     "stockfish_position_analysis.json",
-    "wooden_move_sounds.wav",
+    "wooden_moves.wav",
 ]
 
 def duration(path: Path) -> float:
@@ -67,6 +67,35 @@ def check_visual_frames() -> int:
             if sum(light)/len(light) - sum(dark)/len(dark) < 25:
                 raise RuntimeError(f"{path.name}: wooden board checker pattern not detectable")
     return len(frames)
+
+def check_move_frame_timeline(plies: int) -> int:
+    """Ensure each PGN position occupies its exact frame interval and changes once."""
+    frames_dir = OUT / "frames"
+    total_frames = 60 * 12
+    states = plies + 1
+    previous_digest = None
+    transition_count = 0
+    for state_index in range(states):
+        start = round(state_index * total_frames / states)
+        end = round((state_index + 1) * total_frames / states)
+        if end <= start:
+            raise RuntimeError(f"Position {state_index} received no video frames")
+        state_digest = None
+        for frame_index in range(start, end):
+            path = frames_dir / f"frame_{frame_index:05d}.png"
+            digest = hashlib.sha256(path.read_bytes()).digest()
+            if state_digest is None:
+                state_digest = digest
+            elif digest != state_digest:
+                raise RuntimeError(f"Unexpected visual change inside position {state_index} at frame {frame_index}")
+        if previous_digest is not None:
+            if state_digest == previous_digest:
+                raise RuntimeError(f"No visible board/state change after PGN ply {state_index}")
+            transition_count += 1
+        previous_digest = state_digest
+    if transition_count != plies:
+        raise RuntimeError(f"Expected {plies} move transitions, found {transition_count}")
+    return transition_count
 
 def main() -> None:
     for name in EXPECTED:
@@ -117,19 +146,21 @@ def main() -> None:
             raise RuntimeError(f"{clip.name} duration is {clip_duration:.3f}s, expected 15s")
 
     frame_count = check_visual_frames()
+    move_transitions = check_move_frame_timeline(plies)
 
     zip_path = OUT / f"ONLINEMANIA_FAMOUS_GAME_{metadata['date'].replace('-', '')}.zip"
     if not zip_path.is_file():
         raise RuntimeError("Dated Famous Game ZIP missing")
     with zipfile.ZipFile(zip_path) as archive:
         names = set(archive.namelist())
-        missing = set(EXPECTED) - names
+        zip_expected = (set(EXPECTED) - {"wooden_moves.wav"}) | {"wooden_move_sounds.wav"}
+        missing = zip_expected - names
         if missing:
             raise RuntimeError(f"ZIP missing required files: {sorted(missing)}")
         if archive.testzip() is not None:
             raise RuntimeError("ZIP CRC integrity check failed")
 
-    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames and board checks passed; master {master_duration:.3f}s; 4 clips 15s each; ZIP CRC and contents valid.")
+    print(f"QA PASS: {plies} legal plies; Stockfish 19 depth>=7 on {plies + 1} positions; {frame_count} visual frames; {move_transitions} PGN-to-frame transitions; board checks passed; master {master_duration:.3f}s; 4 clips 15s each; ZIP CRC and contents valid.")
 
 if __name__ == "__main__":
     main()
