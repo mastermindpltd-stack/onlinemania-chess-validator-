@@ -1,1 +1,1 @@
-Manual daily pack generation trigger. Run a fresh three-category daily pack with legal replay and Stockfish verification. Trigger requested 2026-12-12 after the visual design updates.
+Manual daily pack generation trigger. Run a fresh three-category daily pack with legal replay and Stockfish verification. Trigger requested 2026-12-12 after matching puzzle poster, Reel and reveal boards to the Famous Game board style.
