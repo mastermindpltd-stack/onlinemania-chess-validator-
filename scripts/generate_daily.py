@@ -325,7 +325,7 @@ def render_solution_reveal(p, puzzle_image, target):
     themes = set(p.get("themes", []))
 
     # Match the public poster's board geometry. Use a slim red arrow and repaint pieces above it.
-    left, top, size = 78, 505, 924
+    left, top, size = 90, 465, 900
     cell = size // 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
@@ -357,7 +357,7 @@ def render_solution_reveal(p, puzzle_image, target):
             chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
             chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
         }[piece.piece_type]
-        sprite = render_piece(code, 116).convert("RGBA")
+        sprite = render_piece(code, 104).convert("RGBA")
         px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2-2
         im.paste(sprite, (px,py), sprite)
 
@@ -478,7 +478,7 @@ def render_reel(p, puzzle_image, target, folder):
     eyebrow, hook = hooks.get(folder, ("ONLINEMANIA CHESS", "FIND THE BEST MOVE"))
     source = Image.open(puzzle_image).convert("RGB")
     # Preserve the poster board geometry and pieces; redesign only the Reel composition.
-    board = source.crop((48, 480, 1032, 1460))
+    board = source.crop((60, 435, 1020, 1405))
     board.thumbnail((650, 650), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -621,7 +621,7 @@ def render_board(p, title, target):
     d.text((770, 382), "FIND THE BEST MOVE", font=font(37, True), fill=gold_hi, anchor="mt")
 
     # Large framed wooden board; retain enough space for coordinates and CTA.
-    left, top, size = 78, 505, 924
+    left, top, size = 90, 465, 900
     cell = size // 8
     # Match Famous Game: retain its clean flat board presentation (no 3D wood frame).
     board = chess.Board(p["fen"])
@@ -644,16 +644,13 @@ def render_board(p, title, target):
                 im.paste(sprite, (px, py), sprite)
 
     d = ImageDraw.Draw(im)
-    # Standard chess coordinates only: files along the bottom, ranks on the left.
-    coord_font = font(34, True)
+    # Exact Famous Game coordinate treatment: same compact labels and positions.
     for file in range(8):
-        cx = left + file*cell + cell//2
-        d.text((cx, top+size+12), "abcdefgh"[file], font=coord_font, fill="#D6B46C",
-               anchor="mt", stroke_width=2, stroke_fill="#071F18")
+        d.text((left+file*cell+cell-23, top+size+8), "abcdefgh"[file],
+               font=font(15, True), fill="#D6B46C")
     for row in range(8):
-        cy = top + row*cell + cell//2
-        d.text((left-24, cy), str(8-row), font=coord_font, fill=sand,
-               anchor="mm", stroke_width=2, stroke_fill="#071F18")
+        d.text((left-25, top+row*cell+8), str(8-row),
+               font=font(15, True), fill="#D6B46C")
 
     # Strong, simple CTA; public puzzle image never contains the solution.
     d.rounded_rectangle((92, 1510, 988, 1635), radius=32, fill="#061F18", outline=gold_hi, width=5)
