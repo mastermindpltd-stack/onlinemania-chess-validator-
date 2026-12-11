@@ -2,12 +2,8 @@ name: Daily Famous Chess Game Reel
 
 on:
   schedule:
-    - cron: "30 15 * * *" # 21:00 Asia/Kolkata
+    - cron: "30 5 * * *" # 11:00 Asia/Kolkata
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/famous-games.yml"
 
 permissions:
   contents: write
