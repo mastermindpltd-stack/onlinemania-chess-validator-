@@ -42,6 +42,8 @@ jobs:
           OUTPUT_DIR: dist/famous
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
         run: python scripts/generate_famous_game.py
+      - name: Run fail-closed PGN, Stockfish, video and ZIP quality gate
+        run: python scripts/validate_famous_package.py
       - name: Upload independent Reel ZIP
         uses: actions/upload-artifact@v4
         with:
