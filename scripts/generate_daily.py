@@ -297,8 +297,7 @@ def render_solution_reveal(p, puzzle_image, target):
 
     # Match the public poster's board geometry. Use a slim red arrow and repaint pieces above it.
     left, top, size = 78, 505, 924
-    cell = size // 8
-    fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
+    cell = size // 8    fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
     x1, y1 = left+(fx+0.5)*cell, top+(7-fy+0.5)*cell
     x2, y2 = left+(tx+0.5)*cell, top+(7-ty+0.5)*cell
@@ -548,7 +547,7 @@ def render_reel(p, puzzle_image, target, folder):
             "01_MATE_IN_2_SACRIFICE": "MATE IN 2 WITH SACRIFICE",
             "02_BRILLIANT_MOVE": "BRILLIANT MOVE",
             "03_TRICK_MATE": "TRICK MATE",
-            "04_ONLY_MOVE_ZUGZWANG": "FIND THE ONLY MOVE",
+            "04_ONLY_MOVE_ZUGZWANG": "ONLY MOVE / ZUGZWANG",
         }
         category_label = challenge_by_folder.get(folder, "BEST MOVE")
         if folder == "01_MATE_IN_2_SACRIFICE":
@@ -597,7 +596,6 @@ def render_reel(p, puzzle_image, target, folder):
         code = proc.wait()
         if code != 0:
             raise RuntimeError("ffmpeg animated solution render failed: " + err[-1200:])
-
         # Locally generated wooden-style chess-piece movement and capture SFX.
         move_sfx = os.environ.get("CHESS_MOVE_SFX", "assets/sfx/chess-move.wav")
         capture_sfx = os.environ.get("CHESS_CAPTURE_SFX", "assets/sfx/chess-capture.wav")
@@ -897,8 +895,7 @@ def main():
             for p in candidates:
                 if p["id"] in selected_ids or p["position_sig"] in selected_positions or p["solution_sig"] in selected_solutions:
                     continue
-                ok, note = engine_verify(p,engine)
-                if ok:
+                ok, note = engine_verify(p,engine)                if ok:
                     p["engine_verification"] = note
                     accepted = p
                     break
