@@ -4,13 +4,6 @@ on:
   schedule:
     - cron: "30 1 * * *" # 07:00 Asia/Kolkata
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/daily-puzzles.yml"
-      - "scripts/**"
-      - "!scripts/generate_mate_in_2.py"
-      - "assets/onlinemania_logo.png"
-      - "requirements.txt"
 
 permissions:
   contents: write
@@ -18,7 +11,7 @@ permissions:
 
 concurrency:
   group: daily-chess-pack
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   generate:
@@ -96,18 +89,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish latest pack for the website
+      - name: Publish date-stamped pack for the website
         run: |
           mkdir -p downloads
-          cp dist/ONLINEMANIA_DAILY_6_PUZZLES_*.zip downloads/latest.zip
-          printf '{"run_id":"%s","run_number":%s,"generated_at":"%s","file":"latest.zip"}\\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > downloads/latest.json
+          ZIP_FILE="$(basename dist/ONLINEMANIA_DAILY_6_PUZZLES_*.zip)"
+          cp "dist/$ZIP_FILE" "downloads/$ZIP_FILE"
+          printf '{"run_id":"%s","run_number":%s,"generated_at":"%s","file":"%s"}\\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$(TZ=Asia/Kolkata date +%Y-%m-%dT%H:%M:%S%:z)" "$ZIP_FILE" > downloads/latest.json
 
       - name: Persist duplicate ledger and publish website download
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/used_puzzles.json downloads/latest.zip downloads/latest.json
+          ZIP_FILE="$(python -c 'import json; print(json.load(open("downloads/latest.json"))["file"])')"
+          git add data/used_puzzles.json downloads/latest.json "downloads/$ZIP_FILE"
           if ! git diff --cached --quiet; then
-            git commit -m "Update daily puzzle duplicate ledger"
-            git push
+            git commit -m "Publish daily puzzle pack $ZIP_FILE"
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then exit 0; fi
+              sleep 3
+            done
+            echo "Unable to publish after three safe rebase attempts." >&2
+            exit 1
           fi
