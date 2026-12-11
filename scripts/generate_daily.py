@@ -805,57 +805,25 @@ def render_board(p, title, target):
             x = left + file * cell
             y = top + (7-rank) * cell
             sq = chess.square(file, rank)
-            tile = wood_tile((rank+file) % 2 == 1, cell, rank*8+file)
-            im.paste(tile, (x, y))
+            fill = "#E7D5B5" if (rank+file) % 2 == 0 else "#9A6847"
+            d.rectangle((x, y, x+cell, y+cell), fill=fill)
             piece = board.piece_at(sq)
             if piece:
                 code = ("w" if piece.color else "b") + {
                     chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
                     chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 116).convert("RGBA")
-                # Build a stronger raised Staunton treatment from the piece silhouette:
-                # deep offset contact shadow, dark lower bevel, bright upper rim and a soft gloss.
-                from PIL import ImageFilter, ImageChops
-                mask = sprite.getchannel("A")
+                sprite = render_piece(code, 104).convert("RGBA")
                 px = x + (cell-sprite.width)//2
-                py = y + (cell-sprite.height)//2 - 2
-
-                shadow = Image.new("RGBA", sprite.size, (18, 8, 3, 0))
-                shadow.putalpha(mask.point(lambda a: int(a * 0.72)))
-                shadow = shadow.filter(ImageFilter.GaussianBlur(5))
-                im.paste(shadow, (px+5, py+8), shadow)
-
-                expanded = mask.filter(ImageFilter.MaxFilter(9))
-                contracted = mask.filter(ImageFilter.MinFilter(5))
-                bevel = ImageChops.subtract(expanded, contracted)
-                dark_rim = Image.new("RGBA", sprite.size, (27, 13, 5, 0))
-                dark_rim.putalpha(bevel.point(lambda a: int(a * 0.82)))
-                im.paste(dark_rim, (px+1, py+3), dark_rim)
-
-                # Directional edge lighting: light from upper-left, deeper shade at lower-right.
-                upper = ImageChops.subtract(mask, ImageChops.offset(mask, 0, 3))
-                lower = ImageChops.subtract(mask, ImageChops.offset(mask, 0, -3))
-                hi = Image.new("RGBA", sprite.size, (255, 245, 218, 0))
-                hi.putalpha(upper.point(lambda a: int(a * 0.72)))
-                lo = Image.new("RGBA", sprite.size, (12, 8, 5, 0))
-                lo.putalpha(lower.point(lambda a: int(a * 0.55)))
-                im.paste(lo, (px+1, py+2), lo)
+                py = y + (cell-sprite.height)//2
                 im.paste(sprite, (px, py), sprite)
-                im.paste(hi, (px-2, py-2), hi)
-
-                # Small glossy highlight across the crown makes the silhouette read as polished wood/ivory.
-                gloss = Image.new("RGBA", sprite.size, (255, 255, 255, 0))
-                gloss_mask = mask.filter(ImageFilter.GaussianBlur(1)).point(lambda a: int(a * 0.10))
-                gloss.putalpha(gloss_mask)
-                im.paste(gloss, (px-3, py-3), gloss)
 
     d = ImageDraw.Draw(im)
     # Standard chess coordinates only: files along the bottom, ranks on the left.
     coord_font = font(34, True)
     for file in range(8):
         cx = left + file*cell + cell//2
-        d.text((cx, top+size+12), "abcdefgh"[file], font=coord_font, fill=sand,
+        d.text((cx, top+size+12), "abcdefgh"[file], font=coord_font, fill="#D6B46C",
                anchor="mt", stroke_width=2, stroke_fill="#071F18")
     for row in range(8):
         cy = top + row*cell + cell//2
