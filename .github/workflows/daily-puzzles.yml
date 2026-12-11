@@ -74,7 +74,7 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt
           python --version
 
-      - name: Generate and verify today's six puzzles
+      - name: Generate and verify today's four puzzles
         env:
           PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
@@ -84,8 +84,8 @@ jobs:
       - name: Upload daily ZIP artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ONLINEMANIA_DAILY_6_PUZZLES_${{ github.run_id }}
-          path: dist/ONLINEMANIA_DAILY_6_PUZZLES_*.zip
+          name: ONLINEMANIA_DAILY_4_PUZZLES_${{ github.run_id }}
+          path: dist/ONLINEMANIA_DAILY_4_PUZZLES_*.zip
           if-no-files-found: error
           retention-days: 14
 
