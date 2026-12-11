@@ -489,22 +489,11 @@ def render_board(p, title, target):
     d.rounded_rectangle((20, 20, W-20, H-20), radius=30, outline=gold, width=4)
     d.rounded_rectangle((29, 29, W-29, H-29), radius=25, outline="#805B22", width=2)
 
-    # Crop the supplied logo's white canvas to its actual artwork, then remove
-    # near-white background pixels so the brand sits directly on the green header.
-    logo = load_brand_logo().convert("RGBA")
-    pix = logo.load()
-    for yy in range(logo.height):
-        for xx in range(logo.width):
-            r, g, b, a = pix[xx, yy]
-            if r > 242 and g > 242 and b > 242:
-                pix[xx, yy] = (r, g, b, 0)
-    bbox = logo.getbbox()
-    if bbox:
-        logo = logo.crop(bbox)
+    # Use the exact same untouched official logo asset as the Reel renderer.
+    # Avoid destructive white-pixel keying/cropping that can damage the logo artwork.
+    logo = load_brand_logo().convert("RGB")
     logo.thumbnail((475, 150), Image.Resampling.LANCZOS)
-    im_rgba = im.convert("RGBA")
-    im_rgba.alpha_composite(logo, (58, 38))
-    im = im_rgba.convert("RGB")
+    im.paste(logo, (58, 38))
     d = ImageDraw.Draw(im)
 
     # Resolve the category before rendering its numbered badge.
