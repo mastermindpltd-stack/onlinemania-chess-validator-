@@ -176,7 +176,7 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
     d.text((70,225),f"{event[:52]}  ·  {year}",font=font(16),fill=COLORS["muted"])
     d.rounded_rectangle((70,278,1010,382),radius=18,fill="#1B2C25",outline="#9B7D48",width=2)
     d.text((95,299),f"FULL GAME  /  MOVE {((ply+1)//2)}",font=font(23,True),fill=COLORS["gold"])
-    d.text((95,340),f"{'WHITE' if board.turn==chess.BLACK else 'BLACK'} TO MOVE NEXT",font=font(14,True),fill=COLORS["muted"])
+    d.text((95,340),f"{'WHITE' if board.turn==chess.WHITE else 'BLACK'} TO MOVE NEXT",font=font(14,True),fill=COLORS["muted"])
     d.text((985,318),f"{ply:03d}",font=font(34,True),fill=COLORS["ink"],anchor="rm")
     # Original Famous Game board renderer — unchanged.
     for rank in range(8):
