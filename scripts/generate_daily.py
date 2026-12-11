@@ -305,11 +305,15 @@ def render_solution_reveal(p, puzzle_image, target):
     d.rounded_rectangle((48, 1645, 1032, 1888), radius=32, fill="#052A1E", outline="#E6B94F", width=5)
     d.rounded_rectangle((70, 1665, 355, 1740), radius=25, fill="#F4B92F", outline="#FFE18A", width=3)
     d.text((212, 1680), "EXPLANATION", font=font(29, True), fill="#071F18", anchor="mt")
-    yy=1670
+    import textwrap
+    yy=1665
     for line in explanation[:3]:
-        d.ellipse((390, yy+12, 410, yy+32), fill="#F4B92F")
-        d.text((430, yy), line, font=font(24, True), fill="#FFFFFF", anchor="lt")
-        yy += 62
+        wrapped=textwrap.wrap(line, width=47) or [line]
+        d.ellipse((390, yy+9, 408, yy+27), fill="#F4B92F")
+        for part in wrapped[:2]:
+            d.text((430, yy), part, font=font(20, True), fill="#FFFFFF", anchor="lt")
+            yy += 27
+        yy += 12
     # Include the verified continuation in compact SAN notation.
     continuation=" ".join(p.get("moves_san",[])[:8])
     d.text((540, 1850), f"LINE: {continuation[:58]}", font=font(20, True),
