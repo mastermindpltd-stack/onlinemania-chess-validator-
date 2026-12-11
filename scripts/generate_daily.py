@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build four verified daily puzzle folders from the official Lichess puzzle dump."""
+"""Build three verified daily puzzle folders from the official Lichess puzzle dump."""
 from __future__ import annotations
 import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess, math
 from datetime import datetime, timezone
