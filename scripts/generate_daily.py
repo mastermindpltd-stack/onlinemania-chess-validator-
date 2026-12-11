@@ -440,7 +440,7 @@ def render_board(p, title, target):
     d.text((W//2, 212), title.upper(), font=font(32, True), fill=sand, anchor="mt")
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     mate_theme = next((x for x in p["themes"] if x in ("mateIn1", "mateIn2", "mateIn3")), None)
-    if mate_theme:
+    if mate_theme and title == "Checkmate Challenge":
         mate_count = mate_theme.replace("mateIn", "")
         challenge = f"{side} TO PLAY  •  CHECKMATE IN {mate_count}"
     else:
