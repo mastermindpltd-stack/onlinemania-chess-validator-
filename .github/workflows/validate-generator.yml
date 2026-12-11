@@ -82,7 +82,8 @@ jobs:
           assert "queen_sacrifice_eligible" in generator
           assert "endgame_eligible" in generator
           assert "@media(max-width:620px)" in css
-          assert "schedule:" in famous_workflow and 'cron: "30 15 * * *"' in famous_workflow
+          assert "schedule:" in famous_workflow and 'cron: "30 5 * * *"' in famous_workflow
+          assert "11:00 AM IST" in html and "11:00 AM IST" in app
           assert "workflow_dispatch:" in famous_workflow
           assert "data/famous_games_history.json" in famous_workflow
           assert "generate_famous_game.py" in famous_workflow
