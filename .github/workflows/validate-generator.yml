@@ -88,7 +88,7 @@ jobs:
           assert "generate_famous_game.py" in famous_workflow
           assert "famous-games/latest.json" in app
           assert "downloadFamous" in html and "Daily Famous Game Reel" in html
-          assert "60 seconds" in famous and "mainline_moves" in famous
+          assert "90 seconds" in famous and "mainline_moves" in famous
           # Branding and renderer regression gates: puzzle squares/pieces must
           # use the Famous Game palette/assets, while Famous Game keeps its
           # original renderer and gets a strong opening-only hook.
@@ -97,7 +97,7 @@ jobs:
           assert "left-45" not in generator[generator.index("def render_board"):generator.index("def validate_selected_categories")]
           assert 'COLORS={"light":"#E7D5B5","dark":"#9A6847"' in famous
           assert 'sprite=piece_sprite(p,104)' in famous
-          assert 'THE BRILLIANT MOVE THAT SHOCKED THE CHESS WORLD!' in famous
+          assert 'A MASTERPIECE IN 90 SECONDS' in famous
           assert 'moving_pieces=None' in famous and 'progress=(frame_no-start+1)/frame_total' in famous
           assert 'smooth visible piece animation' in Path("scripts/validate_famous_package.py").read_text()
           assert 'ONLINEMANIA' in famous and 'CHESS ACADEMY  /  LEGENDARY GAMES' in famous
