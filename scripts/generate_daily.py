@@ -37,11 +37,24 @@ CATEGORIES = [
                          "clearance", "capturingDefender", "attraction", "desperado",
                          "discoveredAttack", "discoveredCheck"})),
     ("03_TRICK_MATE", "Trick Mate",
-     lambda t: bool(t & SPECIAL_MATE_THEMES) or
-               (bool(t & {"mateIn1", "mateIn2", "mateIn3"}) and "pin" in t)),
+     lambda t: bool(t & (SPECIAL_MATE_THEMES | {"mateIn1", "mateIn2", "mateIn3"}))),
     ("04_ONLY_MOVE_ZUGZWANG", "Find the Only Move / Zugzwang",
      lambda t: bool(t & {"onlyMove", "zugzwang"})),
 ]
+
+def trick_mate_eligible(p):
+    """Accept only verified short forced mates (mate in 1–3), never mate-in-4+."""
+    themes = set(p.get("themes") or [])
+    if not (themes & (SPECIAL_MATE_THEMES | {"mateIn1", "mateIn2", "mateIn3"})):
+        return False
+    if not p.get("is_mate"):
+        return False
+    length_tags = {t for t in themes if t.startswith("mateIn") and t[6:].isdigit()}
+    if length_tags and not any(t in {"mateIn1", "mateIn2", "mateIn3"} for t in length_tags):
+        return False
+    plies = len(p.get("moves_uci") or [])
+    return 1 <= plies <= 5 and plies % 2 == 1
+
 
 def load_ledger():
     if LEDGER.exists():
@@ -121,7 +134,7 @@ def collect_candidates():
                     continue
                 p["position_sig"], p["solution_sig"] = pos_sig, sol_sig
                 for name, _, matcher in CATEGORIES:
-                    if matcher(themes):
+                    if matcher(themes) and (name != "03_TRICK_MATE" or trick_mate_eligible(p)):
                         pool = pools[name]
                         category_seen[name] += 1
                         if len(pool) < POOL_PER_CATEGORY:
@@ -555,8 +568,8 @@ def render_reel(p, puzzle_image, target, folder):
             if "mateIn2" not in p["themes"] or "sacrifice" not in p["themes"]:
                 raise RuntimeError("Mate-in-2 sacrifice category tags do not match the selected puzzle.")
         if folder == "03_TRICK_MATE":
-            if not (set(p["themes"]) & (SPECIAL_MATE_THEMES | {"mateIn1","mateIn2","mateIn3"})):
-                raise RuntimeError("Trick-mate category requires an explicit Lichess mating theme.")
+            if not trick_mate_eligible(p):
+                raise RuntimeError("Trick-mate category requires a verified checkmate in 1–3; mate-in-4+ is not allowed.")
         if folder == "04_ONLY_MOVE_ZUGZWANG":
             if not (set(p["themes"]) & {"onlyMove","zugzwang"}):
                 raise RuntimeError("Only-move/zugzwang category requires an explicit Lichess onlyMove or zugzwang theme.")
@@ -811,9 +824,9 @@ def validate_selected_categories(selected):
     p1 = set(by_folder["01_MATE_IN_2_SACRIFICE"].get("themes", []))
     if not {"mateIn2", "sacrifice"}.issubset(p1):
         raise RuntimeError("Category 01 requires explicit mateIn2 and sacrifice themes.")
-    p3 = set(by_folder["03_TRICK_MATE"].get("themes", []))
-    if not (p3 & (SPECIAL_MATE_THEMES | {"mateIn1", "mateIn2", "mateIn3"})):
-        raise RuntimeError("Category 03 requires an explicit checkmate theme.")
+    p3 = by_folder["03_TRICK_MATE"]
+    if not trick_mate_eligible(p3):
+        raise RuntimeError("Category 03 requires a verified checkmate in 1–3; mate-in-4+ is not allowed.")
     p4 = set(by_folder["04_ONLY_MOVE_ZUGZWANG"].get("themes", []))
     if not (p4 & {"onlyMove", "zugzwang"}):
         raise RuntimeError("Category 04 requires onlyMove or zugzwang; quietMove alone is insufficient.")
