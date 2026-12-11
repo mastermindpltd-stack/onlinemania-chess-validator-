@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 
 import chess
 import chess.pgn
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
+from PIL import Image, ImageDraw, ImageFont
 import cairosvg
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -139,7 +139,7 @@ def choose_game(history):
         return chosen[:5]
     raise RuntimeError("No new eligible PGN game found; refusing to repeat a game.")
 
-def piece_sprite(piece,size=104):
+def piece_sprite(piece,size=100):
     assets=json.loads(ASSETS.read_text(encoding="utf-8"))
     code=("w" if piece.color else "b")+{chess.KING:"K",chess.QUEEN:"Q",chess.ROOK:"R",chess.BISHOP:"B",chess.KNIGHT:"N",chess.PAWN:"P"}[piece.piece_type]
     key=(code,size)
@@ -147,44 +147,26 @@ def piece_sprite(piece,size=104):
         CACHE[key]=Image.open(io.BytesIO(cairosvg.svg2png(bytestring=assets[code].encode(),output_width=size,output_height=size))).convert("RGBA")
     return CACHE[key]
 
-WOOD_CACHE={}
-def wood_tile(light,size=112,seed=0):
-    """Shared warm wooden square palette and subtle grain used by puzzle posters."""
-    key=(light,size,seed)
-    if key in WOOD_CACHE:return WOOD_CACHE[key]
-    rng=random.Random(seed+(1 if light else 97))
-    base=(246,194,119) if light else (111,52,24)
-    tile=Image.new("RGB",(size,size))
-    px=tile.load()
-    phase=rng.random()*math.tau
-    for y in range(size):
-        for x in range(size):
-            wave=0.012*math.sin((x*0.72+y*0.19+phase)/8.5)
-            cloud=0.008*math.sin((x*0.11-y*0.07+phase)/5.2)
-            noise=rng.uniform(-0.008,0.008)
-            shade=1.0+wave+cloud+noise
-            px[x,y]=tuple(max(0,min(255,int(v*shade))) for v in base)
-    d=ImageDraw.Draw(tile,"RGBA")
-    for _ in range(5):
-        x=rng.randint(4,size-12);y=rng.randint(5,size-5)
-        length=rng.randint(8,max(10,size//3))
-        d.line((x,y,min(size-3,x+length),y+rng.choice([-2,-1,0,1,2])),
-               fill=(76,39,17,18) if light else (225,160,91,17),width=1)
-    d.line((0,0,size-1,0),fill=(255,229,178,105),width=2)
-    d.line((0,0,0,size-1),fill=(255,229,178,70),width=2)
-    d.line((0,size-1,size-1,size-1),fill=(35,18,10,85),width=3)
-    d.line((size-1,0,size-1,size-1),fill=(35,18,10,75),width=3)
-    WOOD_CACHE[key]=tile
-    return tile
-
 def draw_board(board,last_move,ply,white,black,event,year,result,move_san):
     im=Image.new("RGB",(W,H),COLORS["bg"])
     d=ImageDraw.Draw(im)
     # Subtle gold framing and editorial header.
+    # Official academy logo, matching the daily puzzle posters.
+    logo_path=ROOT/"assets"/"onlinemania_logo.png"
+    if not logo_path.exists():
+        raise RuntimeError("Official ONLINEMANIA logo asset is missing.")
+    logo=Image.open(logo_path).convert("RGB")
+    logo.thumbnail((340,135),Image.Resampling.LANCZOS)
+    im.paste(logo,((W-logo.width)//2,12))
+    d=ImageDraw.Draw(im)
     d.text((70,65),"ONLINEMANIA",font=font(27,True),fill=COLORS["gold"])
     d.text((70,105),"CHESS ACADEMY  /  LEGENDARY GAMES",font=font(15,True),fill=COLORS["muted"])
     d.line((70,150,1010,150),fill="#806A42",width=2)
-    d.text((70,190),f"{white}  vs  {black}",font=font(31,True),fill=COLORS["ink"])
+    if ply == 0:
+        d.rounded_rectangle((70,175,1010,235),radius=16,fill="#1D3029",outline=COLORS["gold"],width=2)
+        d.text((540,188),"ONE BRILLIANT GAME. CAN YOU SPOT THE TURNING POINT?",font=font(19,True),fill=COLORS["ink"],anchor="mt")
+    else:
+        d.text((70,190),f"{white}  vs  {black}",font=font(31,True),fill=COLORS["ink"])
     d.text((70,245),f"{event[:52]}  ·  {year}",font=font(17),fill=COLORS["muted"])
     d.rounded_rectangle((70,300,1010,390),radius=18,fill="#1D3029",outline="#9B7D48",width=2)
     d.text((95,321),f"FULL GAME  /  MOVE {((ply+1)//2)}",font=font(22,True),fill=COLORS["gold"])
@@ -193,40 +175,14 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san):
         for file in range(8):
             x=LEFT+file*CELL;y=TOP+rank*CELL
             sq=chess.square(file,7-rank)
-            # Match puzzle artwork exactly: same warm wood-grain light/dark palette.
-            tile=wood_tile((rank+file)%2==1,CELL,rank*8+file)
-            im.paste(tile,(x,y))
+            fill=COLORS["light"] if (file+rank)%2==0 else COLORS["dark"]
+            d.rectangle((x,y,x+CELL,y+CELL),fill=fill)
             if last_move and sq in (last_move.from_square,last_move.to_square):
                 d.rectangle((x,y,x+CELL,y+CELL),outline="#E9BE60",width=7)
             p=board.piece_at(sq)
             if p:
-                sprite=piece_sprite(p,104).convert("RGBA")
-                mask=sprite.getchannel("A")
-                px=x+(CELL-sprite.width)//2
-                py=y+(CELL-sprite.height)//2-2
-                shadow=Image.new("RGBA",sprite.size,(18,8,3,0))
-                shadow.putalpha(mask.point(lambda a:int(a*0.72)))
-                shadow=shadow.filter(ImageFilter.GaussianBlur(5))
-                im.paste(shadow,(px+5,py+8),shadow)
-                expanded=mask.filter(ImageFilter.MaxFilter(9))
-                contracted=mask.filter(ImageFilter.MinFilter(5))
-                bevel=ImageChops.subtract(expanded,contracted)
-                dark_rim=Image.new("RGBA",sprite.size,(27,13,5,0))
-                dark_rim.putalpha(bevel.point(lambda a:int(a*0.82)))
-                im.paste(dark_rim,(px+1,py+3),dark_rim)
-                upper=ImageChops.subtract(mask,ImageChops.offset(mask,0,3))
-                lower=ImageChops.subtract(mask,ImageChops.offset(mask,0,-3))
-                hi=Image.new("RGBA",sprite.size,(255,245,218,0))
-                hi.putalpha(upper.point(lambda a:int(a*0.72)))
-                lo=Image.new("RGBA",sprite.size,(12,8,5,0))
-                lo.putalpha(lower.point(lambda a:int(a*0.55)))
-                im.paste(lo,(px+1,py+2),lo)
-                im.paste(sprite,(px,py),sprite)
-                im.paste(hi,(px-2,py-2),hi)
-                gloss=Image.new("RGBA",sprite.size,(255,255,255,0))
-                gloss_mask=mask.filter(ImageFilter.GaussianBlur(1)).point(lambda a:int(a*0.10))
-                gloss.putalpha(gloss_mask)
-                im.paste(gloss,(px-3,py-3),gloss)
+                sprite=piece_sprite(p,104)
+                im.paste(sprite,(x+(CELL-104)//2,y+(CELL-104)//2),sprite)
     # Coordinates.
     for f in range(8):d.text((LEFT+f*CELL+CELL-23,TOP+BOARD+8),"abcdefgh"[f],font=font(15,True),fill=COLORS["gold"])
     for r in range(8):d.text((LEFT-25,TOP+r*CELL+8),str(8-r),font=font(15,True),fill=COLORS["gold"])
