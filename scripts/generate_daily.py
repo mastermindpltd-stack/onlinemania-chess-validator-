@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build six verified daily puzzle folders from the official Lichess puzzle dump."""
+"""Build four verified daily puzzle folders from the official Lichess puzzle dump."""
 from __future__ import annotations
 import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess, math
 from datetime import datetime, timezone
@@ -30,12 +30,17 @@ SPECIAL_MATE_THEMES = {
 }
 
 CATEGORIES = [
-    ("01_CHECKMATE", "Checkmate Challenge", lambda t: any(x in t for x in ("mateIn1", "mateIn2", "mateIn3"))),
-    ("02_FORK_PUZZLE", "Fork & Double Attack", lambda t: "fork" in t or "doubleCheck" in t),
-    ("03_PIN_SKEWER", "Pin & Skewer", lambda t: "pin" in t or "skewer" in t),
-    ("04_BRILLIANT_ATTACK", "Brilliant Sacrifice & Attack", lambda t: any(x in t for x in ("sacrifice", "discoveredAttack", "discoveredCheck", "brilliantMove"))),
-    ("05_ENDGAME_QUIET", "Endgame Technique & Quiet Move", lambda t: any(x in t for x in ("endgame", "rookEndgame", "pawnEndgame", "bishopEndgame", "knightEndgame", "queenEndgame", "zugzwang", "promotion", "quietMove", "defensiveMove", "onlyMove"))),
-    ("06_TRICK_MATE", "Trick Mate & Special Mates", lambda t: bool(t & SPECIAL_MATE_THEMES)),
+    ("01_MATE_IN_2_SACRIFICE", "Mate in 2 with Sacrifice",
+     lambda t: "mateIn2" in t and "sacrifice" in t),
+    ("02_BRILLIANT_MOVE", "Brilliant Move, But Why?",
+     lambda t: bool(t & {"underPromotion", "brilliantMove", "deflection", "interference",
+                         "clearance", "capturingDefender", "attraction", "desperado",
+                         "discoveredAttack", "discoveredCheck"})),
+    ("03_TRICK_MATE", "Trick Mate / Pinned-Piece Twist",
+     lambda t: bool(t & SPECIAL_MATE_THEMES) or
+               (bool(t & {"mateIn1", "mateIn2", "mateIn3"}) and "pin" in t)),
+    ("04_ONLY_MOVE_ZUGZWANG", "Find the Only Move / Zugzwang",
+     lambda t: bool(t & {"onlyMove", "zugzwang", "quietMove"})),
 ]
 
 def load_ledger():
@@ -330,19 +335,15 @@ def render_reel(p, puzzle_image, target, folder):
         # This prevents a fork/endgame/gambit puzzle carrying a mate theme from
         # being mislabeled as a checkmate challenge.
         challenge_by_folder = {
-            "01_CHECKMATE": "CHECKMATE",
-            "02_FORK_PUZZLE": "FORK",
-            "03_PIN_SKEWER": "PIN / SKEWER",
-            "04_BRILLIANT_ATTACK": "BRILLIANT SACRIFICE",
-            "05_ENDGAME_QUIET": "ENDGAME / QUIET MOVE",
-            "06_TRICK_MATE": "TRICK MATE",
+            "01_MATE_IN_2_SACRIFICE": "MATE IN 2 WITH SACRIFICE",
+            "02_BRILLIANT_MOVE": "BRILLIANT MOVE",
+            "03_TRICK_MATE": "TRICK MATE / PINNED-PIECE TWIST",
+            "04_ONLY_MOVE_ZUGZWANG": "THE ONLY MOVE / ZUGZWANG",
         }
         category_label = challenge_by_folder.get(folder, "BEST MOVE")
-        if folder == "01_CHECKMATE":
-            mate_theme = next((t for t in p["themes"] if t.startswith("mateIn")), None)
-            if not mate_theme:
-                raise RuntimeError("Checkmate category puzzle is missing a mateIn theme.")
-            category_label = f"CHECKMATE IN {mate_theme.replace('mateIn', '')}"
+        if folder == "01_MATE_IN_2_SACRIFICE":
+            if "mateIn2" not in p["themes"] or "sacrifice" not in p["themes"]:
+                raise RuntimeError("Mate-in-2 sacrifice category tags do not match the selected puzzle.")
         challenge_text = f"{side_to_play} TO PLAY — FIND THE {category_label}"
         # Hold the untouched puzzle position for three seconds before any solution move.
         for _ in range(FPS*3):
@@ -445,11 +446,10 @@ def render_board(p, title, target):
         challenge = f"{side} TO PLAY  •  CHECKMATE IN {mate_count}"
     else:
         challenge = {
-            "02_FORK_PUZZLE": f"{side} TO PLAY  •  FIND THE FORK",
-            "03_PIN_SKEWER": f"{side} TO PLAY  •  FIND THE PIN / SKEWER",
-            "04_BRILLIANT_ATTACK": f"{side} TO PLAY  •  FIND THE BRILLIANT SACRIFICE",
-            "05_ENDGAME_QUIET": f"{side} TO PLAY  •  FIND THE ENDGAME PLAN",
-            "06_TRICK_MATE": f"{side} TO PLAY  •  FIND THE TRICK MATE",
+            "01_MATE_IN_2_SACRIFICE": f"{side} TO PLAY  •  MATE IN 2 WITH SACRIFICE",
+            "02_BRILLIANT_MOVE": f"{side} TO PLAY  •  FIND THE BRILLIANT MOVE",
+            "03_TRICK_MATE": f"{side} TO PLAY  •  FIND THE TRICK MATE",
+            "04_ONLY_MOVE_ZUGZWANG": f"{side} TO PLAY  •  FIND THE ONLY MOVE",
         }.get(next((n for n,t,_ in CATEGORIES if t == title), ""), f"{side} TO PLAY  •  FIND THE BEST MOVE")
     d.text((W//2, 282), challenge, font=font(23, True), fill=gold, anchor="mt")
     d.text((W//2, 314), "YOU HAVE 10 SECONDS  •  CAN YOU SOLVE IT?", font=font(17, True), fill=sand, anchor="mt")
@@ -490,7 +490,7 @@ def render_board(p, title, target):
 def write_pack(selected, engine_name):
     OUT.mkdir(parents=True,exist_ok=True)
     day = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
-    zip_path = OUT / f"ONLINEMANIA_DAILY_6_PUZZLES_{day}.zip"
+    zip_path = OUT / f"ONLINEMANIA_DAILY_4_PUZZLES_{day}.zip"
     with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as zf:
         for (folder,title,_),p in zip(CATEGORIES,selected):
             base = Path(folder)
@@ -507,12 +507,10 @@ def write_pack(selected, engine_name):
             reel_path.unlink(missing_ok=True)
             tmp.unlink(missing_ok=True)
             category_prompt = {
-                "01_CHECKMATE": "Can you find the forced checkmate? Name the mating move or line.",
-                "02_FORK_PUZZLE": "Can you spot the fork and win material?",
-                "03_PIN_SKEWER": "Find the pin or skewer. Which move wins?",
-                "04_BRILLIANT_ATTACK": "Can you spot the brilliant sacrifice or discovered attack?",
-                "05_ENDGAME_QUIET": "Find the endgame technique, quiet move, only move, or zugzwang idea.",
-                "06_TRICK_MATE": "Can you spot the special mating pattern and force the finish?",
+                "01_MATE_IN_2_SACRIFICE": "Find the sacrifice that forces checkmate in two.",
+                "02_BRILLIANT_MOVE": "Find the unexpected brilliant move, then explain why it works.",
+                "03_TRICK_MATE": "Spot the hidden pin or mating trick that changes the apparent solution.",
+                "04_ONLY_MOVE_ZUGZWANG": "Find the only move that holds the position or creates zugzwang.",
             }.get(folder, "Find the best move.")
             caption = (
                 f"♞ ONLINEMANIA CHESS ACADEMY\n"
@@ -588,7 +586,7 @@ def main():
     LEDGER.write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")
     zip_path = write_pack(selected,engine_name)
     print(f"SUCCESS: {zip_path} ({zip_path.stat().st_size:,} bytes)")
-    print("Exactly six folders; all six puzzles passed legal replay and Stockfish top-move checks.")
+    print("Exactly four folders; all four puzzles passed legal replay and Stockfish top-move checks.")
     print("Selection ranks popularity, logarithmic plays, accessible rating, and tactical-theme bonuses.")
 
 if __name__ == "__main__":
