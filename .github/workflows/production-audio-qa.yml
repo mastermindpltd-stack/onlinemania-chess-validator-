@@ -6,6 +6,7 @@ on:
       - "scripts/production_audio_smoke_test.py"
       - "scripts/test_famous_animation_regression.py"
       - "scripts/preview_famous_animation.py"
+      - "scripts/preview_castling_directions.py"
       - "scripts/preview_mixed_trap_animation.py"
       - "scripts/lichess_sfx.py"
       - "scripts/generate_mixed_trap.py"
@@ -51,6 +52,11 @@ jobs:
           PYTHONPATH: scripts
           PREVIEW_DIR: dist/famous-preview
         run: python scripts/preview_famous_animation.py
+      - name: Render all four castling directions with landing audio
+        env:
+          PYTHONPATH: scripts
+          CASTLING_PREVIEW_DIR: dist/castling-preview
+        run: python scripts/preview_castling_directions.py
       - name: Render Mixed Trap standard and en-passant capture preview
         env:
           PYTHONPATH: scripts
@@ -61,6 +67,13 @@ jobs:
         with:
           name: famous-game-animation-audio-preview
           path: dist/famous-preview/famous_animation_preview.mp4
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload four-direction castling QA preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: famous-game-four-castling-directions
+          path: dist/castling-preview/four_castling_directions.mp4
           if-no-files-found: error
           retention-days: 7
       - name: Upload rendered Mixed Trap capture QA preview
