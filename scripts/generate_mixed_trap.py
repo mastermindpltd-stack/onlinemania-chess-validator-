@@ -154,13 +154,22 @@ def draw(b,last,moving,capture,ply,total,title,score,notation=None):
     sp=sprite(pc);im.paste(sp,(x+(CELL-112)//2,y+(CELL-112)//2),sp)
  if capture:
   pc,sq,pr=capture;cx=LEFT+(chess.square_file(sq)+.5)*CELL;cy=TOP+(7-chess.square_rank(sq)+.5)*CELL
-  # Do not redraw captured pieces; show only a short impact burst.
-  impact=max(0.0,1.0-pr);rad=int(24+34*pr)
-  d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),outline=(255,232,174),width=max(1,int(7*impact)))
-  d.ellipse((cx-rad//2,cy-rad//2,cx+rad//2,cy+rad//2),outline=(233,190,96),width=max(1,int(4*impact)))
-  for angle in range(0,360,45):
-   a=math.radians(angle);r1=rad+4;r2=rad+int(18*impact)
-   if impact>0.06:d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,cx+math.cos(a)*r2,cy+math.sin(a)*r2),fill=(255,232,174),width=max(1,int(3*impact)))
+  # Keep the victim fully visible while the attacker travels; fade it only after landing.
+  eased=pr*pr*(3-2*pr)
+  scale=max(1,int(112*(1-0.28*eased)))
+  victim=sprite(pc,112).copy()
+  if scale!=112:victim=victim.resize((scale,scale),Image.Resampling.LANCZOS)
+  alpha=int(255*(1-eased))
+  victim.putalpha(victim.getchannel("A").point(lambda value:value*alpha//255))
+  im.paste(victim,(int(cx-scale/2),int(cy-scale/2)),victim)
+  if pr>0:
+   impact=max(0.0,1.0-pr);rad=int(24+34*pr)
+   d=ImageDraw.Draw(im)
+   d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),outline=(255,232,174),width=max(1,int(7*impact)))
+   d.ellipse((cx-rad//2,cy-rad//2,cx+rad//2,cy+rad//2),outline=(233,190,96),width=max(1,int(4*impact)))
+   for angle in range(0,360,45):
+    a=math.radians(angle);r1=rad+4;r2=rad+int(18*impact)
+    if impact>0.06:d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,cx+math.cos(a)*r2,cy+math.sin(a)*r2),fill=(255,232,174),width=max(1,int(3*impact)))
  if moving:
   for pc,src,dst,pr in moving:
    fx,fy=chess.square_file(src),chess.square_rank(src);tx,ty=chess.square_file(dst),chess.square_rank(dst)
@@ -234,7 +243,7 @@ def main():
      cap_sq=last.to_square
      if prev.is_en_passant(last):cap_sq=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
      captured=prev.piece_at(cap_sq)
-   anim=max(1,min(round(.90*FPS),end-start));fade=max(1,round(.42*FPS))
+   anim=max(1,min(round(.38*FPS),end-start));fade=max(1,round(.18*FPS))
    # Trigger the wooden move/capture sound exactly when the moving piece reaches its destination.
    if prev is not None:
     kind = "checkmate" if pos.is_checkmate() else "castle" if prev.is_castling(last) else "capture" if prev.is_capture(last) else "move"
@@ -245,11 +254,12 @@ def main():
     if moving:
      raw=min(1,(n-start+1)/anim)
      if raw < 1.0:
-      e=1-(1-raw)**3
+      e=raw*raw*(3-2*raw)
       moving_now=[(pc,a,z,e) for pc,a,z,_ in moving]
-     elif captured:
-      cp=max(0,min(1,(n-(start+anim)+1)/max(1,round(.18*FPS))))
-      if cp < 1.0:effect=(captured,cap_sq,cp)
+     if captured:
+      # Victim remains visible throughout travel; fade begins on the landing frame.
+      cp=max(0,min(1,(n-(start+anim)+1)/fade))
+      effect=(captured,cap_sq,cp)
     draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score,notation).save(frames/f"frame_{n:05d}.jpg",quality=91)
   sfx=OUT/"wooden_moves.wav";make_audio_timeline(audio_events,sfx)
   video=OUT/"mixed_trap_reel.mp4"
