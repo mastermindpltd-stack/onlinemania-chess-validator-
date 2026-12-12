@@ -68,6 +68,8 @@ def check_castling():
         ("e8c8", chess.E8, chess.C8, chess.A8, chess.D8),
     ]
     for uci, kfrom, kto, rfrom, rto in cases:
+        # Each castling direction starts from the same independent legal fixture.
+        board = chess.Board("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
         move = chess.Move.from_uci(uci)
         if move not in board.legal_moves or not board.is_castling(move):
             raise RuntimeError(f"Castling fixture is not legal: {uci}")
