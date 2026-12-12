@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Daily mixed tactical trap Reel: legal Lichess line, Stockfish 19 verified, animated 30fps.
-Production rerun trigger: 2026-12-12; clean fast-motion render."""
+"""Daily mixed tactical trap Reel: legal Lichess line, Stockfish 19 verified, fast-paced 30fps render.
+Production rerun trigger: 2026-12-12; compact move timing based on solution length."""
 from __future__ import annotations
 import csv,io,json,os,random,hashlib,zipfile,subprocess,shlex,math,wave,struct
 from pathlib import Path
@@ -203,7 +203,7 @@ def main():
    ok,rows,note=verify(p,engine)
    if ok:chosen=p;break
   if chosen is None:raise RuntimeError("No fresh tactical puzzle passed Stockfish verification.")
-  title,hook=THEMES[chosen["theme"]];b=chess.Board(chosen["fen"]);states=[(b.copy(),None,0,"Position ready",None)]
+  title,hook=THEMES[chosen["theme"]];DURATION=max(10,min(30,round(2.5*(len(chosen["moves"])+1))));b=chess.Board(chosen["fen"]);states=[(b.copy(),None,0,"Position ready",None)]
   for i,u in enumerate(chosen["moves"]):
    m=chess.Move.from_uci(u)
    if m not in b.legal_moves:raise RuntimeError("Illegal final replay")
@@ -228,7 +228,7 @@ def main():
      cap_sq=last.to_square
      if prev.is_en_passant(last):cap_sq=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
      captured=prev.piece_at(cap_sq)
-   anim=max(1,min(round(.52*FPS),end-start));fade=max(1,round(.30*FPS))
+   anim=max(1,min(round(.90*FPS),end-start));fade=max(1,round(.42*FPS))
    # Trigger the wooden move/capture sound exactly when the moving piece reaches its destination.
    if prev is not None:
     kind = "checkmate" if pos.is_checkmate() else "castle" if prev.is_castling(last) else "capture" if prev.is_capture(last) else "move"
