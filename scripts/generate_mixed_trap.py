@@ -126,15 +126,19 @@ def draw(b,last,moving,capture,ply,total,title,score):
     sp=sprite(pc);im.paste(sp,(x+(CELL-112)//2,y+(CELL-112)//2),sp)
  if capture:
   pc,sq,pr=capture;cx=LEFT+(chess.square_file(sq)+.5)*CELL;cy=TOP+(7-chess.square_rank(sq)+.5)*CELL
-  sz=max(1,int(112*(1-.72*pr)));sp=sprite(pc,sz).copy();a=int(255*(1-pr));sp.putalpha(sp.getchannel("A").point(lambda v:v*a//255));im.paste(sp,(int(cx-sz/2),int(cy-sz/2)),sp)
+  eased=pr*pr*(3-2*pr)
+  sz=max(1,int(112*(1-.48*eased)));sp=sprite(pc,sz).copy()
+  sp=sp.rotate(-18*pr,resample=Image.Resampling.BICUBIC,expand=True)
+  a=int(255*(1-eased));sp.putalpha(sp.getchannel("A").point(lambda v:v*a//255))
+  im.paste(sp,(int(cx-sp.width/2),int(cy-sz/2-26*pr)),sp)
   d=ImageDraw.Draw(im)
-  # A sharp contact flash and short radial sparks make the attack readable.
-  impact=max(0.0,1.0-pr*2.8);rad=int(20+48*(1-impact))
-  d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),outline=(255,224,153),width=max(1,int(7*impact)))
-  d.ellipse((cx-rad//2,cy-rad//2,cx+rad//2,cy+rad//2),outline=(233,190,96),width=max(1,int(4*impact)))
+  # Longer, brighter impact burst so the capture reads clearly on a phone.
+  impact=max(0.0,1.0-pr*2.0);rad=int(18+52*pr)
+  d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),outline=(255,232,174),width=max(1,int(8*impact)))
+  d.ellipse((cx-rad//2,cy-rad//2,cx+rad//2,cy+rad//2),outline=(233,190,96),width=max(1,int(5*impact)))
   for angle in range(0,360,45):
-   a=math.radians(angle);r1=rad+5;r2=rad+int(15*impact)
-   if impact>0.08:d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,cx+math.cos(a)*r2,cy+math.sin(a)*r2),fill=(255,224,153),width=max(1,int(3*impact)))
+   a=math.radians(angle);r1=rad+4;r2=rad+int(22*impact)
+   if impact>0.06:d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,cx+math.cos(a)*r2,cy+math.sin(a)*r2),fill=(255,232,174),width=max(1,int(4*impact)))
  if moving:
   for pc,src,dst,pr in moving:
    fx,fy=chess.square_file(src),chess.square_rank(src);tx,ty=chess.square_file(dst),chess.square_rank(dst)
@@ -194,7 +198,7 @@ def main():
      cap_sq=last.to_square
      if prev.is_en_passant(last):cap_sq=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
      captured=prev.piece_at(cap_sq)
-   anim=max(1,min(round(.80*FPS),end-start));fade=max(1,round(.24*FPS))
+   anim=max(1,min(round(.80*FPS),end-start));fade=max(1,round(.45*FPS))
    score=rows[ply-1]["score"] if ply and ply-1<len(rows) else "Stockfish 19 verified"
    for n in range(start,end):
     moving_now=None;effect=None
