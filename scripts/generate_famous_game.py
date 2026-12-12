@@ -458,7 +458,16 @@ def main():
             raw_progress=min(1.0,(frame_no-start+1)/animation_frames)
             # Quintic smootherstep: zero velocity/acceleration at both endpoints.
             progress=raw_progress*raw_progress*raw_progress*(raw_progress*(raw_progress*6-15)+10)
-            animated=[(item[0],item[1],item[2],progress,item[4] if len(item)>4 else 0) for item in moving]
+            if previous.is_castling(last):
+                # Production castling choreography: king clears the path before rook starts.
+                king_raw=min(1.0,raw_progress/0.55)
+                rook_raw=max(0.0,min(1.0,(raw_progress-0.55)/0.45))
+                king_progress=king_raw*king_raw*king_raw*(king_raw*(king_raw*6-15)+10)
+                rook_progress=rook_raw*rook_raw*rook_raw*(rook_raw*(rook_raw*6-15)+10)
+                animated=[(moving[0][0],moving[0][1],moving[0][2],king_progress),
+                          (moving[1][0],moving[1][1],moving[1][2],rook_progress,moving[1][4])]
+            else:
+                animated=[(item[0],item[1],item[2],progress,item[4] if len(item)>4 else 0) for item in moving]
             # Begin the capture impact only AFTER the attacker has arrived.
             capture_progress=max(0.0,min(1.0,(frame_no-(start+animation_frames)+1)/capture_fade_frames))
             capture_effect=(captured_piece,capture_square,capture_progress) if captured_piece is not None else None
