@@ -127,7 +127,14 @@ def draw(b,last,moving,capture,ply,total,title,score):
  if capture:
   pc,sq,pr=capture;cx=LEFT+(chess.square_file(sq)+.5)*CELL;cy=TOP+(7-chess.square_rank(sq)+.5)*CELL
   sz=max(1,int(112*(1-.72*pr)));sp=sprite(pc,sz).copy();a=int(255*(1-pr));sp.putalpha(sp.getchannel("A").point(lambda v:v*a//255));im.paste(sp,(int(cx-sz/2),int(cy-sz/2)),sp)
-  d=ImageDraw.Draw(im);rad=int(15+42*pr);d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),outline=(233,190,96),width=max(1,int(5*(1-pr))))
+  d=ImageDraw.Draw(im)
+  # A sharp contact flash and short radial sparks make the attack readable.
+  impact=max(0.0,1.0-pr*2.8);rad=int(20+48*(1-impact))
+  d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),outline=(255,224,153),width=max(1,int(7*impact)))
+  d.ellipse((cx-rad//2,cy-rad//2,cx+rad//2,cy+rad//2),outline=(233,190,96),width=max(1,int(4*impact)))
+  for angle in range(0,360,45):
+   a=math.radians(angle);r1=rad+5;r2=rad+int(15*impact)
+   if impact>0.08:d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,cx+math.cos(a)*r2,cy+math.sin(a)*r2),fill=(255,224,153),width=max(1,int(3*impact)))
  if moving:
   for pc,src,dst,pr in moving:
    fx,fy=chess.square_file(src),chess.square_rank(src);tx,ty=chess.square_file(dst),chess.square_rank(dst)
