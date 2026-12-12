@@ -168,11 +168,20 @@ def main():
     pc=prev.piece_at(last.from_square)
     if pc is None:raise RuntimeError("Animation source square empty")
     moving=[(pc,last.from_square,last.to_square,0)]
+    # During castling, animate the rook in sync with the king.
+    if prev.is_castling(last):
+     rank=chess.square_rank(last.from_square)
+     kingside=chess.square_file(last.to_square)>chess.square_file(last.from_square)
+     rook_from=chess.square(7 if kingside else 0,rank)
+     rook_to=chess.square(chess.square_file(last.to_square)-1 if kingside else chess.square_file(last.to_square)+1,rank)
+     rook_piece=prev.piece_at(rook_from)
+     if rook_piece is None:raise RuntimeError("Castling rook missing")
+     moving.append((rook_piece,rook_from,rook_to,0))
     if prev.is_capture(last):
      cap_sq=last.to_square
      if prev.is_en_passant(last):cap_sq=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
      captured=prev.piece_at(cap_sq)
-   anim=max(1,min(round(.50*FPS),end-start));fade=max(1,round(.24*FPS))
+   anim=max(1,min(round(.80*FPS),end-start));fade=max(1,round(.24*FPS))
    score=rows[ply-1]["score"] if ply and ply-1<len(rows) else "Stockfish 19 verified"
    for n in range(start,end):
     moving_now=None;effect=None
