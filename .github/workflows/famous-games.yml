@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "30 5 * * *" # 11:00 Asia/Kolkata
   workflow_dispatch:
+    inputs:
+      force_regenerate:
+        description: 'Rebuild today even if a Reel is already published'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -30,11 +36,14 @@ jobs:
           from datetime import datetime
           from pathlib import Path
           from zoneinfo import ZoneInfo
+          import os
           today=datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+          force=os.getenv("FORCE_REGENERATE","false").lower()=="true"
           history=json.loads(Path("data/famous_games_history.json").read_text()) if Path("data/famous_games_history.json").exists() else {"dates":[]}
-          should_generate=today not in history.get("dates",[])
+          should_generate=force or today not in history.get("dates",[])
           with open(__import__("os").environ["GITHUB_OUTPUT"],"a") as output:
               output.write("should_generate="+str(should_generate).lower()+"\n")
+          print("Force regeneration:",force)
           print("New daily game required:",should_generate)
           PY
       - name: Set up Python
@@ -51,14 +60,23 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1
           npm install --no-save --no-package-lock stockfish@19.0.1
-      - name: Generate wooden chess sound effects
+      - name: Verify production Lichess sound assets
         if: steps.daily_lock.outputs.should_generate == 'true'
         run: |
-          python scripts/create_chess_sfx.py
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.lichess_sfx import SOUND_FILES
+          for kind, name in SOUND_FILES.items():
+              path = Path("assets/sfx") / name
+              if not path.is_file() or path.stat().st_size < 100:
+                  raise SystemExit(f"Missing production sound: {path}")
+              print(f"Using {kind}: {path} ({path.stat().st_size} bytes)")
+          PY
       - name: Generate and validate one complete famous game Reel
         if: steps.daily_lock.outputs.should_generate == 'true'
         env:
           OUTPUT_DIR: dist/famous
+          FORCE_REGENERATE: ${{ inputs.force_regenerate }}
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
         run: python scripts/generate_famous_game.py
       - name: Run fail-closed PGN, Stockfish, video and ZIP quality gate
