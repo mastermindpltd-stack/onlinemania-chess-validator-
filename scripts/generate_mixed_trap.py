@@ -154,19 +154,13 @@ def draw(b,last,moving,capture,ply,total,title,score,notation=None):
     sp=sprite(pc);im.paste(sp,(x+(CELL-112)//2,y+(CELL-112)//2),sp)
  if capture:
   pc,sq,pr=capture;cx=LEFT+(chess.square_file(sq)+.5)*CELL;cy=TOP+(7-chess.square_rank(sq)+.5)*CELL
-  eased=pr*pr*(3-2*pr)
-  sz=max(1,int(112*(1-.48*eased)));sp=sprite(pc,sz).copy()
-  sp=sp.rotate(-18*pr,resample=Image.Resampling.BICUBIC,expand=True)
-  a=int(255*(1-eased));sp.putalpha(sp.getchannel("A").point(lambda v:v*a//255))
-  im.paste(sp,(int(cx-sp.width/2),int(cy-sz/2-26*pr)),sp)
-  d=ImageDraw.Draw(im)
-  # Longer, brighter impact burst so the capture reads clearly on a phone.
-  impact=max(0.0,1.0-pr*2.0);rad=int(18+52*pr)
-  d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),outline=(255,232,174),width=max(1,int(8*impact)))
-  d.ellipse((cx-rad//2,cy-rad//2,cx+rad//2,cy+rad//2),outline=(233,190,96),width=max(1,int(5*impact)))
+  # Do not redraw captured pieces; show only a short impact burst.
+  impact=max(0.0,1.0-pr);rad=int(24+34*pr)
+  d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),outline=(255,232,174),width=max(1,int(7*impact)))
+  d.ellipse((cx-rad//2,cy-rad//2,cx+rad//2,cy+rad//2),outline=(233,190,96),width=max(1,int(4*impact)))
   for angle in range(0,360,45):
-   a=math.radians(angle);r1=rad+4;r2=rad+int(22*impact)
-   if impact>0.06:d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,cx+math.cos(a)*r2,cy+math.sin(a)*r2),fill=(255,232,174),width=max(1,int(4*impact)))
+   a=math.radians(angle);r1=rad+4;r2=rad+int(18*impact)
+   if impact>0.06:d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,cx+math.cos(a)*r2,cy+math.sin(a)*r2),fill=(255,232,174),width=max(1,int(3*impact)))
  if moving:
   for pc,src,dst,pr in moving:
    fx,fy=chess.square_file(src),chess.square_rank(src);tx,ty=chess.square_file(dst),chess.square_rank(dst)
@@ -253,10 +247,17 @@ def main():
      moving_now=[(pc,a,z,e) for pc,a,z,_ in moving]
      cp=max(0,min(1,(n-(start+anim)+1)/fade))
      if captured:effect=(captured,cap_sq,cp)
-    draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score,notation).save(frames/f"frame_{n:05d}.jpg",quality=91)
-  sfx=OUT/"wooden_moves.wav";make_audio_timeline(audio_events,sfx)
-  video=OUT/"mixed_trap_reel.mp4"
-  subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.jpg"),"-i",str(sfx),"-t",str(DURATION),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
+    draw(pos,last,moving_now,effect,ply,len(chosen["move   for n in range(start,end):
+    moving_now=None;effect=None
+    if moving:
+     raw=min(1,(n-start+1)/anim)
+     if raw < 1.0:
+      e=1-(1-raw)**3
+      moving_now=[(pc,a,z,e) for pc,a,z,_ in moving]
+     elif captured:
+      cp=max(0,min(1,(n-(start+anim)+1)/max(1,round(.18*FPS))))
+      if cp < 1.0:effect=(captured,cap_sq,cp)
+    draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score,notation).save(frames/f"frame_{n:05d}.jpg",quality=91)"aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
   for f in frames.glob("*.jpg"):f.unlink()
   frames.rmdir()
   meta={"date":TODAY,"puzzle_id":chosen["id"],"theme":chosen["theme"],"title":title,"hook":hook,"side_to_play":"White" if chosen["side"] else "Black","rating":chosen["rating"],"moves_san":chosen["san"],"moves_uci":chosen["moves"],"duration_seconds":DURATION,"fps":FPS,"board_size":BOARD,"stockfish":"Stockfish 19 depth-15 top move and full continuation verified","analysis":rows,"file":f"ONLINEMANIA_MIXED_TRAP_{TODAY.replace('-','')}.zip"}
