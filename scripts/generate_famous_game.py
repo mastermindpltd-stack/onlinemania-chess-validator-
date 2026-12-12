@@ -262,22 +262,8 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
 
 
 def make_sfx(path,seconds,events):
-    rate=44100;n=int(rate*seconds)
-    buf=[0.0]*n
-    random.seed(2026)
-    for when,kind in events:
-        start=int(when*rate);dur=.23 if kind=="capture" else .18
-        for i in range(min(int(dur*rate),n-start)):
-            t=i/rate
-            noise=random.uniform(-1,1)*math.exp(-t*125)*.13
-            tone=(math.sin(2*math.pi*118*t)*math.exp(-t/.095)*.25+
-                  math.sin(2*math.pi*184*t)*math.exp(-t/.07)*.20+
-                  math.sin(2*math.pi*286*t)*math.exp(-t/.042)*.12)
-            buf[start+i]+=math.tanh((noise+tone)*1.7)*.68
-    with wave.open(str(path),"wb") as w:
-        w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate)
-        import struct
-        w.writeframes(b"".join(struct.pack("<h",int(max(-1,min(1,x))*32767)) for x in buf))
+    from lichess_sfx import make_audio_timeline as render_sfx
+    render_sfx(events, seconds, path)
 
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
@@ -298,8 +284,10 @@ def main():
         interval = 90.0 / len(states)
         move_start = 90.0 * idx / len(states)
         move_arrival = move_start + min(0.80, interval)
-        sound_events.append((move_arrival,"capture" if is_capture else "move"))
+        sound_kind = "castle" if board.is_castling(mv) else "capture" if is_capture else "move"
         board.push(mv)
+        if board.is_checkmate(): sound_kind = "checkmate"
+        sound_events.append((move_arrival,sound_kind))
         states.append((board.copy(),mv,idx+1,notation))
     result=headers.get("Result","*")
     if result not in ("1-0","0-1","1/2-1/2"):raise RuntimeError("Game result is incomplete.")
