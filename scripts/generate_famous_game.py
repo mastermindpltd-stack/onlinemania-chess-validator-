@@ -275,6 +275,23 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
                        int(cx+shadow_w/2), int(cy+46+shadow_w/9)), fill=(65,43,27))
             sprite = piece_sprite(moving_piece,104)
             im.paste(sprite,(int(cx-52),int(cy-52-lift)),sprite)
+    # Show the move direction only after the piece has landed; keep it off during travel.
+    if last_move and not moving_pieces:
+        sx = LEFT + (chess.square_file(last_move.from_square) + 0.5) * CELL
+        sy = TOP + (7 - chess.square_rank(last_move.from_square) + 0.5) * CELL
+        ex = LEFT + (chess.square_file(last_move.to_square) + 0.5) * CELL
+        ey = TOP + (7 - chess.square_rank(last_move.to_square) + 0.5) * CELL
+        dx, dy = ex-sx, ey-sy
+        length = max(1.0, math.hypot(dx,dy))
+        ux, uy = dx/length, dy/length
+        ex -= ux*38; ey -= uy*38
+        px, py = -uy, ux
+        head = 30
+        d.line((sx,sy,ex,ey), fill=(255,213,105), width=11)
+        d.polygon(((ex+ux*head,ey+uy*head),
+                   (ex-ux*head*.65+px*head*.8,ey-uy*head*.65+py*head*.8),
+                   (ex-ux*head*.65-px*head*.8,ey-uy*head*.65-py*head*.8)),
+                  fill=(255,213,105))
     draw_check_attack(board, im)
     # Highlight newly created tactical attacks: direct attacks and discovered lines.
     # Compare with the position before the move so old, unrelated attacks stay hidden.
