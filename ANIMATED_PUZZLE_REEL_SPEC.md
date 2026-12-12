@@ -43,3 +43,19 @@ Match the supplied chess-explainer Reel:
 - Board remains full-frame and readable on mobile.
 - No solution leaks into the public challenge segment.
 - Sample preview must be visually approved before enabling schedule or publication.
+
+## Clean visual / minimalism rules (mandatory)
+- Keep the frame calm, premium, and uncluttered. Every element must help solve, understand, or follow the puzzle.
+- The chessboard is the hero: one large, complete, centered 8x8 board with generous clear space around it.
+- Use only one short headline at a time and one concise explanation line at a time.
+- Show only the current move arrow/highlight; remove old arrows and highlights when the next move begins.
+- No decorative badges, floating icons, emoji, stickers, unnecessary borders, card stacks, fake UI, gradients behind the board, or visual filler.
+- No persistent move list, statistics, ratings, hashtags, or extra labels on the video.
+- Coordinates should be subtle and shown only if they remain legible without shrinking the board.
+- Use one consistent typeface family, restrained weights, and a maximum of two text sizes per scene.
+- Keep captions short, with enough contrast and safe margins. Never cover squares or pieces.
+- Use sound only when it reinforces a move, capture, check, or checkmate. No loud or repetitive effects.
+- Transitions must be simple and smooth; no zoom shake, flashy particle effects, or distracting camera movement.
+- CTA appears once at the end, small and clear.
+- If an element does not improve puzzle comprehension or viewer retention, omit it.
+
