@@ -275,7 +275,7 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
                        int(cx+shadow_w/2), int(cy+46+shadow_w/9)), fill=(65,43,27))
             sprite = piece_sprite(moving_piece,104)
             im.paste(sprite,(int(cx-52),int(cy-52-lift)),sprite)
- draw_check_attack(pos, im)
+    draw_check_attack(board, im)
     for f in range(8):d.text((LEFT+f*CELL+CELL-23,TOP+BOARD+8),"abcdefgh"[f],font=font(15,True),fill=COLORS["gold"])
     for r in range(8):d.text((LEFT-25,TOP+r*CELL+8),str(8-r),font=font(15,True),fill=COLORS["gold"])
     d.rounded_rectangle((70,TOP+BOARD+55,1010,TOP+BOARD+210),radius=22,fill="#1B2C25",outline="#9B7D48",width=2)
