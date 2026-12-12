@@ -130,7 +130,7 @@ def draw_check_attack(board, im):
     y = TOP + (7-chess.square_rank(king_sq))*CELL
     d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
 
-def draw(b,last,moving,capture,ply,total,title,score,notation):
+def draw(b,last,moving,capture,ply,total,title,score,notation=None):
  im=Image.new("RGB",(W,H),BG);d=ImageDraw.Draw(im)
  for y in range(H):
   g=max(0,8-int(abs(y-850)/145));d.line((0,y,W,y),fill=(11,33+g,26+g//2))
