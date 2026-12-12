@@ -49,6 +49,8 @@ CELL=BOARD//8
 COLORS={"light":"#E7D5B5","dark":"#9A6847","gold":"#D6B46C","ink":"#F7F0E2","muted":"#B7B0A2","bg":"#101B18"}
 CACHE={}
 CASTLING_ROOK_ARC_PIXELS=125
+MOVE_ANIMATION_SECONDS=0.38
+CAPTURE_FADE_SECONDS=0.18
 
 def castling_progress(raw_progress):
     """Return king-first, rook-second eased progress for production castling."""
@@ -373,8 +375,9 @@ def main():
         # Match the SFX to the end of the on-screen piece travel, not the end of its hold.
         interval = 90.0 / max(1, len(moves))
         move_start = interval * idx
-        move_arrival = move_start + min(0.80, interval)
         sound_kind = "castle" if board.is_castling(mv) else "capture" if is_capture else "move"
+        travel_seconds = 0.80 if board.is_castling(mv) else MOVE_ANIMATION_SECONDS
+        move_arrival = move_start + min(travel_seconds, interval)
         board.push(mv)
         if board.is_checkmate(): sound_kind = "checkmate"
         sound_events.append((move_arrival,sound_kind))
@@ -446,8 +449,9 @@ def main():
         frame_total=max(1,end-start)
         # 30fps movement with quintic smootherstep easing. The captured piece
         # remains fully present until the attacker reaches its destination.
-        animation_frames=max(1,min(round(0.80*fps),frame_total))
-        capture_fade_frames=max(1,round(0.45*fps))
+        travel_seconds = 0.80 if previous.is_castling(last) else MOVE_ANIMATION_SECONDS
+        animation_frames=max(1,min(round(travel_seconds*fps),frame_total))
+        capture_fade_frames=max(1,round(CAPTURE_FADE_SECONDS*fps))
         for frame_no in range(start,end):
             raw_progress=min(1.0,(frame_no-start+1)/animation_frames)
             # Quintic smootherstep: zero velocity/acceleration at both endpoints.
