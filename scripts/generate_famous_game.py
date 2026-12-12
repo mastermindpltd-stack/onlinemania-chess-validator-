@@ -265,30 +265,11 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             arc_pixels = item[4] if len(item) > 4 else 0
             fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
             tx, ty = chess.square_file(to_sq), chess.square_rank(to_sq)
-            # Two faint trailing silhouettes add a sense of speed without
-            # obscuring the actual Staunton piece or changing the board.
-            for trail_distance, trail_alpha in ((0.16, 34), (0.30, 20)):
-                trail_progress=max(0.0,progress-trail_distance)
-                # Trail silhouettes fade out as the piece reaches the target;
-                # no stationary ghost remains during the post-move hold.
-                visible_alpha=int(trail_alpha*min(1.0,max(0.0,(1.0-progress)*3.0)))
-                if trail_progress <= 0 or visible_alpha <= 0:
-                    continue
-                trail_x=LEFT+(fx+0.5+(tx-fx)*trail_progress)*CELL
-                trail_arc_factor=max(0.0,min(1.0,trail_progress/0.08,(1.0-trail_progress)/0.03)) if arc_pixels else 0.0
-                trail_y=TOP+(7-fy+(fy-ty)*trail_progress)*CELL-(arc_pixels*trail_arc_factor)
-                ghost=piece_sprite(moving_piece,104).copy()
-                ghost.putalpha(ghost.getchannel("A").point(lambda value: value*visible_alpha//255))
-                im.paste(ghost,(int(trail_x-52),int(trail_y-52)),ghost)
+            # Match Mixed Trap: one clean sprite, no ghost trails or dark
+            # contact oval. Keep the piece visually crisp on the 900px board.
             cx = LEFT + (fx + 0.5 + (tx-fx)*progress) * CELL
             cy = TOP + (7-fy + (fy-ty)*progress) * CELL
-            # Subtle lift arc and soft contact shadow create a grounded, physical move.
-            arc_factor=max(0.0,min(1.0,progress/0.08,(1.0-progress)/0.03)) if arc_pixels else 0.0
-            lift = 17 * math.sin(math.pi * progress) + arc_pixels * arc_factor
-            d = ImageDraw.Draw(im)
-            shadow_w = int(64 - 9 * math.sin(math.pi * progress))
-            d.ellipse((int(cx-shadow_w/2), int(cy+37-shadow_w/9),
-                       int(cx+shadow_w/2), int(cy+46+shadow_w/9)), fill=(65,43,27))
+            lift = 10 * math.sin(math.pi * progress)
             sprite = piece_sprite(moving_piece,104)
             im.paste(sprite,(int(cx-52),int(cy-52-lift)),sprite)
     # Show the move direction only after the piece has landed; keep it off during travel.
@@ -308,10 +289,12 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
                    (ex-ux*head*.65+px*head*.8,ey-uy*head*.65+py*head*.8),
                    (ex-ux*head*.65-px*head*.8,ey-uy*head*.65-py*head*.8)),
                   fill=(255,213,105))
-    draw_check_attack(board, im)
+    # Like Mixed Trap, defer tactical overlays until the moving piece lands.
+    if not moving_pieces:
+        draw_check_attack(board, im)
     # Highlight newly created tactical attacks: direct attacks and discovered lines.
     # Compare with the position before the move so old, unrelated attacks stay hidden.
-    if last_move:
+    if last_move and not moving_pieces:
         before = previous_board
         after = board
         if before is not None:
