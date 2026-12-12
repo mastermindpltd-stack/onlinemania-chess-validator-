@@ -198,26 +198,28 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
         captured_piece, capture_square, progress = capture_effect
         cx = LEFT + (chess.square_file(capture_square) + 0.5) * CELL
         cy = TOP + (7 - chess.square_rank(capture_square) + 0.5) * CELL
-        scale = max(1, int(104 * (1.0 - 0.72 * progress)))
+        eased = progress*progress*(3-2*progress)
+        scale = max(1, int(104 * (1.0 - 0.48 * eased)))
         sprite = piece_sprite(captured_piece, scale).copy()
-        alpha = int(255 * (1.0 - progress))
+        sprite = sprite.rotate(-18*progress, resample=Image.Resampling.BICUBIC, expand=True)
+        alpha = int(255 * (1.0 - eased))
         sprite.putalpha(sprite.getchannel("A").point(lambda value: value * alpha // 255))
-        im.paste(sprite, (int(cx-scale/2), int(cy-scale/2)), sprite)
+        im.paste(sprite, (int(cx-sprite.width/2), int(cy-scale/2-24*progress)), sprite)
         d = ImageDraw.Draw(im)
-        radius = int(18 + 42 * progress)
-        # Brief impact flash, expanding rings and radial sparks at contact.
-        impact=max(0.0,1.0-progress*2.8)
+        radius = int(18 + 52 * progress)
+        # Longer, brighter impact burst; the captured piece pops upward as it fades.
+        impact=max(0.0,1.0-progress*2.0)
         d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
-                  outline=(255,224,153), width=max(1, int(7*impact)))
+                  outline=(255,232,174), width=max(1, int(8*impact)))
         inner=max(5,int(radius*0.58))
         d.ellipse((cx-inner,cy-inner,cx+inner,cy+inner),
-                  outline=(233,190,96),width=max(1,int(4*impact)))
+                  outline=(233,190,96),width=max(1,int(5*impact)))
         for angle in range(0,360,45):
-            a=math.radians(angle);r1=radius+5;r2=radius+int(15*impact)
-            if impact>0.08:
+            a=math.radians(angle);r1=radius+4;r2=radius+int(22*impact)
+            if impact>0.06:
                 d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,
                         cx+math.cos(a)*r2,cy+math.sin(a)*r2),
-                       fill=(255,224,153),width=max(1,int(3*impact)))
+                       fill=(255,232,174),width=max(1,int(4*impact)))
     if moving_pieces:
         for moving_piece, from_sq, to_sq, progress in moving_pieces:
             fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
@@ -361,7 +363,7 @@ def main():
         # 30fps movement with quintic smootherstep easing. The captured piece
         # remains fully present until the attacker reaches its destination.
         animation_frames=max(1,min(round(0.80*fps),frame_total))
-        capture_fade_frames=max(1,round(0.24*fps))
+        capture_fade_frames=max(1,round(0.45*fps))
         for frame_no in range(start,end):
             raw_progress=min(1.0,(frame_no-start+1)/animation_frames)
             # Quintic smootherstep: zero velocity/acceleration at both endpoints.
