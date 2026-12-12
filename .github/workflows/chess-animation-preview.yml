@@ -7,6 +7,8 @@ on:
       - "scripts/preview_chess_animations.py"
       - "scripts/generate_mixed_trap.py"
       - "scripts/generate_famous_game.py"
+      - "scripts/lichess_sfx.py"
+      - "assets/sfx/*.mp3"
       - ".github/workflows/chess-animation-preview.yml"
 permissions:
   contents: read
@@ -14,7 +16,7 @@ permissions:
 jobs:
   render-preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,19 +27,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1 zstandard
-      - name: Render both production-style movement previews
+      - name: Render both audio-enabled previews
         env:
           PREVIEW_DIR: dist/chess-animation-preview
         run: |
           PYTHONPATH=scripts python scripts/preview_chess_animations.py
           for video in dist/chess-animation-preview/*_movement_preview.mp4; do
             test -s "$video"
+            ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0 "$video" | grep -qx audio
             ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate -of json "$video"
           done
       - name: Upload both preview videos
         uses: actions/upload-artifact@v4
         with:
-          name: ONLINEMANIA_CHESS_ANIMATION_PREVIEW_${{ github.run_id }}
+          name: ONLINEMANIA_CHESS_ANIMATION_AUDIO_PREVIEW_${{ github.run_id }}
           path: dist/chess-animation-preview/*_movement_preview.mp4
           if-no-files-found: error
           retention-days: 7
