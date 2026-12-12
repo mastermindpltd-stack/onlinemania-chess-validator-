@@ -119,7 +119,7 @@ def render_famous():
         for j in range(SLOT):
             p=ease(min(1,(j+1)/travel));cp=max(0,min(1,(j-travel+1)/FADE))
             effect=(captured,cap_sq,cp) if captured and cp>0 else None
-            im=draw_famous(pos,mv,ply,white,black,event,"2024",game.headers["Result"],san,[(a,b,c,p) for a,b,c,_ in moving],effect)
+            im=draw_famous(pos,mv,ply,white,black,event,"2024",game.headers["Result"],san,[(a,b,c,p) for a,b,c,_ in moving],effect,prev)
             im.save(frames/f"frame_{n:05d}.png");n+=1
     out=OUT/"famous_game_production_positions.mp4"
     video_from_frames(frames,out)
