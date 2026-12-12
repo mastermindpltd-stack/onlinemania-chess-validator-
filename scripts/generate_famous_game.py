@@ -276,6 +276,28 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             sprite = piece_sprite(moving_piece,104)
             im.paste(sprite,(int(cx-52),int(cy-52-lift)),sprite)
     draw_check_attack(board, im)
+    # Highlight every enemy piece directly attacked by the piece that just moved.
+    # This makes ordinary tactical attacks visible, not only checks on the king.
+    if last_move:
+        moved = board.piece_at(last_move.to_square)
+        if moved:
+            attacked = []
+            for target in board.piece_map():
+                victim = board.piece_at(target)
+                if victim and victim.color != moved.color and board.is_attacked_by(moved.color, target):
+                    attackers = list(board.attackers(moved.color, target))
+                    if last_move.to_square in attackers:
+                        attacked.append(target)
+            if attacked:
+                attack_draw = ImageDraw.Draw(im)
+                sx = LEFT + (chess.square_file(last_move.to_square) + 0.5) * CELL
+                sy = TOP + (7 - chess.square_rank(last_move.to_square) + 0.5) * CELL
+                for target in attacked:
+                    tx = LEFT + (chess.square_file(target) + 0.5) * CELL
+                    ty = TOP + (7 - chess.square_rank(target)) * CELL
+                    attack_draw.line((sx, sy, tx, ty), fill=(255, 213, 105), width=5)
+                    attack_draw.ellipse((tx+CELL*0.22, ty+CELL*0.22, tx+CELL*0.78, ty+CELL*0.78),
+                                        outline=(255, 225, 130), width=6)
     for f in range(8):d.text((LEFT+f*CELL+CELL-23,TOP+BOARD+8),"abcdefgh"[f],font=font(15,True),fill=COLORS["gold"])
     for r in range(8):d.text((LEFT-25,TOP+r*CELL+8),str(8-r),font=font(15,True),fill=COLORS["gold"])
     d.rounded_rectangle((70,TOP+BOARD+55,1010,TOP+BOARD+210),radius=22,fill="#1B2C25",outline="#9B7D48",width=2)
