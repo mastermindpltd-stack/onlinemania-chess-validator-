@@ -217,6 +217,13 @@ def main() -> None:
         clip_duration = duration(clip)
         if abs(clip_duration - 22.5) > 0.20:
             raise RuntimeError(f"{clip.name} duration is {clip_duration:.3f}s, expected 22.5s")
+        clip_info = json.loads(subprocess.check_output([
+            "ffprobe", "-v", "error", "-show_entries",
+            "stream=codec_type,r_frame_rate,width,height", "-of", "json", str(clip)
+        ], text=True))
+        clip_video = next(s for s in clip_info["streams"] if s.get("codec_type") == "video")
+        if (clip_video.get("width"), clip_video.get("height"), clip_video.get("r_frame_rate")) != (1080, 1920, "30/1"):
+            raise RuntimeError(f"{clip.name} must be 1080x1920 at 30fps; got {clip_video}")
 
     continuity_checks = check_clip_continuity(master)
     frame_count = check_visual_frames()
