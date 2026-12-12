@@ -3,7 +3,7 @@
 from pathlib import Path
 import os, subprocess
 import chess
-from generate_famous_game import draw_board
+from generate_famous_game import draw_board, CASTLING_ROOK_ARC_PIXELS
 from lichess_sfx import make_audio_timeline
 
 OUT=Path(os.getenv("PREVIEW_DIR","dist/famous-preview"))
@@ -56,7 +56,8 @@ for idx,(pos,last,notation) in enumerate(states):
         rook_piece=previous.piece_at(rook_from)
         if rook_piece is None:
             raise RuntimeError("Castling fixture is missing its rook")
-        moving.append((rook_piece,rook_from,rook_to,0.0))
+        arc_direction = 1 if rank == 0 else -1
+        moving.append((rook_piece,rook_from,rook_to,0.0,arc_direction*CASTLING_ROOK_ARC_PIXELS))
     capture_square=last.to_square
     captured=previous.piece_at(capture_square)
     if previous.is_en_passant(last):
@@ -74,7 +75,7 @@ for idx,(pos,last,notation) in enumerate(states):
             king_eased=king_raw*king_raw*king_raw*(king_raw*(king_raw*6-15)+10)
             rook_eased=rook_raw*rook_raw*rook_raw*(rook_raw*(rook_raw*6-15)+10)
             animated=[(moving[0][0],moving[0][1],moving[0][2],king_eased),
-                      (moving[1][0],moving[1][1],moving[1][2],rook_eased)]
+                      (moving[1][0],moving[1][1],moving[1][2],rook_eased,moving[1][4])]
         else:
             animated=[(p,a,b,eased) for p,a,b,_ in moving]
         capture_progress=max(0.0,min(1.0,(n-(start+animation_frames)+1)/fade_frames))
