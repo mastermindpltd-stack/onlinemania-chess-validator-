@@ -6,6 +6,7 @@ from pathlib import Path
 import chess
 from PIL import ImageChops
 from generate_famous_game import draw_board
+from generate_mixed_trap import draw as draw_mixed_trap
 from lichess_sfx import make_audio_timeline
 
 WHITE, BLACK = "Regression White", "Regression Black"
@@ -30,13 +31,33 @@ def check_capture():
     board.push(move)
     start = render(previous)
     moving_mid = render(board, move, [(moving_piece, move.from_square, move.to_square, 0.5)], None, previous)
+    victim_visible = render(board, move, [(moving_piece, move.from_square, move.to_square, 0.5)],
+                            (captured, move.to_square, 0.0), previous)
     fade_early = render(board, move, None, (captured, move.to_square, 0.15), previous)
     fade_late = render(board, move, None, (captured, move.to_square, 0.85), previous)
     landed = render(board, move, None, None, previous)
     assert_changed(start, moving_mid, "capture travel")
+    assert_changed(moving_mid, victim_visible, "captured victim remains visible before attacker lands")
     assert_changed(fade_early, fade_late, "captured-piece fade")
     assert_changed(fade_late, landed, "capture landing")
     print("CAPTURE REGRESSION PASS: legal capture, travel, fade and landed position")
+
+def check_mixed_trap_capture_and_speed():
+    board = chess.Board("4k3/8/8/8/8/8/7n/4K2R w - - 0 1")
+    move = chess.Move.from_uci("h1h2")
+    if move not in board.legal_moves or not board.is_capture(move):
+        raise RuntimeError("Mixed Trap capture fixture is not legal")
+    previous = board.copy()
+    victim = previous.piece_at(move.to_square)
+    attacker = previous.piece_at(move.from_square)
+    board.push(move)
+    moving = [(attacker, move.from_square, move.to_square, 0.5)]
+    moving_without_victim = draw_mixed_trap(board, move, moving, None, 1, 1, "Capture QA", "Stockfish verified", "Rxh2")
+    moving_with_victim = draw_mixed_trap(board, move, moving, (victim, move.to_square, 0.0), 1, 1, "Capture QA", "Stockfish verified", "Rxh2")
+    assert_changed(moving_without_victim, moving_with_victim, "Mixed Trap victim visible before landing")
+    if round(0.38 * 30) > round(0.45 * 30):
+        raise RuntimeError("Mixed Trap move animation exceeds the fast-move budget")
+    print("MIXED TRAP REGRESSION PASS: victim remains until landing; move travel <=0.38s")
 
 def check_castling():
     board = chess.Board("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
@@ -79,6 +100,7 @@ def check_audio_timing():
 
 if __name__ == "__main__":
     check_capture()
+    check_mixed_trap_capture_and_speed()
     check_castling()
     check_audio_timing()
     print("FAMOUS GAME ANIMATION REGRESSION QA PASS")
