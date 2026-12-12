@@ -73,7 +73,7 @@ def render_frame(board,images,heading,caption,arrow=None,move_anim=None):
             d.rectangle((x,y,x+CELL,y+CELL),fill=LIGHT if (rank+file)%2==0 else DARK)
     if arrow: draw_arrow(d,arrow[0],arrow[1])
     for sq,piece in board.piece_map().items():
-        if move_anim and sq==move_anim["from"] and move_anim["progress"]<1: continue
+        if move_anim and sq==move_anim["from"]: continue
         x,y=sqxy(sq); key=("w" if piece.color else "b")+piece.symbol().upper()
         im.paste(images[key],(x+8,y+8),images[key])
     if move_anim:
@@ -151,16 +151,16 @@ def main():
     (OUT/"private-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     answer={"puzzle_id":p["id"],"fen":p["fen"],"solution_uci":p["moves_uci"],"solution_san":sans,"verification":note}
     (OUT/"PRIVATE_ANSWER.json").write_text(json.dumps(answer,indent=2)+"\n",encoding="utf-8")
-    # Persist only after successful rendering and MP4 creation.
-    own.setdefault("used_ids",[]).append(p["id"]); own.setdefault("used_positions",[]).append(p["position_sig"]); own.setdefault("used_solutions",[]).append(p["solution_sig"])
-    own.update({"schema_version":1,"last_generated_utc":datetime.now(timezone.utc).isoformat()})
-    LEDGER.parent.mkdir(parents=True,exist_ok=True); LEDGER.write_text(json.dumps(own,indent=2)+"\n",encoding="utf-8")
     import subprocess as sp
     probe=sp.check_output(["ffprobe","-v","error","-show_entries","stream=width,height,r_frame_rate","-show_entries","format=duration","-of","json",str(mp4)],text=True)
     info=json.loads(probe); v=next(s for s in info["streams"] if s.get("codec_type","video")=="video")
     if v["width"]!=1080 or v["height"]!=1920 or v["r_frame_rate"]!="30/1": raise RuntimeError("Video QA failed")
     report={"status":"PASS","width":v["width"],"height":v["height"],"fps":v["r_frame_rate"],"duration":float(info["format"]["duration"]),"stockfish_verified":True,"lichess_puzzle_id":p["id"],"no_repeat_check":"PASS"}
-    (OUT/"qa-report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    (OUT/"qa-report.json").write_text(json.dumps(report,indent=2)+"\\n",encoding="utf-8")
+    # Persist only after render and media QA pass.
+    own.setdefault("used_ids",[]).append(p["id"]); own.setdefault("used_positions",[]).append(p["position_sig"]); own.setdefault("used_solutions",[]).append(p["solution_sig"])
+    own.update({"schema_version":1,"last_generated_utc":datetime.now(timezone.utc).isoformat()})
+    LEDGER.parent.mkdir(parents=True,exist_ok=True); LEDGER.write_text(json.dumps(own,indent=2)+"\\n",encoding="utf-8")
     print(json.dumps(report,indent=2))
 
 if __name__=="__main__": main()
