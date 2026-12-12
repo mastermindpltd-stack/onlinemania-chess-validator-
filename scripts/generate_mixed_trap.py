@@ -206,7 +206,7 @@ def main():
      raw=min(1,(n-start+1)/anim);e=raw*raw*raw*(raw*(raw*6-15)+10)
      moving_now=[(pc,a,z,e) for pc,a,z,_ in moving]
      cp=max(0,min(1,(n-(start+anim)+1)/fade))
-     if captured and cp>0:effect=(captured,cap_sq,cp)
+     if captured:effect=(captured,cap_sq,cp)
     draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score).save(frames/f"frame_{n:05d}.jpg",quality=91)
   video=OUT/"mixed_trap_reel.mp4"
   subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.jpg"),"-t",str(DURATION),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-movflags","+faststart",str(video)],check=True)
