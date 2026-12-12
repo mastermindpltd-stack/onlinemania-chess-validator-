@@ -212,7 +212,8 @@ def make_audio_timeline(events, path):
 
 def main():
  OUT.mkdir(parents=True,exist_ok=True);hist=readj(LEDGER,{"dates":[],"used_ids":[],"used_positions":[],"used_solutions":[]})
- if TODAY in hist.get("dates",[]):raise RuntimeError("Today's Mixed Trap already exists; duplicate prevented.")
+ force_regenerate=os.getenv("FORCE_REGENERATE","false").lower()=="true"
+ if TODAY in hist.get("dates",[]) and not force_regenerate:raise RuntimeError("Mixed Trap already exists today; set FORCE_REGENERATE=true to rebuild.")
  pool,hist=collect();engine=chess.engine.SimpleEngine.popen_uci(shlex.split(ENGINE))
  try:
   engine.configure({"Hash":256});chosen=None
@@ -274,7 +275,8 @@ def main():
   (OUT/"PRIVATE_ANSWER.txt").write_text("PRIVATE — DO NOT POST\n"+json.dumps(meta,ensure_ascii=False,indent=2))
   with zipfile.ZipFile(OUT/meta["file"],"w",zipfile.ZIP_DEFLATED) as z:
    z.write(video,"mixed_trap_reel.mp4");z.write(sfx,"wooden_moves.wav");z.write(OUT/"caption.txt","caption.txt");z.write(OUT/"metadata.json","metadata.json");z.write(OUT/"PRIVATE_ANSWER.txt","PRIVATE/answer.txt")
-  for k,v in [("dates",TODAY),("used_ids",chosen["id"]),("used_positions",chosen["pos"]),("used_solutions",chosen["sol"])]:hist.setdefault(k,[]).append(v)
+  for k,v in [("dates",TODAY),("used_ids",chosen["id"]),("used_positions",chosen["pos"]),("used_solutions",chosen["sol"])]:
+   if k!="dates" or v not in hist.setdefault(k,[]):hist.setdefault(k,[]).append(v)
   LEDGER.parent.mkdir(parents=True,exist_ok=True);LEDGER.write_text(json.dumps(hist,ensure_ascii=False,indent=2))
   print(f"MIXED TRAP PASS: {chosen['id']} {title}; {len(chosen['moves'])} legal plies; {meta['stockfish']}; 30fps; {BOARD}px board; 30s.")
  finally:engine.quit()
