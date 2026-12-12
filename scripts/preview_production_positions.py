@@ -5,6 +5,7 @@ import csv, io, json, os, subprocess
 import chess, chess.pgn, zstandard as zstd
 from generate_mixed_trap import draw as draw_mixed
 from generate_famous_game import draw_board as draw_famous
+from lichess_sfx import make_audio_timeline
 
 ROOT=Path(__file__).resolve().parents[1]
 DB=Path(os.getenv("PUZZLE_DB",".cache/lichess_db_puzzle.csv.zst"))
@@ -87,6 +88,7 @@ def render_famous():
         states.append((board.copy(),mv,san,prev))
     frames=OUT/"famous_frames";frames.mkdir(parents=True,exist_ok=True);n=0
     white=game.headers["White"];black=game.headers["Black"];event=game.headers["Event"]
+    audio_events=[]
     first=draw_famous(game.board(),None,0,white,black,event,"2024",game.headers["Result"],"Game begins")
     for _ in range(round(.5*FPS)):
         first.save(frames/f"frame_{n:05d}.png");n+=1
@@ -101,13 +103,24 @@ def render_famous():
         cap_sq=mv.to_square
         if prev.is_en_passant(mv): cap_sq=chess.square(chess.square_file(mv.to_square),chess.square_rank(mv.from_square))
         captured=prev.piece_at(cap_sq);travel=min(TRAVEL,SLOT)
+        kind = "checkmate" if pos.is_checkmate() else "castle" if prev.is_castling(mv) else "capture" if prev.is_capture(mv) else "move"
+        audio_events.append(((n + travel) / FPS, kind))
         for j in range(SLOT):
             p=ease(min(1,(j+1)/travel));cp=max(0,min(1,(j-travel+1)/FADE))
             effect=(captured,cap_sq,cp) if captured and cp>0 else None
             im=draw_famous(pos,mv,ply,white,black,event,"2024",game.headers["Result"],san,[(a,b,c,p) for a,b,c,_ in moving],effect)
             im.save(frames/f"frame_{n:05d}.png");n+=1
-    out=OUT/"famous_game_production_positions.mp4";video_from_frames(frames,out)
-    print(f"FAMOUS GAME ACTUAL PGN PASS: plies={len(moves)} frames={n} file={out}")
+    out=OUT/"famous_game_production_positions.mp4"
+    video_from_frames(frames,out)
+    sfx=OUT/"famous_game_production_positions.wav"
+    make_audio_timeline(audio_events, n/FPS, sfx)
+    muxed=OUT/"famous_game_production_positions_audio.mp4"
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-i",str(out),"-i",str(sfx),
+                    "-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","160k",
+                    "-shortest","-movflags","+faststart",str(muxed)],check=True)
+    out.unlink()
+    muxed.replace(out)
+    print(f"FAMOUS GAME ACTUAL PGN PASS: plies={len(moves)} frames={n} audio_events={len(audio_events)} file={out}")
 OUT.mkdir(parents=True,exist_ok=True)
 render_mixed()
 render_famous()
