@@ -5,7 +5,7 @@ import tempfile, wave, sys, array
 from pathlib import Path
 import chess
 from PIL import ImageChops
-from generate_famous_game import draw_board, CASTLING_ROOK_ARC_PIXELS
+from generate_famous_game import draw_board, CASTLING_ROOK_ARC_PIXELS, castling_progress
 from generate_mixed_trap import draw as draw_mixed_trap, MOVE_ANIMATION_SECONDS
 from lichess_sfx import make_audio_timeline
 
@@ -84,10 +84,7 @@ def check_castling():
         minimum_clearance = float("inf")
         for frame in range(121):
             t = frame / 120
-            king_raw = min(1.0, t / 0.55)
-            rook_raw = max(0.0, min(1.0, (t - 0.55) / 0.45))
-            king_progress = king_raw**3 * (king_raw * (king_raw * 6 - 15) + 10)
-            rook_progress = rook_raw**3 * (rook_raw * (rook_raw * 6 - 15) + 10)
+            king_progress, rook_progress = castling_progress(t)
             arc_factor = max(0.0, min(1.0, rook_progress / 0.08, (1.0 - rook_progress) / 0.03))
             kx = (chess.square_file(kfrom) + 0.5 +
                   (chess.square_file(kto) - chess.square_file(kfrom)) * king_progress) * 112
