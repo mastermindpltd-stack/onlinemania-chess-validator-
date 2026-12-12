@@ -281,8 +281,8 @@ def main():
         notation=board.san(mv)
         is_capture=board.is_capture(mv)
         # Match the SFX to the end of the on-screen piece travel, not the end of its hold.
-        interval = 90.0 / len(states)
-        move_start = 90.0 * idx / len(states)
+        interval = 90.0 / max(1, len(moves))
+        move_start = interval * idx
         move_arrival = move_start + min(0.80, interval)
         sound_kind = "castle" if board.is_castling(mv) else "capture" if is_capture else "move"
         board.push(mv)
