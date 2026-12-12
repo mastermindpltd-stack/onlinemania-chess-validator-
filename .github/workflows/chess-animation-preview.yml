@@ -1,0 +1,43 @@
+name: Chess Move Animation Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/preview_chess_animations.py"
+      - "scripts/generate_mixed_trap.py"
+      - "scripts/generate_famous_game.py"
+      - ".github/workflows/chess-animation-preview.yml"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1 zstandard
+      - name: Render both production-style movement previews
+        env:
+          PREVIEW_DIR: dist/chess-animation-preview
+        run: |
+          PYTHONPATH=scripts python scripts/preview_chess_animations.py
+          for video in dist/chess-animation-preview/*_movement_preview.mp4; do
+            test -s "$video"
+            ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate -of json "$video"
+          done
+      - name: Upload both preview videos
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_CHESS_ANIMATION_PREVIEW_${{ github.run_id }}
+          path: dist/chess-animation-preview/*_movement_preview.mp4
+          if-no-files-found: error
+          retention-days: 7
