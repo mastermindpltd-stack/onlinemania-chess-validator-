@@ -66,7 +66,8 @@ def render_mixed():
             p=ease(min(1,(j+1)/travel))
             cp=max(0,min(1,(j-travel+1)/FADE))
             effect=(captured,cap_sq,cp) if captured else None
-            im=draw_mixed(board.copy(),mv,[(a,b,c,p) for a,b,c,_ in moving],effect,ply,len(solution),meta["title"],san)
+            landed_moving = [(a,b,c,p) for a,b,c,_ in moving] if p < 1.0 else None
+            im=draw_mixed(board.copy(),mv,landed_moving,effect,ply,len(solution),meta["title"],san)
             im.save(frames/f"frame_{n:05d}.png");n+=1
     out=OUT/"mixed_trap_production_positions.mp4";video_from_frames(frames,out)
     sfx=OUT/"mixed_trap_production_positions.wav"
