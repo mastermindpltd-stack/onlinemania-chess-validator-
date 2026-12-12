@@ -30,6 +30,8 @@ jobs:
           fetch-depth: 0
       - name: Check whether today's Famous Game is already published
         id: daily_lock
+        env:
+          FORCE_REGENERATE: ${{ inputs.force_regenerate }}
         run: |
           python - <<'PY'
           import json
