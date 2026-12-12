@@ -294,7 +294,11 @@ def main():
         if mv not in board.legal_moves:raise RuntimeError(f"Illegal move at ply {idx+1}")
         notation=board.san(mv)
         is_capture=board.is_capture(mv)
-        sound_events.append((90*(idx+1)/len(moves),"capture" if is_capture else "move"))
+        # Match the SFX to the end of the on-screen piece travel, not the end of its hold.
+        interval = 90.0 / len(states)
+        move_start = 90.0 * idx / len(states)
+        move_arrival = move_start + min(0.80, interval)
+        sound_events.append((move_arrival,"capture" if is_capture else "move"))
         board.push(mv)
         states.append((board.copy(),mv,idx+1,notation))
     result=headers.get("Result","*")
