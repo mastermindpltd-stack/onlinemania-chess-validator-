@@ -11,7 +11,7 @@ DB=Path(os.getenv("PUZZLE_DB",".cache/lichess_db_puzzle.csv.zst"))
 OUT=Path(os.getenv("PREVIEW_DIR","dist/production-position-preview"))
 FPS=30
 TRAVEL=round(.80*FPS)
-FADE=round(.24*FPS)
+FADE=round(.45*FPS)
 SLOT=round(1.15*FPS)
 def ease(t): return t*t*t*(t*(t*6-15)+10)
 def video_from_frames(frames, out):
