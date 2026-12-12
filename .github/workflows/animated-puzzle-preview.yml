@@ -74,7 +74,7 @@ jobs:
         env:
           PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
-          ENGINE_DEPTH: \${{ inputs.engine_depth }}
+          ENGINE_DEPTH: ${{ inputs.engine_depth }}
           OUTPUT_DIR: dist/animated-puzzle
         run: python scripts/generate_animated_puzzle.py
 
@@ -96,7 +96,7 @@ jobs:
       - name: Upload isolated preview artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ONLINEMANIA_ANIMATED_PUZZLE_PREVIEW_\${{ github.run_id }}
+          name: ONLINEMANIA_ANIMATED_PUZZLE_PREVIEW_${{ github.run_id }}
           path: dist/animated-puzzle/
           if-no-files-found: error
           retention-days: 14
