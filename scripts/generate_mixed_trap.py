@@ -18,6 +18,8 @@ TODAY=datetime.now(IST).date().isoformat()
 W,H,FPS,DURATION,BOARD=1080,1920,30,30,990
 LEFT=(W-BOARD)//2; TOP=430; CELL=BOARD//8
 LIGHT,DARK,BG,GOLD="#E7D5B5","#9A6847","#0B211A","#D6B46C"
+MOVE_ANIMATION_SECONDS=0.38
+CAPTURE_FADE_SECONDS=0.18
 THEMES={
 "fork":("THE FORK TRAP","One move attacks two targets."),
 "pin":("THE PIN TRAP","The defender cannot move safely."),
@@ -243,7 +245,7 @@ def main():
      cap_sq=last.to_square
      if prev.is_en_passant(last):cap_sq=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
      captured=prev.piece_at(cap_sq)
-   anim=max(1,min(round(.38*FPS),end-start));fade=max(1,round(.18*FPS))
+   anim=max(1,min(round(MOVE_ANIMATION_SECONDS*FPS),end-start));fade=max(1,round(CAPTURE_FADE_SECONDS*FPS))
    # Trigger the wooden move/capture sound exactly when the moving piece reaches its destination.
    if prev is not None:
     kind = "checkmate" if pos.is_checkmate() else "castle" if prev.is_castling(last) else "capture" if prev.is_capture(last) else "move"
