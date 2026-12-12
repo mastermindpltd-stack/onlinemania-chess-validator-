@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Daily mixed tactical trap Reel: legal Lichess line, Stockfish 19 verified, fast-paced 30fps render.
-Production rerun trigger: 2026-12-12; compact move timing based on solution length."""
+Production rerun trigger: 2026-12-12; compact move timing based on solution length; rerender after ledger reset."""
 from __future__ import annotations
 import csv,io,json,os,random,hashlib,zipfile,subprocess,shlex,math,wave,struct
 from pathlib import Path
