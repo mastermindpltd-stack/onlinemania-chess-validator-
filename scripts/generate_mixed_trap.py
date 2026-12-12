@@ -164,17 +164,8 @@ def draw(b,last,moving,capture,ply,total,title,score):
  d.text((540,TOP+BOARD+190),"FOLLOW @maniachessindia  •  DAILY CHESS TRAPS",font=font(19,True),fill=GOLD,anchor="mt")
  return im
 def make_audio_timeline(events, path):
- rate=44100; total=int(rate*DURATION); mix=[0.0]*total
- for when,is_capture in events:
-  src=ROOT/"assets/sfx"/("chess-capture.wav" if is_capture else "chess-move.wav")
-  with wave.open(str(src),"rb") as w:
-   if (w.getframerate(),w.getnchannels(),w.getsampwidth())!=(rate,1,2): raise RuntimeError("Chess SFX must be mono 44.1kHz PCM16")
-   raw=w.readframes(w.getnframes())
-  samples=struct.unpack("<"+"h"*(len(raw)//2),raw); start=max(0,min(total-1,int(when*rate)))
-  for i,sample in enumerate(samples[:total-start]): mix[start+i]+=sample/32768.0*0.48
- with wave.open(str(path),"wb") as w:
-  w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate)
-  w.writeframes(b"".join(struct.pack("<h",int(max(-1,min(1,x))*32767)) for x in mix))
+ from lichess_sfx import make_audio_timeline as render_sfx
+ render_sfx(events, DURATION, path)
 
 def main():
  OUT.mkdir(parents=True,exist_ok=True);hist=readj(LEDGER,{"dates":[],"used_ids":[],"used_positions":[],"used_solutions":[]})
@@ -214,7 +205,8 @@ def main():
    anim=max(1,min(round(.80*FPS),end-start));fade=max(1,round(.45*FPS))
    # Trigger the wooden move/capture sound exactly when the moving piece reaches its destination.
    if prev is not None:
-    audio_events.append(((start+anim)/FPS, prev.is_capture(last)))
+    kind = "checkmate" if pos.is_checkmate() else "castle" if prev.is_castling(last) else "capture" if prev.is_capture(last) else "move"
+    audio_events.append(((start+anim)/FPS, kind))
    score=rows[ply-1]["score"] if ply and ply-1<len(rows) else "Stockfish 19 verified"
    for n in range(start,end):
     moving_now=None;effect=None
