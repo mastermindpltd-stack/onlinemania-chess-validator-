@@ -5,7 +5,7 @@ import tempfile, wave, sys, array
 from pathlib import Path
 import chess
 from PIL import ImageChops
-from generate_famous_game import draw_board
+from generate_famous_game import draw_board, CASTLING_ROOK_ARC_PIXELS
 from generate_mixed_trap import draw as draw_mixed_trap, MOVE_ANIMATION_SECONDS
 from lichess_sfx import make_audio_timeline
 
@@ -61,22 +61,54 @@ def check_mixed_trap_capture_and_speed():
 
 def check_castling():
     board = chess.Board("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
-    cases = [("e1g1", chess.E1, chess.G1, chess.H1, chess.F1),
-             ("e8c8", chess.E8, chess.C8, chess.A8, chess.D8)]
+    cases = [
+        ("e1g1", chess.E1, chess.G1, chess.H1, chess.F1),
+        ("e1c1", chess.E1, chess.C1, chess.A1, chess.D1),
+        ("e8g8", chess.E8, chess.G8, chess.H8, chess.F8),
+        ("e8c8", chess.E8, chess.C8, chess.A8, chess.D8),
+    ]
     for uci, kfrom, kto, rfrom, rto in cases:
         move = chess.Move.from_uci(uci)
         if move not in board.legal_moves or not board.is_castling(move):
             raise RuntimeError(f"Castling fixture is not legal: {uci}")
         previous = board.copy()
         king, rook = previous.piece_at(kfrom), previous.piece_at(rfrom)
+        rank = chess.square_rank(kfrom)
+        arc_pixels = CASTLING_ROOK_ARC_PIXELS if rank == 0 else -CASTLING_ROOK_ARC_PIXELS
         board.push(move)
-        moving = [(king, kfrom, kto, 0.5), (rook, rfrom, rto, 0.5)]
+        # Match production choreography: king completes first; rook then follows
+        # on a lifted inner arc so its 104px sprite clears the stationary king.
+        minimum_clearance = float("inf")
+        for frame in range(121):
+            t = frame / 120
+            king_raw = min(1.0, t / 0.55)
+            rook_raw = max(0.0, min(1.0, (t - 0.55) / 0.45))
+            king_progress = king_raw**3 * (king_raw * (king_raw * 6 - 15) + 10)
+            rook_progress = rook_raw**3 * (rook_raw * (rook_raw * 6 - 15) + 10)
+            arc_factor = max(0.0, min(1.0, rook_progress / 0.08, (1.0 - rook_progress) / 0.03))
+            kx = (chess.square_file(kfrom) + 0.5 +
+                  (chess.square_file(kto) - chess.square_file(kfrom)) * king_progress) * 112
+            ky = (7 - chess.square_rank(kfrom) + 0.5 +
+                  (chess.square_rank(kfrom) - chess.square_rank(kto)) * king_progress) * 112
+            rx = (chess.square_file(rfrom) + 0.5 +
+                  (chess.square_file(rto) - chess.square_file(rfrom)) * rook_progress) * 112
+            ry = (7 - chess.square_rank(rfrom) + 0.5 +
+                  (chess.square_rank(rfrom) - chess.square_rank(rto)) * rook_progress) * 112
+            ry -= arc_pixels * arc_factor
+            clearance = ((kx - rx)**2 + (ky - ry)**2)**0.5
+            minimum_clearance = min(minimum_clearance, clearance)
+        if minimum_clearance < 104:
+            raise RuntimeError(
+                f"{uci}: king/rook sprite overlap; minimum centre clearance "
+                f"{minimum_clearance:.1f}px (required >=104px)"
+            )
+        moving = [(king, kfrom, kto, 0.5), (rook, rfrom, rto, 0.5, arc_pixels)]
         mid = render(board, move, moving, None, previous)
         final = render(board, move, None, None, previous)
         assert_changed(mid, final, f"{uci} synchronized king+rook landing")
         if board.piece_at(kto) != king or board.piece_at(rto) != rook:
             raise RuntimeError(f"{uci}: king or rook failed to land correctly")
-        print(f"CASTLING REGRESSION PASS: {uci}; king {chess.square_name(kto)}, rook {chess.square_name(rto)}")
+        print(f"CASTLING REGRESSION PASS: {uci}; minimum sprite clearance={minimum_clearance:.1f}px")
 
 def check_audio_timing():
     events = [(0.20, "move"), (0.85, "capture"), (1.50, "castle"), (2.15, "checkmate")]
