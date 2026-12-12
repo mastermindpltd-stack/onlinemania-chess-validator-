@@ -2,7 +2,6 @@ name: Production Audio Integration QA
 on:
   workflow_dispatch:
   push:
-    branches: [main]
     paths:
       - "scripts/production_audio_smoke_test.py"
       - "scripts/test_famous_animation_regression.py"
