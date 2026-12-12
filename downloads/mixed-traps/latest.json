@@ -1,42 +1,56 @@
 {
   "date": "2026-12-12",
-  "puzzle_id": "8uJoQ",
-  "theme": "hangingPiece",
-  "title": "HANGING PIECE",
-  "hook": "Win the undefended target.",
+  "puzzle_id": "Z28YV",
+  "theme": "fork",
+  "title": "THE FORK TRAP",
+  "hook": "One move attacks two targets.",
   "side_to_play": "White",
-  "rating": 1862,
+  "rating": 1708,
   "moves_san": [
-    "Rxe1",
-    "Rd1",
-    "Qg3"
+    "Qd7+",
+    "Kg6",
+    "Qxe6+",
+    "Kh5",
+    "Qxh3"
   ],
   "moves_uci": [
-    "g1e1",
-    "d8d1",
-    "c7g3"
+    "d3d7",
+    "f7g6",
+    "d7e6",
+    "g6h5",
+    "e6h3"
   ],
-  "duration_seconds": 30,
+  "duration_seconds": 15,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+668",
+      "score": "+492",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-656",
+      "score": "-467",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+660",
+      "score": "+498",
+      "depth": 13
+    },
+    {
+      "ply": 4,
+      "score": "-428",
+      "depth": 13
+    },
+    {
+      "ply": 5,
+      "score": "+455",
       "depth": 13
     }
   ],
   "file": "ONLINEMANIA_MIXED_TRAP_20261212.zip",
-  "published_at": "2026-12-12T12:59:48.735213+05:30"
+  "published_at": "2026-12-12T13:11:14.119532+05:30"
 }
