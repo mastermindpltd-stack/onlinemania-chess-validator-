@@ -1,0 +1,106 @@
+name: Animated Puzzle Reel Preview (Isolated)
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine_depth:
+        description: Stockfish verification depth
+        required: true
+        default: "17"
+        type: choice
+        options: ["15", "17", "19"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: animated-puzzle-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout selected feature branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python and Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Restore official Lichess puzzle database cache
+        id: dbcache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/lichess_db_puzzle.csv.zst
+          key: lichess-puzzle-db-monthly-v1
+
+      - name: Download official Lichess puzzle database
+        if: steps.dbcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .cache
+          curl -fL --retry 5 --retry-delay 10 https://database.lichess.org/lichess_db_puzzle.csv.zst -o .cache/lichess_db_puzzle.csv.zst
+
+      - name: Cache official database
+        if: steps.dbcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/lichess_db_puzzle.csv.zst
+          key: lichess-puzzle-db-monthly-v1
+
+      - name: Install pinned Stockfish.js 19.0.1 and dependencies
+        run: |
+          npm install --no-save --no-package-lock stockfish@19.0.1
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Generate fresh Lichess puzzle and animated preview
+        env:
+          PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
+          STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
+          ENGINE_DEPTH: \${{ inputs.engine_depth }}
+          OUTPUT_DIR: dist/animated-puzzle
+        run: python scripts/generate_animated_puzzle.py
+
+      - name: Verify preview files and private/public separation
+        run: |
+          test -s dist/animated-puzzle/animated-puzzle-preview.mp4
+          test -s dist/animated-puzzle/qa-report.json
+          test -s dist/animated-puzzle/private-manifest.json
+          test -s dist/animated-puzzle/PRIVATE_ANSWER.json
+          python - <<'PY'
+          import json
+          q=json.load(open('dist/animated-puzzle/qa-report.json'))
+          assert q['status']=='PASS' and q['width']==1080 and q['height']==1920 and q['fps']=='30/1'
+          m=json.load(open('dist/animated-puzzle/private-manifest.json'))
+          assert m['verified'] is True and m['source']=='Official Lichess puzzle database'
+          print('Preview QA metadata passed:', q)
+          PY
+
+      - name: Upload isolated preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_ANIMATED_PUZZLE_PREVIEW_\${{ github.run_id }}
+          path: dist/animated-puzzle/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Persist no-repeat ledger only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/animated_puzzles_used.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record verified animated puzzle usage"
+            git push origin HEAD:$GITHUB_REF_NAME
+          fi
