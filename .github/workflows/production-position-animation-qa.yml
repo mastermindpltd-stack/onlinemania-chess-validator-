@@ -1,4 +1,5 @@
 name: Production Position Animation QA
+# Triggered by workflow and preview script changes.
 on:
   workflow_dispatch:
   push:
