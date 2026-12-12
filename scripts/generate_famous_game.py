@@ -346,7 +346,7 @@ def main():
         frame_total=max(1,end-start)
         # 30fps movement with quintic smootherstep easing. The captured piece
         # remains fully present until the attacker reaches its destination.
-        animation_frames=max(1,min(round(0.50*fps),frame_total))
+        animation_frames=max(1,min(round(0.80*fps),frame_total))
         capture_fade_frames=max(1,round(0.24*fps))
         for frame_no in range(start,end):
             raw_progress=min(1.0,(frame_no-start+1)/animation_frames)
