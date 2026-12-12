@@ -243,13 +243,6 @@ def main():
    for n in range(start,end):
     moving_now=None;effect=None
     if moving:
-     raw=min(1,(n-start+1)/anim);e=1-(1-raw)**3
-     moving_now=[(pc,a,z,e) for pc,a,z,_ in moving]
-     cp=max(0,min(1,(n-(start+anim)+1)/fade))
-     if captured:effect=(captured,cap_sq,cp)
-    draw(pos,last,moving_now,effect,ply,len(chosen["move   for n in range(start,end):
-    moving_now=None;effect=None
-    if moving:
      raw=min(1,(n-start+1)/anim)
      if raw < 1.0:
       e=1-(1-raw)**3
@@ -257,7 +250,10 @@ def main():
      elif captured:
       cp=max(0,min(1,(n-(start+anim)+1)/max(1,round(.18*FPS))))
       if cp < 1.0:effect=(captured,cap_sq,cp)
-    draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score,notation).save(frames/f"frame_{n:05d}.jpg",quality=91)"aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
+    draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score,notation).save(frames/f"frame_{n:05d}.jpg",quality=91)
+  sfx=OUT/"wooden_moves.wav";make_audio_timeline(audio_events,sfx)
+  video=OUT/"mixed_trap_reel.mp4"
+  subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.jpg"),"-i",str(sfx),"-t",str(DURATION),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
   for f in frames.glob("*.jpg"):f.unlink()
   frames.rmdir()
   meta={"date":TODAY,"puzzle_id":chosen["id"],"theme":chosen["theme"],"title":title,"hook":hook,"side_to_play":"White" if chosen["side"] else "Black","rating":chosen["rating"],"moves_san":chosen["san"],"moves_uci":chosen["moves"],"duration_seconds":DURATION,"fps":FPS,"board_size":BOARD,"stockfish":"Stockfish 19 depth-15 top move and full continuation verified","analysis":rows,"file":f"ONLINEMANIA_MIXED_TRAP_{TODAY.replace('-','')}.zip"}
