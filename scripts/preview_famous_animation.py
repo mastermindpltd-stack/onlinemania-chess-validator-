@@ -9,6 +9,8 @@ from lichess_sfx import make_audio_timeline
 OUT=Path(os.getenv("PREVIEW_DIR","dist/famous-preview"))
 FPS=30
 DURATION_PER_MOVE=0.9
+MOVE_ANIMATION_SECONDS=0.38
+CAPTURE_FADE_SECONDS=0.18
 UCI=["e2e4","a7a6","e4e5","d7d5","e5d6","c7d6","g1f3","g8f6","f1b5","a6b5","e1g1"]
 board=chess.Board()
 states=[(board.copy(),None,"Start")]
@@ -25,7 +27,8 @@ for ply,uci in enumerate(UCI,1):
     sound_kind="castle" if previous.is_castling(move) else "capture" if previous.is_capture(move) else "move"
     board.push(move)
     states.append((board.copy(),move,san))
-    audio_events.append((0.20+(ply-1)*DURATION_PER_MOVE+0.50,sound_kind))
+    travel_seconds=0.80 if previous.is_castling(move) else MOVE_ANIMATION_SECONDS
+    audio_events.append((0.20+(ply-1)*DURATION_PER_MOVE+travel_seconds,sound_kind))
 if not any(ep for _,ep in captures) or not any(not ep for _,ep in captures):
     raise RuntimeError("Fixture must include en-passant and standard captures")
 OUT.mkdir(parents=True,exist_ok=True)
@@ -63,8 +66,9 @@ for idx,(pos,last,notation) in enumerate(states):
     if previous.is_en_passant(last):
         capture_square=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
         captured=previous.piece_at(capture_square)
-    animation_frames=max(1,min(round(.50*FPS),move_frames))
-    fade_frames=max(1,round(.24*FPS))
+    travel_seconds=0.80 if previous.is_castling(last) else MOVE_ANIMATION_SECONDS
+    animation_frames=max(1,min(round(travel_seconds*FPS),move_frames))
+    fade_frames=max(1,round(CAPTURE_FADE_SECONDS*FPS))
     for n in range(start,end):
         raw=min(1.0,(n-start+1)/animation_frames)
         eased=raw*raw*raw*(raw*(raw*6-15)+10)
@@ -79,7 +83,7 @@ for idx,(pos,last,notation) in enumerate(states):
         else:
             animated=[(p,a,b,eased) for p,a,b,_ in moving]
         capture_progress=max(0.0,min(1.0,(n-(start+animation_frames)+1)/fade_frames))
-        effect=(captured,capture_square,capture_progress) if captured and capture_progress>0 else None
+        effect=(captured,capture_square,capture_progress) if captured else None
         frame=draw_board(pos,last,idx,"Preview White","Preview Black","Animation QA Fixture","2026","*",notation,animated,effect)
         frame.save(frames/f"frame_{n:05d}.png")
 video=OUT/"famous_animation_preview.mp4"
