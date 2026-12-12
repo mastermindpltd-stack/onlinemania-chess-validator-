@@ -5,7 +5,8 @@ on:
     paths:
       - "scripts/production_audio_smoke_test.py"
       - "scripts/test_famous_animation_regression.py"
-      - "scripts/preview_famous_animation.py"\n      - "scripts/preview_mixed_trap_animation.py"
+      - "scripts/preview_famous_animation.py"
+      - "scripts/preview_mixed_trap_animation.py"
       - "scripts/lichess_sfx.py"
       - "scripts/generate_mixed_trap.py"
       - "scripts/generate_famous_game.py"
@@ -34,7 +35,7 @@ jobs:
           for name in ("generate_mixed_trap.py", "generate_famous_game.py"):
               source=(Path("scripts")/name).read_text()
               assert "from lichess_sfx import make_audio_timeline" in source, name
-              assert "render_sfx(events" in source or "render_sfx(events," in source or "render_sfx(events," in source or "render_sfx(events," in source, name
+              assert "render_sfx(events" in source, name
           print("Both production generators reference the shared Lichess MP3 renderer.")
           PY
       - name: Run capture, castling and audio-timing regression tests
@@ -50,10 +51,22 @@ jobs:
           PYTHONPATH: scripts
           PREVIEW_DIR: dist/famous-preview
         run: python scripts/preview_famous_animation.py
+      - name: Render Mixed Trap standard and en-passant capture preview
+        env:
+          PYTHONPATH: scripts
+          MIXED_PREVIEW_DIR: dist/mixed-trap-preview
+        run: python scripts/preview_mixed_trap_animation.py
       - name: Upload rendered Famous Game QA preview
         uses: actions/upload-artifact@v4
         with:
           name: famous-game-animation-audio-preview
           path: dist/famous-preview/famous_animation_preview.mp4
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload rendered Mixed Trap capture QA preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: mixed-trap-capture-animation-preview
+          path: dist/mixed-trap-preview/mixed_trap_capture_preview.mp4
           if-no-files-found: error
           retention-days: 7
