@@ -50,6 +50,14 @@ COLORS={"light":"#E7D5B5","dark":"#9A6847","gold":"#D6B46C","ink":"#F7F0E2","mut
 CACHE={}
 CASTLING_ROOK_ARC_PIXELS=125
 
+def castling_progress(raw_progress):
+    """Return king-first, rook-second eased progress for production castling."""
+    king_raw=min(1.0,raw_progress/0.55)
+    rook_raw=max(0.0,min(1.0,(raw_progress-0.55)/0.45))
+    king=king_raw*king_raw*king_raw*(king_raw*(king_raw*6-15)+10)
+    rook=rook_raw*rook_raw*rook_raw*(rook_raw*(rook_raw*6-15)+10)
+    return king,rook
+
 def font(size,bold=False):
     p="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     return ImageFont.truetype(p,size) if Path(p).exists() else ImageFont.load_default()
@@ -460,10 +468,7 @@ def main():
             progress=raw_progress*raw_progress*raw_progress*(raw_progress*(raw_progress*6-15)+10)
             if previous.is_castling(last):
                 # Production castling choreography: king clears the path before rook starts.
-                king_raw=min(1.0,raw_progress/0.55)
-                rook_raw=max(0.0,min(1.0,(raw_progress-0.55)/0.45))
-                king_progress=king_raw*king_raw*king_raw*(king_raw*(king_raw*6-15)+10)
-                rook_progress=rook_raw*rook_raw*rook_raw*(rook_raw*(rook_raw*6-15)+10)
+                king_progress,rook_progress=castling_progress(raw_progress)
                 animated=[(moving[0][0],moving[0][1],moving[0][2],king_progress),
                           (moving[1][0],moving[1][1],moving[1][2],rook_progress,moving[1][4])]
             else:
