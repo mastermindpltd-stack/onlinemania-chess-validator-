@@ -12,7 +12,7 @@ WHITE, BLACK = "Regression White", "Regression Black"
 EVENT, YEAR, RESULT = "Famous Game Animation Regression", "2026", "*"
 
 def render(board, move=None, moving=None, capture=None, previous=None, ply=1):
-    san = board.san(move) if move else "Start"
+    san = "QA animation frame" if move else "Start"
     return draw_board(board, move, ply, WHITE, BLACK, EVENT, YEAR, RESULT, san, moving, capture, previous)
 
 def assert_changed(a, b, label):
