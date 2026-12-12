@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Deterministic regression tests for Famous Game capture, castling and audio timing."""
+from __future__ import annotations
+import tempfile, wave, sys, array
+from pathlib import Path
+import chess
+from PIL import ImageChops
+from generate_famous_game import draw_board
+from lichess_sfx import make_audio_timeline
+
+WHITE, BLACK = "Regression White", "Regression Black"
+EVENT, YEAR, RESULT = "Famous Game Animation Regression", "2026", "*"
+
+def render(board, move=None, moving=None, capture=None, previous=None, ply=1):
+    san = board.san(move) if move else "Start"
+    return draw_board(board, move, ply, WHITE, BLACK, EVENT, YEAR, RESULT, san, moving, capture, previous)
+
+def assert_changed(a, b, label):
+    if not ImageChops.difference(a.convert("RGB"), b.convert("RGB")).getbbox():
+        raise RuntimeError(f"{label}: expected visible frame change")
+
+def check_capture():
+    board = chess.Board("4k3/8/8/8/8/8/7n/4K2R w - - 0 1")
+    move = chess.Move.from_uci("h1h2")
+    if move not in board.legal_moves or not board.is_capture(move):
+        raise RuntimeError("Capture fixture is not a legal capture")
+    previous = board.copy()
+    captured = previous.piece_at(move.to_square)
+    moving_piece = previous.piece_at(move.from_square)
+    board.push(move)
+    start = render(previous)
+    moving_mid = render(board, move, [(moving_piece, move.from_square, move.to_square, 0.5)], None, previous)
+    fade_early = render(board, move, None, (captured, move.to_square, 0.15), previous)
+    fade_late = render(board, move, None, (captured, move.to_square, 0.85), previous)
+    landed = render(board, move, None, None, previous)
+    assert_changed(start, moving_mid, "capture travel")
+    assert_changed(fade_early, fade_late, "captured-piece fade")
+    assert_changed(fade_late, landed, "capture landing")
+    print("CAPTURE REGRESSION PASS: legal capture, travel, fade and landed position")
+
+def check_castling():
+    board = chess.Board("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+    cases = [("e1g1", chess.E1, chess.G1, chess.H1, chess.F1),
+             ("e8c8", chess.E8, chess.C8, chess.A8, chess.D8)]
+    for uci, kfrom, kto, rfrom, rto in cases:
+        move = chess.Move.from_uci(uci)
+        if move not in board.legal_moves or not board.is_castling(move):
+            raise RuntimeError(f"Castling fixture is not legal: {uci}")
+        previous = board.copy()
+        king, rook = previous.piece_at(kfrom), previous.piece_at(rfrom)
+        board.push(move)
+        moving = [(king, kfrom, kto, 0.5), (rook, rfrom, rto, 0.5)]
+        mid = render(board, move, moving, None, previous)
+        final = render(board, move, None, None, previous)
+        assert_changed(mid, final, f"{uci} synchronized king+rook landing")
+        if board.piece_at(kto) != king or board.piece_at(rto) != rook:
+            raise RuntimeError(f"{uci}: king or rook failed to land correctly")
+        print(f"CASTLING REGRESSION PASS: {uci}; king {chess.square_name(kto)}, rook {chess.square_name(rto)}")
+
+def check_audio_timing():
+    events = [(0.20, "move"), (0.85, "capture"), (1.50, "castle"), (2.15, "checkmate")]
+    with tempfile.TemporaryDirectory(prefix="onlinemania-animation-regression-") as td:
+        wav_path = Path(td) / "timeline.wav"
+        make_audio_timeline(events, 3.0, wav_path)
+        with wave.open(str(wav_path), "rb") as wav:
+            rate, channels, width = wav.getframerate(), wav.getnchannels(), wav.getsampwidth()
+            samples = array.array("h")
+            samples.frombytes(wav.readframes(wav.getnframes()))
+        if sys.byteorder != "little": samples.byteswap()
+        if (rate, channels, width) != (44100, 1, 2):
+            raise RuntimeError(f"Unexpected soundtrack format: {rate}Hz/{channels}ch/{width}bytes")
+        for when, kind in events:
+            start, end = int(when * rate), int((when + 0.12) * rate)
+            peak = max((abs(v) for v in samples[start:end]), default=0)
+            if peak < 150: raise RuntimeError(f"{kind} sound missing at {when:.2f}s (peak={peak})")
+        pre_peak = max((abs(v) for v in samples[:int(0.18 * rate)]), default=0)
+        if pre_peak > 80: raise RuntimeError(f"Audio leaked before first event (peak={pre_peak})")
+    print("AUDIO TIMING REGRESSION PASS: four event onsets aligned; 44.1kHz PCM; no pre-roll sound")
+
+if __name__ == "__main__":
+    check_capture()
+    check_castling()
+    check_audio_timing()
+    print("FAMOUS GAME ANIMATION REGRESSION QA PASS")
