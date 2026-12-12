@@ -360,7 +360,9 @@ def make_sfx(path,seconds,events):
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
     history=get_history()
-    if TODAY in history.get("dates",[]):raise RuntimeError("A famous-game reel already exists for today.")
+    force_regenerate=os.getenv("FORCE_REGENERATE","false").lower()=="true"
+    if TODAY in history.get("dates",[]) and not force_regenerate:
+        raise RuntimeError("A famous-game reel already exists for today; set FORCE_REGENERATE=true to rebuild.")
     key,game,san,slug,player=choose_game(history)
     headers=game.headers
     moves=list(game.mainline_moves())
@@ -483,7 +485,7 @@ def main():
     move_text=" ".join(f"{i//2+1}{'.' if i%2==0 else '...'}{v}" for i,v in enumerate(san))
     (OUT/"game_details.txt").write_text(
         f"ONLINEMANIA CHESS ACADEMY — DAILY FAMOUS GAME\nDate: {TODAY}\nWhite: {white}\nBlack: {black}\nEvent: {event}\nDate played: {headers.get('Date','Unknown')}\nResult: {result}\nTotal plies: {len(moves)}\nTotal moves: {len(moves)} half-moves\nSource: PGN Mentor player archive https://www.pgnmentor.com/files.html\nPGN source file: {slug}.pgn\nGame ID: {key}\n\nFULL VERIFIED MOVE LIST\n{move_text}\n",encoding="utf-8")
-    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":90,"clips":[p.name for p in clips],"clip_duration_seconds":22.5,"validation":engine_note}
+    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":90,"clips":[p.name for p in clips],"clip_duration_seconds":22.5,"validation":engine_note,"audio_source":"assets/sfx/*.mp3 via scripts/lichess_sfx.py","audio_files":__import__("lichess_sfx").SOUND_FILES}
     (OUT/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
     guide=f"DAILY FAMOUS GAME REEL\n{white} vs {black}\n{event} ({year})\nResult: {result}\nDuration: 90 seconds total, split into four continuous 22.5-second clips.\nAll {len(moves)} plies replayed legally.\nPost the four parts in order (Part 1–4); the 90-second master is also included.\nCredit/source: PGN Mentor player archive.\n"
     (OUT/"POSTING_GUIDE.txt").write_text(guide,encoding="utf-8")
@@ -494,7 +496,7 @@ def main():
         if (OUT/"stockfish_position_analysis.json").exists():z.write(OUT/"stockfish_position_analysis.json","stockfish_position_analysis.json")
         z.write(sfx,"wooden_move_sounds.wav")
     history.setdefault("used_games",[]).append(key)
-    history.setdefault("dates",[]).append(TODAY)
+    if TODAY not in history.setdefault("dates",[]):history["dates"].append(TODAY)
     HISTORY.parent.mkdir(parents=True,exist_ok=True)
     HISTORY.write_text(json.dumps(history,ensure_ascii=False,indent=2),encoding="utf-8")
     print(f"SUCCESS: {white} vs {black} | {len(moves)} plies | 90s | {zip_path}")
