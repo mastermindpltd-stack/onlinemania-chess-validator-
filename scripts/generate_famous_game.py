@@ -49,6 +49,8 @@ CELL=BOARD//8
 COLORS={"light":"#E7D5B5","dark":"#9A6847","gold":"#D6B46C","ink":"#F7F0E2","muted":"#B7B0A2","bg":"#101B18"}
 CACHE={}
 CASTLING_ROOK_ARC_PIXELS=125
+MOVE_ANIMATION_SECONDS=0.38
+CAPTURE_FADE_SECONDS=0.18
 
 def castling_progress(raw_progress):
     """Return king-first, rook-second eased progress for production castling."""
@@ -229,63 +231,47 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             if p:
                 sprite=piece_sprite(p,104)
                 im.paste(sprite,(x+(CELL-104)//2,y+(CELL-104)//2),sprite)
-    # Captured piece shrinks and fades at the capture square (visual-only).
+    # Match Mixed Trap capture choreography: keep the victim full-size and visible
+    # throughout travel; only fade it after the attacker has landed. Avoid spin/lift
+    # so the attacker cleanly replaces the captured piece instead of visually merging.
     if capture_effect:
         captured_piece, capture_square, progress = capture_effect
         cx = LEFT + (chess.square_file(capture_square) + 0.5) * CELL
         cy = TOP + (7 - chess.square_rank(capture_square) + 0.5) * CELL
         eased = progress*progress*(3-2*progress)
-        scale = max(1, int(104 * (1.0 - 0.48 * eased)))
-        sprite = piece_sprite(captured_piece, scale).copy()
-        sprite = sprite.rotate(-18*progress, resample=Image.Resampling.BICUBIC, expand=True)
+        scale = max(1, int(104 * (1.0 - 0.28 * eased)))
+        sprite = piece_sprite(captured_piece, 104)
+        if scale != 104:
+            sprite = sprite.resize((scale, scale), Image.Resampling.LANCZOS)
         alpha = int(255 * (1.0 - eased))
         sprite.putalpha(sprite.getchannel("A").point(lambda value: value * alpha // 255))
-        im.paste(sprite, (int(cx-sprite.width/2), int(cy-scale/2-24*progress)), sprite)
-        d = ImageDraw.Draw(im)
-        radius = int(18 + 52 * progress)
-        # Longer, brighter impact burst; the captured piece pops upward as it fades.
-        impact=max(0.0,1.0-progress*2.0)
-        d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
-                  outline=(255,232,174), width=max(1, int(8*impact)))
-        inner=max(5,int(radius*0.58))
-        d.ellipse((cx-inner,cy-inner,cx+inner,cy+inner),
-                  outline=(233,190,96),width=max(1,int(5*impact)))
-        for angle in range(0,360,45):
-            a=math.radians(angle);r1=radius+4;r2=radius+int(22*impact)
-            if impact>0.06:
-                d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,
-                        cx+math.cos(a)*r2,cy+math.sin(a)*r2),
-                       fill=(255,232,174),width=max(1,int(4*impact)))
+        im.paste(sprite, (int(cx-scale/2), int(cy-scale/2)), sprite)
+        if progress > 0:
+            impact = max(0.0, 1.0-progress)
+            radius = int(24 + 34*progress)
+            d = ImageDraw.Draw(im)
+            d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
+                      outline=(255,232,174), width=max(1, int(7*impact)))
+            d.ellipse((cx-radius//2, cy-radius//2, cx+radius//2, cy+radius//2),
+                      outline=(233,190,96), width=max(1, int(4*impact)))
+            for angle in range(0,360,45):
+                angle_rad = math.radians(angle)
+                r1, r2 = radius+4, radius+int(18*impact)
+                if impact > 0.06:
+                    d.line((cx+math.cos(angle_rad)*r1, cy+math.sin(angle_rad)*r1,
+                            cx+math.cos(angle_rad)*r2, cy+math.sin(angle_rad)*r2),
+                           fill=(255,232,174), width=max(1, int(3*impact)))
     if moving_pieces:
         for item in moving_pieces:
             moving_piece, from_sq, to_sq, progress = item[:4]
             arc_pixels = item[4] if len(item) > 4 else 0
             fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
             tx, ty = chess.square_file(to_sq), chess.square_rank(to_sq)
-            # Two faint trailing silhouettes add a sense of speed without
-            # obscuring the actual Staunton piece or changing the board.
-            for trail_distance, trail_alpha in ((0.16, 34), (0.30, 20)):
-                trail_progress=max(0.0,progress-trail_distance)
-                # Trail silhouettes fade out as the piece reaches the target;
-                # no stationary ghost remains during the post-move hold.
-                visible_alpha=int(trail_alpha*min(1.0,max(0.0,(1.0-progress)*3.0)))
-                if trail_progress <= 0 or visible_alpha <= 0:
-                    continue
-                trail_x=LEFT+(fx+0.5+(tx-fx)*trail_progress)*CELL
-                trail_arc_factor=max(0.0,min(1.0,trail_progress/0.08,(1.0-trail_progress)/0.03)) if arc_pixels else 0.0
-                trail_y=TOP+(7-fy+(fy-ty)*trail_progress)*CELL-(arc_pixels*trail_arc_factor)
-                ghost=piece_sprite(moving_piece,104).copy()
-                ghost.putalpha(ghost.getchannel("A").point(lambda value: value*visible_alpha//255))
-                im.paste(ghost,(int(trail_x-52),int(trail_y-52)),ghost)
+            # Match Mixed Trap: one clean sprite, no ghost trails or dark
+            # contact oval. Keep the piece visually crisp on the 900px board.
             cx = LEFT + (fx + 0.5 + (tx-fx)*progress) * CELL
             cy = TOP + (7-fy + (fy-ty)*progress) * CELL
-            # Subtle lift arc and soft contact shadow create a grounded, physical move.
-            arc_factor=max(0.0,min(1.0,progress/0.08,(1.0-progress)/0.03)) if arc_pixels else 0.0
-            lift = 17 * math.sin(math.pi * progress) + arc_pixels * arc_factor
-            d = ImageDraw.Draw(im)
-            shadow_w = int(64 - 9 * math.sin(math.pi * progress))
-            d.ellipse((int(cx-shadow_w/2), int(cy+37-shadow_w/9),
-                       int(cx+shadow_w/2), int(cy+46+shadow_w/9)), fill=(65,43,27))
+            lift = 10 * math.sin(math.pi * progress)
             sprite = piece_sprite(moving_piece,104)
             im.paste(sprite,(int(cx-52),int(cy-52-lift)),sprite)
     # Show the move direction only after the piece has landed; keep it off during travel.
@@ -305,10 +291,12 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
                    (ex-ux*head*.65+px*head*.8,ey-uy*head*.65+py*head*.8),
                    (ex-ux*head*.65-px*head*.8,ey-uy*head*.65-py*head*.8)),
                   fill=(255,213,105))
-    draw_check_attack(board, im)
+    # Like Mixed Trap, defer tactical overlays until the moving piece lands.
+    if not moving_pieces:
+        draw_check_attack(board, im)
     # Highlight newly created tactical attacks: direct attacks and discovered lines.
     # Compare with the position before the move so old, unrelated attacks stay hidden.
-    if last_move:
+    if last_move and not moving_pieces:
         before = previous_board
         after = board
         if before is not None:
@@ -387,8 +375,9 @@ def main():
         # Match the SFX to the end of the on-screen piece travel, not the end of its hold.
         interval = 90.0 / max(1, len(moves))
         move_start = interval * idx
-        move_arrival = move_start + min(0.80, interval)
         sound_kind = "castle" if board.is_castling(mv) else "capture" if is_capture else "move"
+        travel_seconds = 0.80 if board.is_castling(mv) else MOVE_ANIMATION_SECONDS
+        move_arrival = move_start + min(travel_seconds, interval)
         board.push(mv)
         if board.is_checkmate(): sound_kind = "checkmate"
         sound_events.append((move_arrival,sound_kind))
@@ -460,8 +449,9 @@ def main():
         frame_total=max(1,end-start)
         # 30fps movement with quintic smootherstep easing. The captured piece
         # remains fully present until the attacker reaches its destination.
-        animation_frames=max(1,min(round(0.80*fps),frame_total))
-        capture_fade_frames=max(1,round(0.45*fps))
+        travel_seconds = 0.80 if previous.is_castling(last) else MOVE_ANIMATION_SECONDS
+        animation_frames=max(1,min(round(travel_seconds*fps),frame_total))
+        capture_fade_frames=max(1,round(CAPTURE_FADE_SECONDS*fps))
         for frame_no in range(start,end):
             raw_progress=min(1.0,(frame_no-start+1)/animation_frames)
             # Quintic smootherstep: zero velocity/acceleration at both endpoints.
