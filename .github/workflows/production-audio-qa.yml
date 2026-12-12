@@ -1,0 +1,42 @@
+name: Production Audio Integration QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/production_audio_smoke_test.py"
+      - "scripts/lichess_sfx.py"
+      - "scripts/generate_mixed_trap.py"
+      - "scripts/generate_famous_game.py"
+      - "assets/sfx/*.mp3"
+      - ".github/workflows/production-audio-qa.yml"
+permissions:
+  contents: read
+jobs:
+  production-audio-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1
+      - name: Verify both production generators use the shared Lichess renderer
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for name in ("generate_mixed_trap.py", "generate_famous_game.py"):
+              source=(Path("scripts")/name).read_text()
+              assert "from lichess_sfx import make_audio_timeline" in source, name
+              assert "render_sfx(events" in source or "render_sfx(events," in source or "render_sfx(events," in source or "render_sfx(events," in source, name
+          print("Both production generators reference the shared Lichess MP3 renderer.")
+          PY
+      - name: Decode, mix and mux all four production sounds
+        env:
+          PYTHONPATH: scripts
+        run: python scripts/production_audio_smoke_test.py
