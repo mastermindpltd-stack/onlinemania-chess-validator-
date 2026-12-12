@@ -1,45 +1,44 @@
 #!/usr/bin/env python3
-"""Render a non-publishing fixture preview of Famous Game move/capture animation."""
+"""Render a non-publishing Famous Game preview with Lichess move sounds."""
 from pathlib import Path
 import os, subprocess
 import chess
-from PIL import Image
-from generate_famous_game import draw_board, W, H
+from generate_famous_game import draw_board
+from lichess_sfx import make_audio_timeline
 
 OUT=Path(os.getenv("PREVIEW_DIR","dist/famous-preview"))
 FPS=30
-# Keep a readable per-move preview slot; production piece travel is capped at 0.50s.
 DURATION_PER_MOVE=0.9
-# Includes ordinary capture, en-passant capture, and a second capture sequence.
 UCI=["e2e4","a7a6","e4e5","d7d5","e5d6","c7d6","g1f3","g8f6","f1b5","a6b5"]
 board=chess.Board()
 states=[(board.copy(),None,"Start")]
-for uci in UCI:
-    move=chess.Move.from_uci(uci)
-    if move not in board.legal_moves:
-        raise RuntimeError("Fixture contains illegal move: "+uci)
-    board.push(move)
-    states.append((board.copy(),move,board.san(move) if False else uci))
-# Verify fixture has both standard and en-passant captures.
-check=chess.Board()
+audio_events=[]
 captures=[]
 for ply,uci in enumerate(UCI,1):
     move=chess.Move.from_uci(uci)
-    if check.is_capture(move):
-        captures.append((ply,check.is_en_passant(move)))
-    check.push(move)
+    if move not in board.legal_moves:
+        raise RuntimeError("Fixture contains illegal move: "+uci)
+    san=board.san(move)
+    previous=board.copy()
+    if previous.is_capture(move):
+        captures.append((ply,previous.is_en_passant(move)))
+    sound_kind="castle" if previous.is_castling(move) else "capture" if previous.is_capture(move) else "move"
+    board.push(move)
+    states.append((board.copy(),move,san))
+    audio_events.append((0.20+(ply-1)*DURATION_PER_MOVE+0.50,sound_kind))
 if not any(ep for _,ep in captures) or not any(not ep for _,ep in captures):
     raise RuntimeError("Fixture must include en-passant and standard captures")
 OUT.mkdir(parents=True,exist_ok=True)
 frames=OUT/"frames"
 frames.mkdir(exist_ok=True)
 move_frames=round(DURATION_PER_MOVE*FPS)
-hold_frames=max(1,round(0.20*FPS))
+hold_frames=max(1,round(.20*FPS))
 total=hold_frames+(len(states)-1)*move_frames
 for idx,(pos,last,notation) in enumerate(states):
     if idx==0:
         frame=draw_board(pos,last,0,"Preview White","Preview Black","Animation QA Fixture","2026","*",notation)
-        for n in range(hold_frames): frame.save(frames/f"frame_{n:05d}.png")
+        for n in range(hold_frames):
+            frame.save(frames/f"frame_{n:05d}.png")
         continue
     start=hold_frames+(idx-1)*move_frames
     end=start+move_frames
@@ -62,5 +61,17 @@ for idx,(pos,last,notation) in enumerate(states):
         frame=draw_board(pos,last,idx,"Preview White","Preview Black","Animation QA Fixture","2026","*",notation,animated,effect)
         frame.save(frames/f"frame_{n:05d}.png")
 video=OUT/"famous_animation_preview.mp4"
-subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.png"),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-movflags","+faststart",str(video)],check=True)
-print(f"PREVIEW PASS: {total} frames at {FPS}fps; captures={len(captures)}; en_passant={sum(ep for _,ep in captures)}; video={video}")
+audio=OUT/"famous_soundtrack.wav"
+duration=total/FPS
+mate=chess.Board()
+for uci in ["f2f3","e7e5","g2g4","d8h4"]:
+    move=chess.Move.from_uci(uci)
+    if move not in mate.legal_moves:
+        raise RuntimeError("Illegal checkmate sound fixture")
+    mate.push(move)
+if not mate.is_checkmate():
+    raise RuntimeError("Checkmate sound fixture failed")
+audio_events.append((max(0.0,duration-.45),"checkmate"))
+make_audio_timeline(audio_events,duration,audio)
+subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.png"),"-i",str(audio),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
+print(f"FAMOUS GAME AUDIO PREVIEW PASS: {total} frames, {FPS}fps; captures={len(captures)}; four sound types included; {video}")
