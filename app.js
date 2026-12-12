@@ -88,7 +88,7 @@
     mixedStatus.textContent="READY · VERIFIED";mixedStatus.className="status-pill success";
     mixedTitle.textContent=pack.title||"Today's mixed tactical trap";
     mixedInfo.textContent=(pack.hook||"Find the tactical idea.")+" · "+pack.side_to_play+" to play · "+(pack.rating?"Lichess rating "+pack.rating:"Stockfish verified");
-    mixedDate.textContent="Published · "+fmt(pack.published_at||pack.date);
+    mixedDate.textContent="Last published · "+fmt(pack.published_at||pack.date);
     mixedTheme.textContent="Theme · "+(pack.theme||"Tactical trap");
     mixedMoves.textContent=(pack.moves_san||[]).join(" ");
   }).catch(()=>{
