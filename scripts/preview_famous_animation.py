@@ -85,15 +85,9 @@ for idx,(pos,last,notation) in enumerate(states):
 video=OUT/"famous_animation_preview.mp4"
 audio=OUT/"famous_soundtrack.wav"
 duration=total/FPS
-mate=chess.Board()
-for uci in ["f2f3","e7e5","g2g4","d8h4"]:
-    move=chess.Move.from_uci(uci)
-    if move not in mate.legal_moves:
-        raise RuntimeError("Illegal checkmate sound fixture")
-    mate.push(move)
-if not mate.is_checkmate():
-    raise RuntimeError("Checkmate sound fixture failed")
-audio_events.append((max(0.0,duration-.45),"checkmate"))
+# This fixture is an animation sequence, not a checkmate game. Do not
+# inject a synthetic checkmate sound over the final castling landing; the
+# separate production_audio_smoke_test validates the checkmate asset.
 make_audio_timeline(audio_events,duration,audio)
 subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.png"),"-i",str(audio),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
-print(f"FAMOUS GAME AUDIO PREVIEW PASS: {total} frames, {FPS}fps; captures={len(captures)}; four sound types included; {video}")
+print(f"FAMOUS GAME AUDIO PREVIEW PASS: {total} frames, {FPS}fps; captures={len(captures)}; move, capture and castle sounds synchronized to displayed moves; {video}")
