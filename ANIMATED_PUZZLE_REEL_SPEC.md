@@ -59,3 +59,13 @@ Match the supplied chess-explainer Reel:
 - CTA appears once at the end, small and clear.
 - If an element does not improve puzzle comprehension or viewer retention, omit it.
 
+## Fresh Lichess-only sourcing and strict no-repeat policy (mandatory)
+- Every puzzle in this series must originate from the official Lichess puzzle database. Do not invent positions, use generated synthetic positions, scrape other sites, or recycle existing social-media puzzles.
+- Source the official Lichess puzzle dump and preserve the Lichess PuzzleId, source FEN, solution UCI line, themes, rating, popularity, and source metadata in the private manifest.
+- Maintain a dedicated persistent ledger for this new series, recording every used Lichess PuzzleId, normalized puzzle FEN hash, and solution hash.
+- Before selection, reject any candidate whose PuzzleId, normalized position hash, or solution hash already exists in the dedicated ledger.
+- Also read the existing `data/used_puzzles.json` as a read-only exclusion list so this new series does not recycle puzzles already used by the current daily puzzle pack. Do not modify that existing ledger.
+- After successful Stockfish verification and successful render QA, append the selected puzzle to the new series ledger in the same publication transaction. Failed candidates must not be marked as used.
+- Enforce no duplicates within a daily batch, across reruns, and across all previous dates. If no fresh eligible puzzle is found, fail the run and report that no fresh verified puzzle was available; never silently reuse one.
+- Add automated tests for duplicate PuzzleId, same FEN with a different ID, same solution with a different ID, and cross-ledger duplicates.
+
