@@ -1,24 +1,24 @@
 {
   "date": "2026-12-12",
-  "puzzle_id": "JqPJv",
+  "puzzle_id": "ekVSP",
   "theme": "fork",
   "title": "THE FORK TRAP",
   "hook": "One move attacks two targets.",
   "side_to_play": "White",
-  "rating": 1588,
+  "rating": 1685,
   "moves_san": [
-    "Bg6+",
-    "Kf8",
-    "Rxf3+",
-    "Kg7",
-    "Rxg3"
+    "Rxd8",
+    "Rxd8",
+    "Qe7+",
+    "Ka8",
+    "Qxg7"
   ],
   "moves_uci": [
-    "d3g6",
-    "e8f8",
-    "f1f3",
-    "f8g7",
-    "f3g3"
+    "d1d8",
+    "e8d8",
+    "c5e7",
+    "a7a8",
+    "e7g7"
   ],
   "duration_seconds": 30,
   "fps": 30,
@@ -27,30 +27,30 @@
   "analysis": [
     {
       "ply": 1,
-      "score": "+714",
+      "score": "+472",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-711",
+      "score": "-468",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+714",
+      "score": "+463",
       "depth": 13
     },
     {
       "ply": 4,
-      "score": "-697",
+      "score": "-463",
       "depth": 13
     },
     {
       "ply": 5,
-      "score": "+726",
+      "score": "+444",
       "depth": 13
     }
   ],
   "file": "ONLINEMANIA_MIXED_TRAP_20261212.zip",
-  "published_at": "2026-12-12T02:49:40.792111+05:30"
+  "published_at": "2026-12-12T12:48:48.315244+05:30"
 }

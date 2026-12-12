@@ -1,12 +1,17 @@
 {
-  "dates": [],
+  "dates": [
+    "2026-12-12"
+  ],
   "used_ids": [
-    "JqPJv"
+    "JqPJv",
+    "ekVSP"
   ],
   "used_positions": [
-    "1184783f8302c0addc88d948d6a0a4d4ab07b59f20f3ac43aecd76a37c5f9739"
+    "1184783f8302c0addc88d948d6a0a4d4ab07b59f20f3ac43aecd76a37c5f9739",
+    "be554740934bd8c0a17d24cadef886395f57cead2d68a129e16233cd1e8f0da1"
   ],
   "used_solutions": [
-    "f202f9e4666857d35c5f1836b6c964f6d419ddd4d5322387c80ea24d3c0380ed"
+    "f202f9e4666857d35c5f1836b6c964f6d419ddd4d5322387c80ea24d3c0380ed",
+    "51787c9399a1148966bac3e9a5813aab697ef2bef7216f4f1dbb1fd0a6ddf004"
   ]
 }
