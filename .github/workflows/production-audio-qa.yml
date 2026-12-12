@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/production_audio_smoke_test.py"
+      - "scripts/test_famous_animation_regression.py"
       - "scripts/lichess_sfx.py"
       - "scripts/generate_mixed_trap.py"
       - "scripts/generate_famous_game.py"
@@ -36,6 +37,10 @@ jobs:
               assert "render_sfx(events" in source or "render_sfx(events," in source or "render_sfx(events," in source or "render_sfx(events," in source, name
           print("Both production generators reference the shared Lichess MP3 renderer.")
           PY
+      - name: Run capture, castling and audio-timing regression tests
+        env:
+          PYTHONPATH: scripts
+        run: python scripts/test_famous_animation_regression.py
       - name: Decode, mix and mux all four production sounds
         env:
           PYTHONPATH: scripts
