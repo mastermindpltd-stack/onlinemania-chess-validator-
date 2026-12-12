@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-12",
-  "white": "Nakamura,Hi",
-  "black": "Gukesh,D",
+  "date": "2026-12-13",
+  "white": "Firouzja,Alireza",
+  "black": "Praggnanandhaa,R",
   "event": "FIDE Candidates 2024",
-  "game_date": "2024.04.21",
+  "game_date": "2024.04.04",
   "result": "1/2-1/2",
-  "plies": 141,
-  "game_id": "7781e627e2452f56fdb9ae93f406e9a5743ba3a3a9419d9e80237dd73776bba6",
+  "plies": 77,
+  "game_id": "8070cf4176e1b6627c64ccce62b496f284eff6552b49e90336b69343f2dcbed8",
   "source": "PGN Mentor",
   "source_url": "https://www.pgnmentor.com/files.html",
   "video": "famous_game_reel.mp4",
@@ -18,7 +18,7 @@
     "famous_game_part_4.mp4"
   ],
   "clip_duration_seconds": 22.5,
-  "validation": "Stockfish 19 depth-7 analysis completed on all 142 positions; every PGN move replayed legally.",
+  "validation": "Stockfish 19 depth-7 analysis completed on all 78 positions; every PGN move replayed legally.",
   "audio_source": "assets/sfx/*.mp3 via scripts/lichess_sfx.py",
   "audio_files": {
     "move": "01_move_sound.mp3",
@@ -26,6 +26,6 @@
     "castle": "03_sound.mp3",
     "checkmate": "04_sound.mp3"
   },
-  "file": "ONLINEMANIA_FAMOUS_GAME_20261212.zip",
-  "published_at": "2026-12-12T21:49:22.906563+05:30"
+  "file": "ONLINEMANIA_FAMOUS_GAME_20261213.zip",
+  "published_at": "2026-12-13T02:32:24.641664+05:30"
 }
