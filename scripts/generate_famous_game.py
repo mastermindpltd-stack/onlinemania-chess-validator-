@@ -229,33 +229,36 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             if p:
                 sprite=piece_sprite(p,104)
                 im.paste(sprite,(x+(CELL-104)//2,y+(CELL-104)//2),sprite)
-    # Captured piece shrinks and fades at the capture square (visual-only).
+    # Match Mixed Trap capture choreography: keep the victim full-size and visible
+    # throughout travel; only fade it after the attacker has landed. Avoid spin/lift
+    # so the attacker cleanly replaces the captured piece instead of visually merging.
     if capture_effect:
         captured_piece, capture_square, progress = capture_effect
         cx = LEFT + (chess.square_file(capture_square) + 0.5) * CELL
         cy = TOP + (7 - chess.square_rank(capture_square) + 0.5) * CELL
         eased = progress*progress*(3-2*progress)
-        scale = max(1, int(104 * (1.0 - 0.48 * eased)))
-        sprite = piece_sprite(captured_piece, scale).copy()
-        sprite = sprite.rotate(-18*progress, resample=Image.Resampling.BICUBIC, expand=True)
+        scale = max(1, int(104 * (1.0 - 0.28 * eased)))
+        sprite = piece_sprite(captured_piece, 104)
+        if scale != 104:
+            sprite = sprite.resize((scale, scale), Image.Resampling.LANCZOS)
         alpha = int(255 * (1.0 - eased))
         sprite.putalpha(sprite.getchannel("A").point(lambda value: value * alpha // 255))
-        im.paste(sprite, (int(cx-sprite.width/2), int(cy-scale/2-24*progress)), sprite)
-        d = ImageDraw.Draw(im)
-        radius = int(18 + 52 * progress)
-        # Longer, brighter impact burst; the captured piece pops upward as it fades.
-        impact=max(0.0,1.0-progress*2.0)
-        d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
-                  outline=(255,232,174), width=max(1, int(8*impact)))
-        inner=max(5,int(radius*0.58))
-        d.ellipse((cx-inner,cy-inner,cx+inner,cy+inner),
-                  outline=(233,190,96),width=max(1,int(5*impact)))
-        for angle in range(0,360,45):
-            a=math.radians(angle);r1=radius+4;r2=radius+int(22*impact)
-            if impact>0.06:
-                d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,
-                        cx+math.cos(a)*r2,cy+math.sin(a)*r2),
-                       fill=(255,232,174),width=max(1,int(4*impact)))
+        im.paste(sprite, (int(cx-scale/2), int(cy-scale/2)), sprite)
+        if progress > 0:
+            impact = max(0.0, 1.0-progress)
+            radius = int(24 + 34*progress)
+            d = ImageDraw.Draw(im)
+            d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
+                      outline=(255,232,174), width=max(1, int(7*impact)))
+            d.ellipse((cx-radius//2, cy-radius//2, cx+radius//2, cy+radius//2),
+                      outline=(233,190,96), width=max(1, int(4*impact)))
+            for angle in range(0,360,45):
+                angle_rad = math.radians(angle)
+                r1, r2 = radius+4, radius+int(18*impact)
+                if impact > 0.06:
+                    d.line((cx+math.cos(angle_rad)*r1, cy+math.sin(angle_rad)*r1,
+                            cx+math.cos(angle_rad)*r2, cy+math.sin(angle_rad)*r2),
+                           fill=(255,232,174), width=max(1, int(3*impact)))
     if moving_pieces:
         for item in moving_pieces:
             moving_piece, from_sq, to_sq, progress = item[:4]
