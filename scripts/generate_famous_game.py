@@ -286,7 +286,7 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             moved = after.piece_at(last_move.to_square)
             sources = set()
             for target, victim in after.piece_map().items():
-                if victim.color == after.turn or victim.piece_type == chess.KING:
+                if victim.color != after.turn or victim.piece_type == chess.KING:
                     continue
                 old_attackers = set(before.attackers(not after.turn, target))
                 new_attackers = set(after.attackers(not after.turn, target)) - old_attackers
