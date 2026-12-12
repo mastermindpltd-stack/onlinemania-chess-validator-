@@ -44,3 +44,15 @@ jobs:
         env:
           PYTHONPATH: scripts
         run: python scripts/production_audio_smoke_test.py
+      - name: Render Famous Game capture and castling preview MP4
+        env:
+          PYTHONPATH: scripts
+          PREVIEW_DIR: dist/famous-preview
+        run: python scripts/preview_famous_animation.py
+      - name: Upload rendered Famous Game QA preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: famous-game-animation-audio-preview
+          path: dist/famous-preview/famous_animation_preview.mp4
+          if-no-files-found: error
+          retention-days: 7
