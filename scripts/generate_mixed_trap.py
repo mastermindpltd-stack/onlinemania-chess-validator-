@@ -183,7 +183,7 @@ def draw(b,last,moving,capture,ply,total,title,score):
    d.ellipse((int(cx-shadow_w/2),int(cy+39-shadow_w/9),int(cx+shadow_w/2),int(cy+48+shadow_w/9)),fill=(65,43,27))
    sp=sprite(pc);im.paste(sp,(int(cx-56),int(cy-56-lift)),sp)
  d=ImageDraw.Draw(im)
- draw_check_attack(pos, im)
+ draw_check_attack(b, im)
  for f in range(8):d.text((LEFT+f*CELL+CELL-24,TOP+BOARD+8),"abcdefgh"[f],font=font(17,True),fill=GOLD)
  for r in range(8):d.text((LEFT-27,TOP+r*CELL+8),str(8-r),font=font(17,True),fill=GOLD)
  d.rounded_rectangle((50,TOP+BOARD+58,1030,TOP+BOARD+225),radius=24,fill="#142D23",outline=GOLD,width=2)
