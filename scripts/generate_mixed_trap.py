@@ -212,6 +212,9 @@ def main():
      if prev.is_en_passant(last):cap_sq=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
      captured=prev.piece_at(cap_sq)
    anim=max(1,min(round(.80*FPS),end-start));fade=max(1,round(.45*FPS))
+   # Trigger the wooden move/capture sound exactly when the moving piece reaches its destination.
+   if prev is not None:
+    audio_events.append(((start+anim)/FPS, prev.is_capture(last)))
    score=rows[ply-1]["score"] if ply and ply-1<len(rows) else "Stockfish 19 verified"
    for n in range(start,end):
     moving_now=None;effect=None
