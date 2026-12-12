@@ -48,6 +48,15 @@ TOP=465
 CELL=BOARD//8
 COLORS={"light":"#E7D5B5","dark":"#9A6847","gold":"#D6B46C","ink":"#F7F0E2","muted":"#B7B0A2","bg":"#101B18"}
 CACHE={}
+CASTLING_ROOK_ARC_PIXELS=125
+
+def castling_progress(raw_progress):
+    """Return king-first, rook-second eased progress for production castling."""
+    king_raw=min(1.0,raw_progress/0.55)
+    rook_raw=max(0.0,min(1.0,(raw_progress-0.55)/0.45))
+    king=king_raw*king_raw*king_raw*(king_raw*(king_raw*6-15)+10)
+    rook=rook_raw*rook_raw*rook_raw*(rook_raw*(rook_raw*6-15)+10)
+    return king,rook
 
 def font(size,bold=False):
     p="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -214,7 +223,7 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             d.rectangle((x,y,x+CELL,y+CELL),fill=fill)
             if last_move and sq in (last_move.from_square,last_move.to_square):
                 d.rectangle((x,y,x+CELL,y+CELL),outline="#E9BE60",width=7)
-            if moving_pieces and any(target == sq for _, _, target, _ in moving_pieces):
+            if moving_pieces and any(item[2] == sq for item in moving_pieces):
                 continue
             p=board.piece_at(sq)
             if p:
@@ -248,7 +257,9 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
                         cx+math.cos(a)*r2,cy+math.sin(a)*r2),
                        fill=(255,232,174),width=max(1,int(4*impact)))
     if moving_pieces:
-        for moving_piece, from_sq, to_sq, progress in moving_pieces:
+        for item in moving_pieces:
+            moving_piece, from_sq, to_sq, progress = item[:4]
+            arc_pixels = item[4] if len(item) > 4 else 0
             fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
             tx, ty = chess.square_file(to_sq), chess.square_rank(to_sq)
             # Two faint trailing silhouettes add a sense of speed without
@@ -261,14 +272,16 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
                 if trail_progress <= 0 or visible_alpha <= 0:
                     continue
                 trail_x=LEFT+(fx+0.5+(tx-fx)*trail_progress)*CELL
-                trail_y=TOP+(7-fy+(fy-ty)*trail_progress)*CELL
+                trail_arc_factor=max(0.0,min(1.0,trail_progress/0.08,(1.0-trail_progress)/0.03)) if arc_pixels else 0.0
+                trail_y=TOP+(7-fy+(fy-ty)*trail_progress)*CELL-(arc_pixels*trail_arc_factor)
                 ghost=piece_sprite(moving_piece,104).copy()
                 ghost.putalpha(ghost.getchannel("A").point(lambda value: value*visible_alpha//255))
                 im.paste(ghost,(int(trail_x-52),int(trail_y-52)),ghost)
             cx = LEFT + (fx + 0.5 + (tx-fx)*progress) * CELL
             cy = TOP + (7-fy + (fy-ty)*progress) * CELL
             # Subtle lift arc and soft contact shadow create a grounded, physical move.
-            lift = 17 * math.sin(math.pi * progress)
+            arc_factor=max(0.0,min(1.0,progress/0.08,(1.0-progress)/0.03)) if arc_pixels else 0.0
+            lift = 17 * math.sin(math.pi * progress) + arc_pixels * arc_factor
             d = ImageDraw.Draw(im)
             shadow_w = int(64 - 9 * math.sin(math.pi * progress))
             d.ellipse((int(cx-shadow_w/2), int(cy+37-shadow_w/9),
@@ -441,7 +454,9 @@ def main():
             rook_piece=previous.piece_at(rook_from)
             if rook_piece is None:
                 raise RuntimeError(f"Castling rook missing at ply {ply}")
-            moving.append((rook_piece,rook_from,rook_to,0.0))
+            # The rook travels on a lifted inner arc, passing above/below the king sprite.
+            arc_direction = 1 if rank == 0 else -1
+            moving.append((rook_piece,rook_from,rook_to,0.0,arc_direction*CASTLING_ROOK_ARC_PIXELS))
         frame_total=max(1,end-start)
         # 30fps movement with quintic smootherstep easing. The captured piece
         # remains fully present until the attacker reaches its destination.
@@ -451,7 +466,13 @@ def main():
             raw_progress=min(1.0,(frame_no-start+1)/animation_frames)
             # Quintic smootherstep: zero velocity/acceleration at both endpoints.
             progress=raw_progress*raw_progress*raw_progress*(raw_progress*(raw_progress*6-15)+10)
-            animated=[(piece,src,dst,progress) for piece,src,dst,_ in moving]
+            if previous.is_castling(last):
+                # Production castling choreography: king clears the path before rook starts.
+                king_progress,rook_progress=castling_progress(raw_progress)
+                animated=[(moving[0][0],moving[0][1],moving[0][2],king_progress),
+                          (moving[1][0],moving[1][1],moving[1][2],rook_progress,moving[1][4])]
+            else:
+                animated=[(item[0],item[1],item[2],progress,item[4] if len(item)>4 else 0) for item in moving]
             # Begin the capture impact only AFTER the attacker has arrived.
             capture_progress=max(0.0,min(1.0,(frame_no-(start+animation_frames)+1)/capture_fade_frames))
             capture_effect=(captured_piece,capture_square,capture_progress) if captured_piece is not None else None

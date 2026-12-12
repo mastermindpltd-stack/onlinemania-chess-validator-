@@ -3,13 +3,13 @@
 from pathlib import Path
 import os, subprocess
 import chess
-from generate_famous_game import draw_board
+from generate_famous_game import draw_board, CASTLING_ROOK_ARC_PIXELS
 from lichess_sfx import make_audio_timeline
 
 OUT=Path(os.getenv("PREVIEW_DIR","dist/famous-preview"))
 FPS=30
 DURATION_PER_MOVE=0.9
-UCI=["e2e4","a7a6","e4e5","d7d5","e5d6","c7d6","g1f3","g8f6","f1b5","a6b5"]
+UCI=["e2e4","a7a6","e4e5","d7d5","e5d6","c7d6","g1f3","g8f6","f1b5","a6b5","e1g1"]
 board=chess.Board()
 states=[(board.copy(),None,"Start")]
 audio_events=[]
@@ -45,6 +45,19 @@ for idx,(pos,last,notation) in enumerate(states):
     previous=states[idx-1][0]
     moving_piece=previous.piece_at(last.from_square)
     moving=[(moving_piece,last.from_square,last.to_square,0.0)]
+    if previous.is_castling(last):
+        rank=chess.square_rank(last.from_square)
+        if chess.square_file(last.to_square)==6:
+            rook_from=chess.square(7,rank)
+            rook_to=chess.square(5,rank)
+        else:
+            rook_from=chess.square(0,rank)
+            rook_to=chess.square(3,rank)
+        rook_piece=previous.piece_at(rook_from)
+        if rook_piece is None:
+            raise RuntimeError("Castling fixture is missing its rook")
+        arc_direction = 1 if rank == 0 else -1
+        moving.append((rook_piece,rook_from,rook_to,0.0,arc_direction*CASTLING_ROOK_ARC_PIXELS))
     capture_square=last.to_square
     captured=previous.piece_at(capture_square)
     if previous.is_en_passant(last):
@@ -55,7 +68,16 @@ for idx,(pos,last,notation) in enumerate(states):
     for n in range(start,end):
         raw=min(1.0,(n-start+1)/animation_frames)
         eased=raw*raw*raw*(raw*(raw*6-15)+10)
-        animated=[(p,a,b,eased) for p,a,b,_ in moving]
+        if previous.is_castling(last):
+            # Stage the king first, then slide the rook after the king clears f-file.
+            king_raw=min(1.0,raw/0.55)
+            rook_raw=max(0.0,min(1.0,(raw-0.55)/0.45))
+            king_eased=king_raw*king_raw*king_raw*(king_raw*(king_raw*6-15)+10)
+            rook_eased=rook_raw*rook_raw*rook_raw*(rook_raw*(rook_raw*6-15)+10)
+            animated=[(moving[0][0],moving[0][1],moving[0][2],king_eased),
+                      (moving[1][0],moving[1][1],moving[1][2],rook_eased,moving[1][4])]
+        else:
+            animated=[(p,a,b,eased) for p,a,b,_ in moving]
         capture_progress=max(0.0,min(1.0,(n-(start+animation_frames)+1)/fade_frames))
         effect=(captured,capture_square,capture_progress) if captured and capture_progress>0 else None
         frame=draw_board(pos,last,idx,"Preview White","Preview Black","Animation QA Fixture","2026","*",notation,animated,effect)
@@ -63,15 +85,9 @@ for idx,(pos,last,notation) in enumerate(states):
 video=OUT/"famous_animation_preview.mp4"
 audio=OUT/"famous_soundtrack.wav"
 duration=total/FPS
-mate=chess.Board()
-for uci in ["f2f3","e7e5","g2g4","d8h4"]:
-    move=chess.Move.from_uci(uci)
-    if move not in mate.legal_moves:
-        raise RuntimeError("Illegal checkmate sound fixture")
-    mate.push(move)
-if not mate.is_checkmate():
-    raise RuntimeError("Checkmate sound fixture failed")
-audio_events.append((max(0.0,duration-.45),"checkmate"))
+# This fixture is an animation sequence, not a checkmate game. Do not
+# inject a synthetic checkmate sound over the final castling landing; the
+# separate production_audio_smoke_test validates the checkmate asset.
 make_audio_timeline(audio_events,duration,audio)
 subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.png"),"-i",str(audio),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
-print(f"FAMOUS GAME AUDIO PREVIEW PASS: {total} frames, {FPS}fps; captures={len(captures)}; four sound types included; {video}")
+print(f"FAMOUS GAME AUDIO PREVIEW PASS: {total} frames, {FPS}fps; captures={len(captures)}; move, capture and castle sounds synchronized to displayed moves; {video}")
