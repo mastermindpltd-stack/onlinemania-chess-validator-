@@ -9,7 +9,7 @@ from lichess_sfx import make_audio_timeline
 OUT=Path(os.getenv("PREVIEW_DIR","dist/famous-preview"))
 FPS=30
 DURATION_PER_MOVE=0.9
-UCI=["e2e4","a7a6","e4e5","d7d5","e5d6","c7d6","g1f3","g8f6","f1b5","a6b5"]
+UCI=["e2e4","a7a6","e4e5","d7d5","e5d6","c7d6","g1f3","g8f6","f1b5","a6b5","e1g1"]
 board=chess.Board()
 states=[(board.copy(),None,"Start")]
 audio_events=[]
@@ -45,6 +45,18 @@ for idx,(pos,last,notation) in enumerate(states):
     previous=states[idx-1][0]
     moving_piece=previous.piece_at(last.from_square)
     moving=[(moving_piece,last.from_square,last.to_square,0.0)]
+    if previous.is_castling(last):
+        rank=chess.square_rank(last.from_square)
+        if chess.square_file(last.to_square)==6:
+            rook_from=chess.square(7,rank)
+            rook_to=chess.square(5,rank)
+        else:
+            rook_from=chess.square(0,rank)
+            rook_to=chess.square(3,rank)
+        rook_piece=previous.piece_at(rook_from)
+        if rook_piece is None:
+            raise RuntimeError("Castling fixture is missing its rook")
+        moving.append((rook_piece,rook_from,rook_to,0.0))
     capture_square=last.to_square
     captured=previous.piece_at(capture_square)
     if previous.is_en_passant(last):
