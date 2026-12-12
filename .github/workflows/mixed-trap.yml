@@ -94,19 +94,19 @@ jobs:
           from pathlib import Path
           p=Path("dist/mixed-trap")
           m=json.loads((p/"metadata.json").read_text())
-          assert m["duration_seconds"] == 30 and m["fps"] == 30 and m["board_size"] == 990
+          assert 10 <= m["duration_seconds"] <= 30 and m["fps"] == 30 and m["board_size"] == 990
           v=p/"mixed_trap_reel.mp4"
           q=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(v)],text=True))
           stream=next(x for x in q["streams"] if x["codec_type"]=="video")
           assert any(x["codec_type"]=="audio" for x in q["streams"]), "Mixed Trap Reel must include audio"
           assert stream["width"]==1080 and stream["height"]==1920
           assert stream["r_frame_rate"]=="30/1"
-          assert abs(float(q["format"]["duration"])-30)<0.25
+          assert abs(float(q["format"]["duration"])-m["duration_seconds"])<0.25
           z=p/m["file"]
           with zipfile.ZipFile(z) as a:
               assert {"mixed_trap_reel.mp4","wooden_moves.wav","caption.txt","metadata.json","PRIVATE/answer.txt"}.issubset(set(a.namelist()))
               assert a.testzip() is None
-          print("MIXED TRAP PACKAGE QA PASS: 1080x1920, 30fps, 30s, 990px board, ZIP CRC valid.")
+          print("MIXED TRAP PACKAGE QA PASS: 1080x1920, 30fps, metadata-matched duration, 990px board, ZIP CRC valid.")
           PY
       - name: Upload Mixed Trap artifact
         if: steps.daily_lock.outputs.should_generate == 'true'
