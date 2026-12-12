@@ -204,6 +204,10 @@ def main() -> None:
     master = OUT / "famous_game_reel.mp4"
     check_av(master)
     master_duration = duration(master)
+    info = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,r_frame_rate,width,height", "-of", "json", str(master)], text=True))
+    video = next(s for s in info["streams"] if s.get("codec_type") == "video")
+    if video.get("r_frame_rate") != "30/1" or video.get("width") != 1080 or video.get("height") != 1920:
+        raise RuntimeError(f"Master must be 1080x1920 at 30fps; got {video}")
     if abs(master_duration - 90.0) > 0.20:
         raise RuntimeError(f"Master duration is {master_duration:.3f}s, expected 90s")
 
