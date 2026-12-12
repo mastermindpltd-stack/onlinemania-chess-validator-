@@ -174,7 +174,7 @@ def draw_check_attack(board, im):
     y = TOP + (7-chess.square_rank(king_sq))*CELL
     d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
 
-def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None,capture_effect=None):
+def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None,capture_effect=None,previous_board=None):
     # Premium frame treatment only. Board geometry, square colours, coordinates,
     # piece sprites and game positions are unchanged; movement effects are visual-only.
     im=Image.new("RGB",(W,H),COLORS["bg"])
@@ -276,28 +276,52 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             sprite = piece_sprite(moving_piece,104)
             im.paste(sprite,(int(cx-52),int(cy-52-lift)),sprite)
     draw_check_attack(board, im)
-    # Highlight every enemy piece directly attacked by the piece that just moved.
-    # This makes ordinary tactical attacks visible, not only checks on the king.
+    # Highlight newly created tactical attacks: direct attacks and discovered lines.
+    # Compare with the position before the move so old, unrelated attacks stay hidden.
     if last_move:
-        moved = board.piece_at(last_move.to_square)
-        if moved:
-            attacked = []
-            for target in board.piece_map():
-                victim = board.piece_at(target)
-                if victim and victim.color != moved.color and board.is_attacked_by(moved.color, target):
-                    attackers = list(board.attackers(moved.color, target))
-                    if last_move.to_square in attackers:
-                        attacked.append(target)
-            if attacked:
-                attack_draw = ImageDraw.Draw(im)
-                sx = LEFT + (chess.square_file(last_move.to_square) + 0.5) * CELL
-                sy = TOP + (7 - chess.square_rank(last_move.to_square) + 0.5) * CELL
-                for target in attacked:
-                    tx = LEFT + (chess.square_file(target) + 0.5) * CELL
-                    ty = TOP + (7 - chess.square_rank(target)) * CELL
-                    attack_draw.line((sx, sy, tx, ty), fill=(255, 213, 105), width=5)
-                    attack_draw.ellipse((tx+CELL*0.22, ty+CELL*0.22, tx+CELL*0.78, ty+CELL*0.78),
-                                        outline=(255, 225, 130), width=6)
+        before = previous_board
+        after = board
+        if before is not None:
+            tactical = ImageDraw.Draw(im)
+            moved = after.piece_at(last_move.to_square)
+            sources = set()
+            for target, victim in after.piece_map().items():
+                if victim.color == after.turn or victim.piece_type == chess.KING:
+                    continue
+                old_attackers = set(before.attackers(not after.turn, target))
+                new_attackers = set(after.attackers(not after.turn, target)) - old_attackers
+                for source in new_attackers:
+                    sources.add((source, target))
+            # Lines to two or more targets from one source read as a fork.
+            for source, target in sorted(sources):
+                sx = LEFT + (chess.square_file(source) + 0.5) * CELL
+                sy = TOP + (7 - chess.square_rank(source) + 0.5) * CELL
+                tx = LEFT + (chess.square_file(target) + 0.5) * CELL
+                ty = TOP + (7 - chess.square_rank(target) + 0.5) * CELL
+                tactical.line((sx, sy, tx, ty), fill=(255, 213, 105), width=6)
+                radius = CELL * 0.28
+                tactical.ellipse((tx-radius, ty-radius, tx+radius, ty+radius),
+                                 outline=(255, 225, 130), width=6)
+            # A newly created absolute pin is shown through the pinned piece to its king.
+            for target, victim in after.piece_map().items():
+                if victim.color != after.turn or victim.piece_type == chess.KING:
+                    continue
+                if after.is_pinned(victim.color, target) and not before.is_pinned(victim.color, target):
+                    king_sq = after.king(victim.color)
+                    pinners = [sq for sq in after.attackers(not victim.color, target)
+                               if after.is_pinned(victim.color, target)]
+                    if king_sq is not None and pinners:
+                        pinner = pinners[0]
+                        pts = []
+                        for sq in (pinner, target, king_sq):
+                            pts.extend((LEFT + (chess.square_file(sq)+0.5)*CELL,
+                                        TOP + (7-chess.square_rank(sq)+0.5)*CELL))
+                        tactical.line(pts, fill=(255, 180, 85), width=7)
+                        for sq in (target, king_sq):
+                            x = LEFT + (chess.square_file(sq)+0.5)*CELL
+                            y = TOP + (7-chess.square_rank(sq)+0.5)*CELL
+                            tactical.ellipse((x- CELL*.25,y-CELL*.25,x+CELL*.25,y+CELL*.25),
+                                             outline=(255,180,85),width=6)
     for f in range(8):d.text((LEFT+f*CELL+CELL-23,TOP+BOARD+8),"abcdefgh"[f],font=font(15,True),fill=COLORS["gold"])
     for r in range(8):d.text((LEFT-25,TOP+r*CELL+8),str(8-r),font=font(15,True),fill=COLORS["gold"])
     d.rounded_rectangle((70,TOP+BOARD+55,1010,TOP+BOARD+210),radius=22,fill="#1B2C25",outline="#9B7D48",width=2)
@@ -414,7 +438,7 @@ def main():
             # Begin the capture impact only AFTER the attacker has arrived.
             capture_progress=max(0.0,min(1.0,(frame_no-(start+animation_frames)+1)/capture_fade_frames))
             capture_effect=(captured_piece,capture_square,capture_progress) if captured_piece is not None else None
-            frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated,capture_effect)
+            frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated,capture_effect,previous)
             frame.save(frames_dir/f"frame_{frame_no:05d}.png")
     sfx=OUT/"wooden_moves.wav"
     make_sfx(sfx,90,sound_events)
