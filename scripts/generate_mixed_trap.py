@@ -130,7 +130,7 @@ def draw_check_attack(board, im):
     y = TOP + (7-chess.square_rank(king_sq))*CELL
     d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
 
-def draw(b,last,moving,capture,ply,total,title,score):
+def draw(b,last,moving,capture,ply,total,title,score,notation):
  im=Image.new("RGB",(W,H),BG);d=ImageDraw.Draw(im)
  for y in range(H):
   g=max(0,8-int(abs(y-850)/145));d.line((0,y,W,y),fill=(11,33+g,26+g//2))
@@ -178,15 +178,27 @@ def draw(b,last,moving,capture,ply,total,title,score):
    sp=sprite(pc)
    im.paste(sp,(int(cx-56),int(cy-56-lift)),sp)
  d=ImageDraw.Draw(im)
+ # Once the piece lands, draw a clear direction arrow from origin to destination.
+ if last and not moving:
+  sx=LEFT+(chess.square_file(last.from_square)+0.5)*CELL
+  sy=TOP+(7-chess.square_rank(last.from_square)+0.5)*CELL
+  ex=LEFT+(chess.square_file(last.to_square)+0.5)*CELL
+  ey=TOP+(7-chess.square_rank(last.to_square)+0.5)*CELL
+  dx,dy=ex-sx,ey-sy;length=max(1,math.hypot(dx,dy));ux,uy=dx/length,dy/length
+  ex-=ux*38;ey-=uy*38
+  px,py=-uy,ux;head=34
+  d.line((sx,sy,ex,ey),fill=(255,213,105),width=13)
+  d.polygon(((ex+ux*head,ey+uy*head),(ex-ux*head*.65+px*head*.8,ey-uy*head*.65+py*head*.8),(ex-ux*head*.65-px*head*.8,ey-uy*head*.65-py*head*.8)),fill=(255,213,105))
  # The destination board is already the post-move position. Do not show its
  # check-ray overlay until the animated piece has actually landed.
  if not moving:
   draw_check_attack(b, im)
  for f in range(8):d.text((LEFT+f*CELL+CELL-24,TOP+BOARD+8),"abcdefgh"[f],font=font(17,True),fill=GOLD)
  for r in range(8):d.text((LEFT-27,TOP+r*CELL+8),str(8-r),font=font(17,True),fill=GOLD)
+ # Show the real SAN move, not a generic move counter.
  d.rounded_rectangle((50,TOP+BOARD+58,1030,TOP+BOARD+225),radius=24,fill="#142D23",outline=GOLD,width=2)
- d.text((82,TOP+BOARD+82),f"MOVE {ply}/{total}",font=font(23,True),fill=GOLD)
- d.text((82,TOP+BOARD+124),score[:42],font=font(22,True),fill="#F7F0E2")
+ d.text((82,TOP+BOARD+78),notation if notation else "START POSITION",font=font(34,True),fill=GOLD)
+ d.text((82,TOP+BOARD+132),score[:42],font=font(20,True),fill="#F7F0E2")
  d.text((540,TOP+BOARD+190),"FOLLOW @maniachessindia  •  DAILY CHESS TRAPS",font=font(19,True),fill=GOLD,anchor="mt")
  return im
 def make_audio_timeline(events, path):
@@ -241,7 +253,7 @@ def main():
      moving_now=[(pc,a,z,e) for pc,a,z,_ in moving]
      cp=max(0,min(1,(n-(start+anim)+1)/fade))
      if captured:effect=(captured,cap_sq,cp)
-    draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score).save(frames/f"frame_{n:05d}.jpg",quality=91)
+    draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score,notation).save(frames/f"frame_{n:05d}.jpg",quality=91)
   sfx=OUT/"wooden_moves.wav";make_audio_timeline(audio_events,sfx)
   video=OUT/"mixed_trap_reel.mp4"
   subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.jpg"),"-i",str(sfx),"-t",str(DURATION),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
