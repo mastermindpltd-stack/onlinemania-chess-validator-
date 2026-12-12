@@ -170,21 +170,18 @@ def draw(b,last,moving,capture,ply,total,title,score):
  if moving:
   for pc,src,dst,pr in moving:
    fx,fy=chess.square_file(src),chess.square_rank(src);tx,ty=chess.square_file(dst),chess.square_rank(dst)
-   for dist,alpha in ((.16,34),(.30,20)):
-    tp=max(0,pr-dist);a=int(alpha*min(1,max(0,(1-pr)*3)))
-    if tp<=0 or a<=0:continue
-    gx=LEFT+(fx+.5+(tx-fx)*tp)*CELL;gy=TOP+(7-fy+(fy-ty)*tp)*CELL
-    ghost=sprite(pc).copy();ghost.putalpha(ghost.getchannel("A").point(lambda v:v*a//255));im.paste(ghost,(int(gx-56),int(gy-56)),ghost)
+   # Render one clean moving piece: no ghost trail or dark oval that can look
+   # like a duplicate/captured piece on small mobile screens.
    cx=LEFT+(fx+.5+(tx-fx)*pr)*CELL
    cy=TOP+(7-fy+(fy-ty)*pr)*CELL
-   # Subtle lift arc and soft contact shadow make the piece feel physically carried.
-   lift=18*math.sin(math.pi*pr)
-   d=ImageDraw.Draw(im)
-   shadow_w=int(68-10*math.sin(math.pi*pr))
-   d.ellipse((int(cx-shadow_w/2),int(cy+39-shadow_w/9),int(cx+shadow_w/2),int(cy+48+shadow_w/9)),fill=(65,43,27))
-   sp=sprite(pc);im.paste(sp,(int(cx-56),int(cy-56-lift)),sp)
+   lift=10*math.sin(math.pi*pr)
+   sp=sprite(pc)
+   im.paste(sp,(int(cx-56),int(cy-56-lift)),sp)
  d=ImageDraw.Draw(im)
- draw_check_attack(b, im)
+ # The destination board is already the post-move position. Do not show its
+ # check-ray overlay until the animated piece has actually landed.
+ if not moving:
+  draw_check_attack(b, im)
  for f in range(8):d.text((LEFT+f*CELL+CELL-24,TOP+BOARD+8),"abcdefgh"[f],font=font(17,True),fill=GOLD)
  for r in range(8):d.text((LEFT-27,TOP+r*CELL+8),str(8-r),font=font(17,True),fill=GOLD)
  d.rounded_rectangle((50,TOP+BOARD+58,1030,TOP+BOARD+225),radius=24,fill="#142D23",outline=GOLD,width=2)
@@ -231,7 +228,7 @@ def main():
      cap_sq=last.to_square
      if prev.is_en_passant(last):cap_sq=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
      captured=prev.piece_at(cap_sq)
-   anim=max(1,min(round(.80*FPS),end-start));fade=max(1,round(.45*FPS))
+   anim=max(1,min(round(.52*FPS),end-start));fade=max(1,round(.30*FPS))
    # Trigger the wooden move/capture sound exactly when the moving piece reaches its destination.
    if prev is not None:
     kind = "checkmate" if pos.is_checkmate() else "castle" if prev.is_castling(last) else "capture" if prev.is_capture(last) else "move"
@@ -240,7 +237,7 @@ def main():
    for n in range(start,end):
     moving_now=None;effect=None
     if moving:
-     raw=min(1,(n-start+1)/anim);e=raw*raw*raw*(raw*(raw*6-15)+10)
+     raw=min(1,(n-start+1)/anim);e=1-(1-raw)**3
      moving_now=[(pc,a,z,e) for pc,a,z,_ in moving]
      cp=max(0,min(1,(n-(start+anim)+1)/fade))
      if captured:effect=(captured,cap_sq,cp)
