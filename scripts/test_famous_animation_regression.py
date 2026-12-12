@@ -6,7 +6,7 @@ from pathlib import Path
 import chess
 from PIL import ImageChops
 from generate_famous_game import draw_board
-from generate_mixed_trap import draw as draw_mixed_trap
+from generate_mixed_trap import draw as draw_mixed_trap, MOVE_ANIMATION_SECONDS
 from lichess_sfx import make_audio_timeline
 
 WHITE, BLACK = "Regression White", "Regression Black"
@@ -55,8 +55,8 @@ def check_mixed_trap_capture_and_speed():
     moving_without_victim = draw_mixed_trap(board, move, moving, None, 1, 1, "Capture QA", "Stockfish verified", "Rxh2")
     moving_with_victim = draw_mixed_trap(board, move, moving, (victim, move.to_square, 0.0), 1, 1, "Capture QA", "Stockfish verified", "Rxh2")
     assert_changed(moving_without_victim, moving_with_victim, "Mixed Trap victim visible before landing")
-    if round(0.38 * 30) > round(0.45 * 30):
-        raise RuntimeError("Mixed Trap move animation exceeds the fast-move budget")
+    if MOVE_ANIMATION_SECONDS > 0.45:
+        raise RuntimeError(f"Mixed Trap move animation too slow: {MOVE_ANIMATION_SECONDS:.2f}s")
     print("MIXED TRAP REGRESSION PASS: victim remains until landing; move travel <=0.38s")
 
 def check_castling():
