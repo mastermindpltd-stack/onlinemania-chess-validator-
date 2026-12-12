@@ -1,0 +1,53 @@
+name: Production Position Animation QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/preview_production_positions.py"
+      - ".github/workflows/production-position-animation-qa.yml"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore official Lichess puzzle database cache
+        id: puzzle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/lichess_db_puzzle.csv.zst
+          key: lichess-mixed-trap-db-v1
+      - name: Download official Lichess puzzle database if needed
+        if: steps.puzzle-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .cache
+          curl -fL --retry 5 --retry-delay 10 https://database.lichess.org/lichess_db_puzzle.csv.zst -o .cache/lichess_db_puzzle.csv.zst
+      - name: Install render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install python-chess==1.999 Pillow==11.1.0 cairosvg==2.7.1 zstandard
+      - name: Render actual production positions
+        env:
+          PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
+          PREVIEW_DIR: dist/production-position-preview
+        run: |
+          PYTHONPATH=scripts python scripts/preview_production_positions.py
+          for video in dist/production-position-preview/*.mp4; do
+            test -s "$video"
+            ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,duration -of json "$video"
+          done
+      - name: Upload actual-position preview videos
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_PRODUCTION_POSITION_PREVIEWS_${{ github.run_id }}
+          path: dist/production-position-preview/*.mp4
+          if-no-files-found: error
+          retention-days: 7
