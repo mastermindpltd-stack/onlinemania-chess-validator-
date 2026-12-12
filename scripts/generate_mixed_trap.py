@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Daily mixed tactical trap Reel: legal Lichess line, Stockfish 19 verified, animated 30fps."""
 from __future__ import annotations
-import csv,io,json,os,random,hashlib,zipfile,subprocess,shlex,math
+import csv,io,json,os,random,hashlib,zipfile,subprocess,shlex,math,wave,struct
 from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -163,6 +163,19 @@ def draw(b,last,moving,capture,ply,total,title,score):
  d.text((82,TOP+BOARD+124),score[:42],font=font(22,True),fill="#F7F0E2")
  d.text((540,TOP+BOARD+190),"FOLLOW @maniachessindia  •  DAILY CHESS TRAPS",font=font(19,True),fill=GOLD,anchor="mt")
  return im
+def make_audio_timeline(events, path):
+ rate=44100; total=int(rate*DURATION); mix=[0.0]*total
+ for when,is_capture in events:
+  src=ROOT/"assets/sfx"/("chess-capture.wav" if is_capture else "chess-move.wav")
+  with wave.open(str(src),"rb") as w:
+   if (w.getframerate(),w.getnchannels(),w.getsampwidth())!=(rate,1,2): raise RuntimeError("Chess SFX must be mono 44.1kHz PCM16")
+   raw=w.readframes(w.getnframes())
+  samples=struct.unpack("<"+"h"*(len(raw)//2),raw); start=max(0,min(total-1,int(when*rate)))
+  for i,sample in enumerate(samples[:total-start]): mix[start+i]+=sample/32768.0*0.48
+ with wave.open(str(path),"wb") as w:
+  w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate)
+  w.writeframes(b"".join(struct.pack("<h",int(max(-1,min(1,x))*32767)) for x in mix))
+
 def main():
  OUT.mkdir(parents=True,exist_ok=True);hist=readj(LEDGER,{"dates":[],"used_ids":[],"used_positions":[],"used_solutions":[]})
  if TODAY in hist.get("dates",[]):raise RuntimeError("Today's Mixed Trap already exists; duplicate prevented.")
@@ -178,7 +191,7 @@ def main():
    m=chess.Move.from_uci(u)
    if m not in b.legal_moves:raise RuntimeError("Illegal final replay")
    san=b.san(m);prev=b.copy();b.push(m);states.append((b.copy(),m,i+1,san,prev))
-  frames=OUT/"frames";frames.mkdir(exist_ok=True);total=FPS*DURATION
+  frames=OUT/"frames";frames.mkdir(exist_ok=True);total=FPS*DURATION;audio_events=[]
   for idx,(pos,last,ply,notation,prev) in enumerate(states):
    start=round(idx*total/len(states));end=round((idx+1)*total/len(states));moving=[];captured=None;cap_sq=None
    if prev is not None:
@@ -208,8 +221,9 @@ def main():
      cp=max(0,min(1,(n-(start+anim)+1)/fade))
      if captured:effect=(captured,cap_sq,cp)
     draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score).save(frames/f"frame_{n:05d}.jpg",quality=91)
+  sfx=OUT/"wooden_moves.wav";make_audio_timeline(audio_events,sfx)
   video=OUT/"mixed_trap_reel.mp4"
-  subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.jpg"),"-t",str(DURATION),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-movflags","+faststart",str(video)],check=True)
+  subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.jpg"),"-i",str(sfx),"-t",str(DURATION),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
   for f in frames.glob("*.jpg"):f.unlink()
   frames.rmdir()
   meta={"date":TODAY,"puzzle_id":chosen["id"],"theme":chosen["theme"],"title":title,"hook":hook,"side_to_play":"White" if chosen["side"] else "Black","rating":chosen["rating"],"moves_san":chosen["san"],"moves_uci":chosen["moves"],"duration_seconds":DURATION,"fps":FPS,"board_size":BOARD,"stockfish":"Stockfish 19 depth-15 top move and full continuation verified","analysis":rows,"file":f"ONLINEMANIA_MIXED_TRAP_{TODAY.replace('-','')}.zip"}
@@ -217,7 +231,7 @@ def main():
   (OUT/"caption.txt").write_text(f"{title} — {hook}\n{meta['side_to_play']} to play. Pause, calculate and comment your move.\nFollow @maniachessindia for daily chess traps.\n#OnlinemaniaChessAcademy #ChessTrap #ChessTactics #ChessReels #Stockfish")
   (OUT/"PRIVATE_ANSWER.txt").write_text("PRIVATE — DO NOT POST\n"+json.dumps(meta,ensure_ascii=False,indent=2))
   with zipfile.ZipFile(OUT/meta["file"],"w",zipfile.ZIP_DEFLATED) as z:
-   z.write(video,"mixed_trap_reel.mp4");z.write(OUT/"caption.txt","caption.txt");z.write(OUT/"metadata.json","metadata.json");z.write(OUT/"PRIVATE_ANSWER.txt","PRIVATE/answer.txt")
+   z.write(video,"mixed_trap_reel.mp4");z.write(sfx,"wooden_moves.wav");z.write(OUT/"caption.txt","caption.txt");z.write(OUT/"metadata.json","metadata.json");z.write(OUT/"PRIVATE_ANSWER.txt","PRIVATE/answer.txt")
   for k,v in [("dates",TODAY),("used_ids",chosen["id"]),("used_positions",chosen["pos"]),("used_solutions",chosen["sol"])]:hist.setdefault(k,[]).append(v)
   LEDGER.parent.mkdir(parents=True,exist_ok=True);LEDGER.write_text(json.dumps(hist,ensure_ascii=False,indent=2))
   print(f"MIXED TRAP PASS: {chosen['id']} {title}; {len(chosen['moves'])} legal plies; {meta['stockfish']}; 30fps; {BOARD}px board; 30s.")
