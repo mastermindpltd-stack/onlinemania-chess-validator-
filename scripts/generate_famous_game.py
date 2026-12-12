@@ -147,6 +147,33 @@ def piece_sprite(piece,size=100):
         CACHE[key]=Image.open(io.BytesIO(cairosvg.svg2png(bytestring=assets[code].encode(),output_width=size,output_height=size))).convert("RGBA")
     return CACHE[key]
 
+def draw_check_attack(board, im):
+    """Overlay the live checking ray(s), including discovered and double checks."""
+    if not board.is_check():
+        return
+    king_sq = board.king(board.turn)
+    if king_sq is None:
+        return
+    attackers = list(board.attackers(not board.turn, king_sq))
+    if not attackers:
+        return
+    d = ImageDraw.Draw(im)
+    kx = LEFT + (chess.square_file(king_sq) + 0.5) * CELL
+    ky = TOP + (7 - chess.square_rank(king_sq) + 0.5) * CELL
+    for source in attackers:
+        sx = LEFT + (chess.square_file(source) + 0.5) * CELL
+        sy = TOP + (7 - chess.square_rank(source) + 0.5) * CELL
+        d.line((sx, sy, kx, ky), fill=(255, 213, 105), width=7)
+        import math as _math
+        angle = _math.atan2(ky-sy, kx-sx)
+        size = 22
+        left = (kx-size*_math.cos(angle-0.55), ky-size*_math.sin(angle-0.55))
+        right = (kx-size*_math.cos(angle+0.55), ky-size*_math.sin(angle+0.55))
+        d.polygon(((kx,ky),left,right), fill=(255, 213, 105))
+    x = LEFT + chess.square_file(king_sq)*CELL
+    y = TOP + (7-chess.square_rank(king_sq))*CELL
+    d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
+
 def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None,capture_effect=None):
     # Premium frame treatment only. Board geometry, square colours, coordinates,
     # piece sprites and game positions are unchanged; movement effects are visual-only.
@@ -248,6 +275,7 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
                        int(cx+shadow_w/2), int(cy+46+shadow_w/9)), fill=(65,43,27))
             sprite = piece_sprite(moving_piece,104)
             im.paste(sprite,(int(cx-52),int(cy-52-lift)),sprite)
+ draw_check_attack(pos, im)
     for f in range(8):d.text((LEFT+f*CELL+CELL-23,TOP+BOARD+8),"abcdefgh"[f],font=font(15,True),fill=COLORS["gold"])
     for r in range(8):d.text((LEFT-25,TOP+r*CELL+8),str(8-r),font=font(15,True),fill=COLORS["gold"])
     d.rounded_rectangle((70,TOP+BOARD+55,1010,TOP+BOARD+210),radius=22,fill="#1B2C25",outline="#9B7D48",width=2)
