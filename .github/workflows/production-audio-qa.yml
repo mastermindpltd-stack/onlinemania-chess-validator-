@@ -5,7 +5,7 @@ on:
     paths:
       - "scripts/production_audio_smoke_test.py"
       - "scripts/test_famous_animation_regression.py"
-      - "scripts/preview_famous_animation.py"
+      - "scripts/preview_famous_animation.py"\n      - "scripts/preview_mixed_trap_animation.py"
       - "scripts/lichess_sfx.py"
       - "scripts/generate_mixed_trap.py"
       - "scripts/generate_famous_game.py"
