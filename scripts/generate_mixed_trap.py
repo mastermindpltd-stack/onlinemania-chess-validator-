@@ -102,6 +102,33 @@ def verify(p,e):
   rows.append({"ply":i+1,"score":str(inf["score"].pov(b.turn)),"depth":inf.get("depth",0)})
   b.push(m)
  return True,rows,"Stockfish 19 full line verified"
+def draw_check_attack(board, im):
+    """Overlay the live checking ray(s), including discovered and double checks."""
+    if not board.is_check():
+        return
+    king_sq = board.king(board.turn)
+    if king_sq is None:
+        return
+    attackers = list(board.attackers(not board.turn, king_sq))
+    if not attackers:
+        return
+    d = ImageDraw.Draw(im)
+    kx = LEFT + (chess.square_file(king_sq) + 0.5) * CELL
+    ky = TOP + (7 - chess.square_rank(king_sq) + 0.5) * CELL
+    for source in attackers:
+        sx = LEFT + (chess.square_file(source) + 0.5) * CELL
+        sy = TOP + (7 - chess.square_rank(source) + 0.5) * CELL
+        d.line((sx, sy, kx, ky), fill=(255, 213, 105), width=7)
+        import math as _math
+        angle = _math.atan2(ky-sy, kx-sx)
+        size = 22
+        left = (kx-size*_math.cos(angle-0.55), ky-size*_math.sin(angle-0.55))
+        right = (kx-size*_math.cos(angle+0.55), ky-size*_math.sin(angle+0.55))
+        d.polygon(((kx,ky),left,right), fill=(255, 213, 105))
+    x = LEFT + chess.square_file(king_sq)*CELL
+    y = TOP + (7-chess.square_rank(king_sq))*CELL
+    d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
+
 def draw(b,last,moving,capture,ply,total,title,score):
  im=Image.new("RGB",(W,H),BG);d=ImageDraw.Draw(im)
  for y in range(H):
@@ -156,6 +183,7 @@ def draw(b,last,moving,capture,ply,total,title,score):
    d.ellipse((int(cx-shadow_w/2),int(cy+39-shadow_w/9),int(cx+shadow_w/2),int(cy+48+shadow_w/9)),fill=(65,43,27))
    sp=sprite(pc);im.paste(sp,(int(cx-56),int(cy-56-lift)),sp)
  d=ImageDraw.Draw(im)
+ draw_check_attack(pos, im)
  for f in range(8):d.text((LEFT+f*CELL+CELL-24,TOP+BOARD+8),"abcdefgh"[f],font=font(17,True),fill=GOLD)
  for r in range(8):d.text((LEFT-27,TOP+r*CELL+8),str(8-r),font=font(17,True),fill=GOLD)
  d.rounded_rectangle((50,TOP+BOARD+58,1030,TOP+BOARD+225),radius=24,fill="#142D23",outline=GOLD,width=2)
