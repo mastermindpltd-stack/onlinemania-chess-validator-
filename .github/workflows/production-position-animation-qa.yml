@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "scripts/preview_production_positions.py"
+      - "scripts/generate_mixed_trap.py"
+      - "scripts/generate_famous_game.py"
       - ".github/workflows/production-position-animation-qa.yml"
 permissions:
   contents: read
