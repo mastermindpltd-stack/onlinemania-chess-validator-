@@ -136,8 +136,14 @@ def draw(b,last,moving,capture,ply,total,title,score):
     if tp<=0 or a<=0:continue
     gx=LEFT+(fx+.5+(tx-fx)*tp)*CELL;gy=TOP+(7-fy+(fy-ty)*tp)*CELL
     ghost=sprite(pc).copy();ghost.putalpha(ghost.getchannel("A").point(lambda v:v*a//255));im.paste(ghost,(int(gx-56),int(gy-56)),ghost)
-   cx=LEFT+(fx+.5+(tx-fx)*pr)*CELL;cy=TOP+(7-fy+(fy-ty)*pr)*CELL
-   sp=sprite(pc);im.paste(sp,(int(cx-56),int(cy-56)),sp)
+   cx=LEFT+(fx+.5+(tx-fx)*pr)*CELL
+   cy=TOP+(7-fy+(fy-ty)*pr)*CELL
+   # Subtle lift arc and soft contact shadow make the piece feel physically carried.
+   lift=18*math.sin(math.pi*pr)
+   d=ImageDraw.Draw(im)
+   shadow_w=int(68-10*math.sin(math.pi*pr))
+   d.ellipse((int(cx-shadow_w/2),int(cy+39-shadow_w/9),int(cx+shadow_w/2),int(cy+48+shadow_w/9)),fill=(65,43,27))
+   sp=sprite(pc);im.paste(sp,(int(cx-56),int(cy-56-lift)),sp)
  d=ImageDraw.Draw(im)
  for f in range(8):d.text((LEFT+f*CELL+CELL-24,TOP+BOARD+8),"abcdefgh"[f],font=font(17,True),fill=GOLD)
  for r in range(8):d.text((LEFT-27,TOP+r*CELL+8),str(8-r),font=font(17,True),fill=GOLD)
