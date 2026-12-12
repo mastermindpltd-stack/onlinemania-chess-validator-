@@ -1,2 +1,3 @@
 Manual daily pack generation trigger. Run one final fresh three-category daily pack with legal replay and Stockfish verification after all design and consistency updates. Trigger requested 2026-12-12.
 Refresh requested 2026-12-12: include dynamic WHITE/BLACK TO PLAY badge and clean board crop in puzzle Reels; retain legal replay, Stockfish validation, anti-duplicate checks, and date-stamped website publication.
+Fresh daily pack run requested 2026-12-12 after capture-animation and validation fixes; preserve duplicate ledger and Stockfish checks.
