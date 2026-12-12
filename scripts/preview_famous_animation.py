@@ -67,7 +67,16 @@ for idx,(pos,last,notation) in enumerate(states):
     for n in range(start,end):
         raw=min(1.0,(n-start+1)/animation_frames)
         eased=raw*raw*raw*(raw*(raw*6-15)+10)
-        animated=[(p,a,b,eased) for p,a,b,_ in moving]
+        if previous.is_castling(last):
+            # Stage the king first, then slide the rook after the king clears f-file.
+            king_raw=min(1.0,raw/0.55)
+            rook_raw=max(0.0,min(1.0,(raw-0.55)/0.45))
+            king_eased=king_raw*king_raw*king_raw*(king_raw*(king_raw*6-15)+10)
+            rook_eased=rook_raw*rook_raw*rook_raw*(rook_raw*(rook_raw*6-15)+10)
+            animated=[(moving[0][0],moving[0][1],moving[0][2],king_eased),
+                      (moving[1][0],moving[1][1],moving[1][2],rook_eased)]
+        else:
+            animated=[(p,a,b,eased) for p,a,b,_ in moving]
         capture_progress=max(0.0,min(1.0,(n-(start+animation_frames)+1)/fade_frames))
         effect=(captured,capture_square,capture_progress) if captured and capture_progress>0 else None
         frame=draw_board(pos,last,idx,"Preview White","Preview Black","Animation QA Fixture","2026","*",notation,animated,effect)
