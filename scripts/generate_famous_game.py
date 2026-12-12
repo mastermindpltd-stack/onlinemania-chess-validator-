@@ -205,11 +205,19 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
         im.paste(sprite, (int(cx-scale/2), int(cy-scale/2)), sprite)
         d = ImageDraw.Draw(im)
         radius = int(18 + 42 * progress)
+        # Brief impact flash, expanding rings and radial sparks at contact.
+        impact=max(0.0,1.0-progress*2.8)
         d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
-                  outline=(233,190,96), width=max(1, int(5*(1-progress))))
+                  outline=(255,224,153), width=max(1, int(7*impact)))
         inner=max(5,int(radius*0.58))
         d.ellipse((cx-inner,cy-inner,cx+inner,cy+inner),
-                  outline=(255,224,153),width=max(1,int(3*(1-progress))))
+                  outline=(233,190,96),width=max(1,int(4*impact)))
+        for angle in range(0,360,45):
+            a=math.radians(angle);r1=radius+5;r2=radius+int(15*impact)
+            if impact>0.08:
+                d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,
+                        cx+math.cos(a)*r2,cy+math.sin(a)*r2),
+                       fill=(255,224,153),width=max(1,int(3*impact)))
     if moving_pieces:
         for moving_piece, from_sq, to_sq, progress in moving_pieces:
             fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
