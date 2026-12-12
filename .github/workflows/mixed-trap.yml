@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "30 13 * * *" # 19:00 Asia/Kolkata
   workflow_dispatch:
+    inputs:
+      force_regenerate:
+        description: 'Rebuild today even if a Mixed Trap is already published'
+        required: false
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -29,6 +35,8 @@ jobs:
           fetch-depth: 0
       - name: Daily duplicate guard
         id: daily_lock
+        env:
+          FORCE_REGENERATE: ${{ inputs.force_regenerate }}
         run: |
           python - <<'PY'
           import json, os
@@ -38,9 +46,11 @@ jobs:
           today=datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
           p=Path("data/mixed_traps_history.json")
           data=json.loads(p.read_text()) if p.exists() else {"dates":[]}
-          run=today not in data.get("dates",[])
+          force=os.getenv("FORCE_REGENERATE","false").lower()=="true"
+          run=force or today not in data.get("dates",[])
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               f.write("should_generate="+str(run).lower()+"\n")
+          print("Force regeneration:",force)
           print("Generate new mixed trap:",run)
           PY
       - name: Set up Python
@@ -85,6 +95,7 @@ jobs:
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
           ENGINE_DEPTH: "15"
           OUTPUT_DIR: dist/mixed-trap
+          FORCE_REGENERATE: ${{ inputs.force_regenerate }}
         run: python scripts/generate_mixed_trap.py
       - name: Validate MP4, frame rate, duration and ZIP
         if: steps.daily_lock.outputs.should_generate == 'true'
