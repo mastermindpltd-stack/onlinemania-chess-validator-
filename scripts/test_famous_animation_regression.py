@@ -69,7 +69,8 @@ def check_castling():
     ]
     for uci, kfrom, kto, rfrom, rto in cases:
         # Each castling direction starts from the same independent legal fixture.
-        board = chess.Board("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+        side_to_move = "w" if chess.square_rank(kfrom) == 0 else "b"
+        board = chess.Board(f"r3k2r/8/8/8/8/8/8/R3K2R {side_to_move} KQkq - 0 1")
         move = chess.Move.from_uci(uci)
         if move not in board.legal_moves or not board.is_castling(move):
             raise RuntimeError(f"Castling fixture is not legal: {uci}")
