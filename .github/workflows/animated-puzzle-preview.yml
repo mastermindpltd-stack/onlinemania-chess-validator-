@@ -1,6 +1,12 @@
 name: Animated Puzzle Reel Preview (Isolated)
 
 on:
+  push:
+    branches: [feature/animated-puzzle-reels-v1]
+    paths:
+      - 'scripts/generate_animated_puzzle.py'
+      - '.github/workflows/animated-puzzle-preview.yml'
+      - 'ANIMATED_PUZZLE_REEL_SPEC.md'
   workflow_dispatch:
     inputs:
       engine_depth:
@@ -41,7 +47,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .cache/lichess_db_puzzle.csv.zst
-          key: lichess-puzzle-db-monthly-v1
+          key: lichess-puzzle-db-2026-12
 
       - name: Download official Lichess puzzle database
         if: steps.dbcache.outputs.cache-hit != 'true'
