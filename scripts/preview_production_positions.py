@@ -40,6 +40,7 @@ def render_mixed():
     im=draw_mixed(board.copy(),None,None,None,0,len(solution),meta["title"],"PRODUCTION PUZZLE")
     for _ in range(round(.5*FPS)):
         im.save(frames/f"frame_{n:05d}.png");n+=1
+    audio_events=[]
     for ply,mv in enumerate(solution,1):
         prev=board.copy()
         if mv not in board.legal_moves: raise RuntimeError("Illegal published solution move")
@@ -48,6 +49,9 @@ def render_mixed():
         if prev.is_en_passant(mv): cap_sq=chess.square(chess.square_file(mv.to_square),chess.square_rank(mv.from_square))
         captured=prev.piece_at(cap_sq)
         san=board.san(mv); board.push(mv)
+        travel=min(TRAVEL,SLOT)
+        kind = "checkmate" if board.is_checkmate() else "castle" if prev.is_castling(mv) else "capture" if prev.is_capture(mv) else "move"
+        audio_events.append(((n + travel) / FPS, kind))
         moving=[(pc,mv.from_square,mv.to_square,0.0)]
         if prev.is_castling(mv):
             rank=chess.square_rank(mv.from_square); ks=chess.square_file(mv.to_square)>chess.square_file(mv.from_square)
@@ -55,7 +59,6 @@ def render_mixed():
             rook=prev.piece_at(rf)
             if rook is None: raise RuntimeError("Castling rook missing in puzzle")
             moving.append((rook,rf,rt,0.0))
-        travel=min(TRAVEL,SLOT)
         for j in range(SLOT):
             p=ease(min(1,(j+1)/travel))
             cp=max(0,min(1,(j-travel+1)/FADE))
@@ -63,7 +66,15 @@ def render_mixed():
             im=draw_mixed(board.copy(),mv,[(a,b,c,p) for a,b,c,_ in moving],effect,ply,len(solution),meta["title"],san)
             im.save(frames/f"frame_{n:05d}.png");n+=1
     out=OUT/"mixed_trap_production_positions.mp4";video_from_frames(frames,out)
-    print(f"MIXED TRAP ACTUAL POSITION PASS: id={meta['puzzle_id']} plies={len(solution)} frames={n} file={out}")
+    sfx=OUT/"mixed_trap_production_positions.wav"
+    make_audio_timeline(audio_events, n/FPS, sfx)
+    muxed=OUT/"mixed_trap_production_positions_audio.mp4"
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-i",str(out),"-i",str(sfx),
+                    "-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","160k",
+                    "-shortest","-movflags","+faststart",str(muxed)],check=True)
+    out.unlink()
+    muxed.replace(out)
+    print(f"MIXED TRAP ACTUAL POSITION PASS: id={meta['puzzle_id']} plies={len(solution)} frames={n} audio_events={len(audio_events)} file={out}")
 def render_famous():
     pgn='''[Event "FIDE Candidates 2024"]
 [Site "Toronto CAN"]
