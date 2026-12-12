@@ -75,6 +75,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: -r requirements.txt
           npm install --no-save --no-package-lock stockfish@19.0.1
+      - name: Generate local wooden chess sound effects
+        if: steps.daily_lock.outputs.should_generate == 'true'
+        run: python scripts/create_chess_sfx.py
       - name: Generate and verify Mixed Trap Reel
         if: steps.daily_lock.outputs.should_generate == 'true'
         env:
@@ -95,12 +98,13 @@ jobs:
           v=p/"mixed_trap_reel.mp4"
           q=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(v)],text=True))
           stream=next(x for x in q["streams"] if x["codec_type"]=="video")
+          assert any(x["codec_type"]=="audio" for x in q["streams"]), "Mixed Trap Reel must include audio"
           assert stream["width"]==1080 and stream["height"]==1920
           assert stream["r_frame_rate"]=="30/1"
           assert abs(float(q["format"]["duration"])-30)<0.25
           z=p/m["file"]
           with zipfile.ZipFile(z) as a:
-              assert {"mixed_trap_reel.mp4","caption.txt","metadata.json","PRIVATE/answer.txt"}.issubset(set(a.namelist()))
+              assert {"mixed_trap_reel.mp4","wooden_moves.wav","caption.txt","metadata.json","PRIVATE/answer.txt"}.issubset(set(a.namelist()))
               assert a.testzip() is None
           print("MIXED TRAP PACKAGE QA PASS: 1080x1920, 30fps, 30s, 990px board, ZIP CRC valid.")
           PY
