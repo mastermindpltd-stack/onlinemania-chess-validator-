@@ -1,20 +1,20 @@
 {
-  "date": "2026-12-12",
-  "puzzle_id": "sLvwm",
-  "theme": "discoveredAttack",
-  "title": "DISCOVERED ATTACK",
-  "hook": "Move one piece. Unleash another.",
-  "side_to_play": "Black",
-  "rating": 1667,
+  "date": "2026-12-13",
+  "puzzle_id": "qcnFB",
+  "theme": "pin",
+  "title": "THE PIN TRAP",
+  "hook": "The defender cannot move safely.",
+  "side_to_play": "White",
+  "rating": 1724,
   "moves_san": [
-    "Nd3+",
-    "exd3",
-    "Qxa4"
+    "Qg6+",
+    "Kh8",
+    "Qxg4"
   ],
   "moves_uci": [
-    "b4d3",
-    "e2d3",
-    "d4a4"
+    "h6g6",
+    "g8h8",
+    "g6g4"
   ],
   "duration_seconds": 10,
   "fps": 30,
@@ -23,20 +23,20 @@
   "analysis": [
     {
       "ply": 1,
-      "score": "+486",
+      "score": "+661",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-486",
+      "score": "-670",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+558",
+      "score": "+661",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261212.zip",
-  "published_at": "2026-12-12T21:51:00.636660+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261213.zip",
+  "published_at": "2026-12-13T10:56:50.706718+05:30"
 }
