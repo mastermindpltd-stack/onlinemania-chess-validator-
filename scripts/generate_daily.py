@@ -786,11 +786,22 @@ def render_board(p, title, target):
     section_label = (p.get("section_title") or title).upper()
     hook_style, (hook_title, hook_support) = hook_content(p)
     d.rounded_rectangle((105, 92, 975, 180), radius=18, fill=chocolate)
-    d.text((W//2, 103), hook_title, font=font(45 if len(hook_title) > 24 else 58, True),
-           fill=cream, anchor="mt")
-    headline_font = 43 if len(hook_support) > 42 else 50
-    d.text((W//2, 190), hook_support, font=font(headline_font, True),
-           fill=chocolate, anchor="mt")
+    import textwrap
+    title_font = font(48 if len(hook_title) < 27 else 39, True)
+    title_lines = textwrap.wrap(hook_title, width=31)
+    if len(title_lines) > 2:
+        title_font = font(34, True)
+        title_lines = textwrap.wrap(hook_title, width=38)[:2]
+    for idx, line in enumerate(title_lines):
+        d.text((W//2, 99 + idx*42), line, font=title_font, fill=cream, anchor="mt")
+    support_font = font(35 if len(hook_support) < 48 else 29, True)
+    support_lines = textwrap.wrap(hook_support, width=43)
+    if len(support_lines) > 2:
+        support_font = font(27, True)
+        support_lines = textwrap.wrap(hook_support, width=52)[:2]
+    for idx, line in enumerate(support_lines):
+        d.text((W//2, 190 + idx*36), line, font=support_font,
+               fill=chocolate, anchor="mt")
 
     # Move and puzzle-type capsule.
     move_label = f"{side} TO MOVE  •  {section_label}"
@@ -802,13 +813,8 @@ def render_board(p, title, target):
 
     # Dark winning-idea banner with gold emphasis and angled end slashes.
     d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill=chocolate)
-    banner_font = font(48, True)
-    prefix, suffix = "99%", " MISS THE WINNING MOVE"
-    prefix_w = d.textbbox((0, 0), prefix, font=banner_font)[2]
-    suffix_w = d.textbbox((0, 0), suffix, font=banner_font)[2]
-    banner_x = (W - prefix_w - suffix_w) // 2
-    d.text((banner_x, 405), prefix, font=banner_font, fill=gold, anchor="lt")
-    d.text((banner_x + prefix_w, 405), suffix, font=banner_font, fill=cream, anchor="lt")
+    banner_label = {"secret": "THE HIDDEN IDEA", "frustration": "THE COMMON MISTAKE", "never_ever": "REMEMBER THIS RULE"}[hook_style]
+    d.text((W//2, 405), banner_label, font=font(43, True), fill=gold, anchor="mt")
     d.line((82, 465, 112, 395), fill=chocolate, width=10)
     d.line((105, 468, 135, 398), fill=chocolate, width=10)
     d.line((128, 470, 158, 400), fill=chocolate, width=10)
