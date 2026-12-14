@@ -80,7 +80,7 @@ SECTION_DEFS = {
         ("smothered_mate", "Smothered Mate", lambda p: "smotheredMate" in p["themes"] and p["is_mate"]),
         ("back_rank_mate", "Back Rank Mate", lambda p: "backRankMate" in p["themes"] and p["is_mate"]),
         ("special_mate_patterns", "Special Checkmate Patterns",
-         lambda p: bool((set(p["themes"]) & (SPECIAL_MATE_THEMES - {"smotheredMate", "backRankMate"})) and p["is_mate"]),
+         lambda p: bool((set(p["themes"]) & (SPECIAL_MATE_THEMES - {"smotheredMate", "backRankMate"})) and p["is_mate"])),
     ],
     "TACTICAL": [
         ("queen_sacrifice", "Queen Sacrifice", queen_sacrifice_eligible),
