@@ -609,10 +609,25 @@ def render_solution_reveal(p, puzzle_image, target):
         if detail.lower() not in reason.lower():
             reason = detail + " " + reason
 
-    # Format the complete verified SAN continuation in normal chess notation.
+    # Preserve the complete verified SAN line and explain every half-move with exact squares.
     line_board = board.copy()
     line_parts = []
-    for idx, (mv, move_san) in enumerate(zip(moves[:8], sans[:8])):
+    move_details = []
+    for idx, (mv, move_san) in enumerate(zip(moves, sans)):
+        mover = line_board.piece_at(mv.from_square)
+        captured = line_board.piece_at(mv.to_square)
+        is_ep = line_board.is_en_passant(mv)
+        if is_ep:
+            captured = chess.Piece(chess.PAWN, not line_board.turn)
+        mover_name = piece_names[mover.piece_type] if mover else "piece"
+        from_name, to_name = chess.square_name(mv.from_square), chess.square_name(mv.to_square)
+        side_name = "White" if line_board.turn == chess.WHITE else "Black"
+        capture_text = ""
+        if line_board.is_capture(mv):
+            victim_name = piece_names[captured.piece_type] if captured else "piece"
+            capture_text = f"; captures {victim_name} on {to_name}"
+        is_promotion = mv.promotion is not None
+        promotion_text = f"; promotes to {piece_names[mv.promotion]}" if is_promotion else ""
         if line_board.turn == chess.WHITE:
             line_parts.append(f"{line_board.fullmove_number}. {move_san}")
         else:
@@ -621,32 +636,55 @@ def render_solution_reveal(p, puzzle_image, target):
             else:
                 line_parts.append(move_san)
         line_board.push(mv)
+        suffix = " — CHECKMATE" if line_board.is_checkmate() else (
+            " — CHECK" if line_board.is_check() else "")
+        move_details.append(
+            f"{idx+1}. {side_name} {move_san}: {mover_name} "
+            f"{from_name} → {to_name}{capture_text}{promotion_text}{suffix}"
+        )
     move_line = " ".join(line_parts)
 
-    # Cover the old CTA/handle completely in the reveal version; no ghost text behind panels.
+    # Reveal card: key move, clear tactical explanation, full SAN line and every arrow step.
+    # No answer text is placed on the public challenge image.
     d = ImageDraw.Draw(im)
-    d.rectangle((0,1470,W,H), fill="#022418")
-    d.rounded_rectangle((70,1490,1010,1585), radius=22,
-                        fill="#8E111B", outline="#E6B94F", width=4)
-    d.text((112,1537),"KEY MOVE",font=font(28,True),fill="#FFFFFF",anchor="lm")
-    d.text((968,1537),san,font=font(40,True),fill="#FFE5A6",anchor="rm")
+    d.rectangle((0,1370,W,H), fill="#022418")
+    d.rounded_rectangle((48,1390,1032,1470), radius=20,
+                        fill="#8E111B", outline="#E6B94F", width=3)
+    d.text((82,1430),"KEY MOVE",font=font(25,True),fill="#FFFFFF",anchor="lm")
+    d.text((995,1430),san,font=font(38,True),fill="#FFE5A6",anchor="rm")
 
-    # Teaching panel: one clear reason, then the actual forcing line.
-    d.rounded_rectangle((55,1605,1025,1888), radius=26,
-                        fill="#052A1E", outline="#E6B94F", width=4)
-    d.rounded_rectangle((82,1624,350,1680), radius=18,
-                        fill="#8E111B", outline="#E6B94F", width=2)
-    d.text((216,1635),"WHY IT WORKS",font=font(25,True),fill="#FFFFFF",anchor="mt")
+    d.rounded_rectangle((48,1484,1032,1878), radius=22,
+                        fill="#052A1E", outline="#E6B94F", width=3)
+    d.text((78,1500),"WHY IT WORKS",font=font(21,True),fill="#FFD66B",anchor="lt")
     import textwrap
-    wrapped = textwrap.wrap(reason, width=66) or [reason]
-    yy = 1700
-    for line in wrapped[:3]:
-        d.text((88,yy),line,font=font(22,True),fill="#FFFFFF",anchor="lt")
-        yy += 31
-    d.text((88,1800),"BEST PLAY:",font=font(20,True),fill="#FFD66B",anchor="lt")
-    line_wrapped = textwrap.wrap(move_line, width=75) or [move_line]
-    for idx, line in enumerate(line_wrapped[:2]):
-        d.text((235,1798+idx*27),line,font=font(19,True),fill="#FFFFFF",anchor="lt")
+    wrapped = textwrap.wrap(reason, width=88) or [reason]
+    yy = 1530
+    for line in wrapped[:2]:
+        d.text((78,yy),line,font=font(17,True),fill="#FFFFFF",anchor="lt")
+        yy += 23
+
+    d.text((78,1580),"COMPLETE VERIFIED LINE",font=font(18,True),fill="#FFD66B",anchor="lt")
+    san_wrapped = textwrap.wrap(move_line, width=104) or [move_line]
+    san_y = 1606
+    for line in san_wrapped[:2]:
+        d.text((78,san_y),line,font=font(16,True),fill="#FFFFFF",anchor="lt")
+        san_y += 21
+
+    d.text((78,1655),"MOVE-BY-MOVE ARROW EXPLANATION",font=font(18,True),fill="#FFD66B",anchor="lt")
+    # Two columns keep the full continuation readable on a single 1080x1920 Story image.
+    split = (len(move_details)+1)//2
+    columns = [move_details[:split], move_details[split:]]
+    max_rows = max(len(columns[0]),len(columns[1]))
+    row_font = 13 if max_rows > 7 else 15
+    row_gap = min(27, 190//max(1,max_rows))
+    for col_idx, entries in enumerate(columns):
+        x = 78 if col_idx == 0 else 558
+        for row_idx, entry in enumerate(entries):
+            compact = entry
+            if len(compact) > 62:
+                compact = compact[:59] + "..."
+            d.text((x,1684+row_idx*row_gap),compact,
+                   font=font(row_font,True),fill="#FFFFFF",anchor="lt")
     im.save(target,format="PNG",optimize=True)
 
 def render_reel(p, puzzle_image, target, folder):
