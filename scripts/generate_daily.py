@@ -51,11 +51,9 @@ def endgame_eligible(themes):
 
 
 CATEGORIES = [
-    ("01_MATE_IN_2_SACRIFICE", "Mate in 2",
-     lambda t: "mateIn2" in t and "sacrifice" in t),
-    ("02_QUEEN_SACRIFICE", "Queen Sacrifice",
-     lambda t: "sacrifice" in t),
-    ("03_ENDGAME", "Endgame Puzzle", endgame_eligible),
+    ("01_MATE", "Mate Puzzle", "MATE"),
+    ("02_TACTICAL", "Tactical Puzzle", "TACTICAL"),
+    ("03_ENDGAME", "Endgame Puzzle", "ENDGAME"),
 ]
 
 def trick_mate_eligible(p):
@@ -72,7 +70,46 @@ def trick_mate_eligible(p):
     return 1 <= plies <= 5 and plies % 2 == 1
 
 
-def load_ledger():
+# The rotation contains exactly 22 named sub-sections: 6 Mate, 10 Tactical, 6 Endgame.
+# Matchers use explicit Lichess themes and, where necessary, inspect the actual board/solution.
+SECTION_DEFS = {
+    "MATE": [
+        ("mate_in_1", "Mate in 1", lambda p: "mateIn1" in p["themes"] and p["is_mate"]),
+        ("mate_in_2", "Mate in 2", lambda p: "mateIn2" in p["themes"] and p["is_mate"]),
+        ("mate_in_3", "Mate in 3", lambda p: "mateIn3" in p["themes"] and p["is_mate"]),
+        ("smothered_mate", "Smothered Mate", lambda p: "smotheredMate" in p["themes"] and p["is_mate"]),
+        ("back_rank_mate", "Back Rank Mate", lambda p: "backRankMate" in p["themes"] and p["is_mate"]),
+        ("special_mate_patterns", "Special Checkmate Patterns",
+         lambda p: bool((set(p["themes"]) & (SPECIAL_MATE_THEMES - {"smotheredMate", "backRankMate"})) and p["is_mate"]),
+    ],
+    "TACTICAL": [
+        ("queen_sacrifice", "Queen Sacrifice", queen_sacrifice_eligible),
+        ("rook_piece_sacrifice", "Rook / Piece Sacrifice",
+         lambda p: "sacrifice" in p["themes"] and not queen_sacrifice_eligible(p)),
+        ("fork", "Fork", lambda p: "fork" in p["themes"]),
+        ("pin", "Pin", lambda p: "pin" in p["themes"]),
+        ("skewer", "Skewer", lambda p: "skewer" in p["themes"]),
+        ("discovered_attack", "Discovered Attack", lambda p: "discoveredAttack" in p["themes"]),
+        ("double_check", "Double Check", lambda p: "doubleCheck" in p["themes"]),
+        ("deflection_attraction", "Deflection / Attraction",
+         lambda p: bool(set(p["themes"]) & {"deflection", "attraction"})),
+        ("zwischenzug", "Zwischenzug", lambda p: "intermezzo" in p["themes"]),
+        ("only_winning_move", "Only Winning Move / Quiet Move",
+         lambda p: bool(set(p["themes"]) & {"onlyMove", "quietMove"})),
+    ],
+    "ENDGAME": [
+        ("king_pawn_endgame", "King & Pawn Endgame",
+         lambda p: bool(set(p["themes"]) & {"pawnEndgame", "kingPawnEndgame"})),
+        ("rook_endgame", "Rook Endgame", lambda p: "rookEndgame" in p["themes"]),
+        ("queen_endgame", "Queen Endgame", lambda p: "queenEndgame" in p["themes"]),
+        ("zugzwang", "Zugzwang", lambda p: "zugzwang" in p["themes"] and endgame_eligible(set(p["themes"]))),
+        ("promotion_underpromotion", "Pawn Promotion / Underpromotion",
+         lambda p: bool(set(p["themes"]) & {"promotion", "underPromotion"}) and endgame_eligible(set(p["themes"]))),
+        ("opposition_breakthrough", "Opposition & Pawn Breakthrough",
+         lambda p: bool(set(p["themes"]) & {"opposition", "pawnBreakthrough"}) and endgame_eligible(set(p["themes"]))),
+    ],
+}
+\ndef load_ledger():
     if LEDGER.exists():
         try:
             return json.loads(LEDGER.read_text(encoding="utf-8"))
@@ -124,11 +161,11 @@ def collect_candidates():
     used_ids = set(ledger.get("used_ids", []))
     used_positions = set(ledger.get("used_positions", []))
     used_solutions = set(ledger.get("used_solutions", []))
-    pools = {name: [] for name, _, _ in CATEGORIES}
+    pools = {section_id: [] for group in SECTION_DEFS.values() for section_id, _, _ in group}
     rng = random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d"))
     dctx = zstd.ZstdDecompressor()
     count = 0
-    category_seen = {name: 0 for name, _, _ in CATEGORIES}
+    section_seen = {section_id: 0 for group in SECTION_DEFS.values() for section_id, _, _ in group}
     with DB.open("rb") as raw:
         with dctx.stream_reader(raw) as reader:
             text = io.TextIOWrapper(reader, encoding="utf-8", newline="")
@@ -149,14 +186,20 @@ def collect_candidates():
                 if pos_sig in used_positions or sol_sig in used_solutions:
                     continue
                 p["position_sig"], p["solution_sig"] = pos_sig, sol_sig
-                for name, _, matcher in CATEGORIES:
-                    if matcher(themes) and (name != "02_QUEEN_SACRIFICE" or queen_sacrifice_eligible(p)):
-                        pool = pools[name]
-                        category_seen[name] += 1
+                for group_sections in SECTION_DEFS.values():
+                    for section_id, _section_title, matcher in group_sections:
+                        try:
+                            eligible = matcher(p)
+                        except Exception:
+                            eligible = False
+                        if not eligible:
+                            continue
+                        pool = pools[section_id]
+                        section_seen[section_id] += 1
                         if len(pool) < POOL_PER_CATEGORY:
                             pool.append(p)
                         else:
-                            j = rng.randrange(category_seen[name])
+                            j = rng.randrange(section_seen[section_id])
                             if j < POOL_PER_CATEGORY:
                                 pool[j] = p
     print(f"Scanned {count:,} Lichess puzzle rows.")
@@ -681,19 +724,20 @@ def render_board(p, title, target):
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
-    """Fail closed when a selected puzzle cannot prove its advertised category."""
-    if len(selected) != len(CATEGORIES):
-        raise RuntimeError(f"Expected {len(CATEGORIES)} category puzzles, got {len(selected)}.")
-    by_folder = {folder: puzzle for (folder, _, _), puzzle in zip(CATEGORIES, selected)}
-    p1 = set(by_folder["01_MATE_IN_2_SACRIFICE"].get("themes", []))
-    if not {"mateIn2", "sacrifice"}.issubset(p1):
-        raise RuntimeError("Category 01 requires explicit mateIn2 and sacrifice themes.")
-    p2 = by_folder["02_QUEEN_SACRIFICE"]
-    if not queen_sacrifice_eligible(p2):
-        raise RuntimeError("Category 02 requires a verifiable queen sacrifice.")
-    p3 = set(by_folder["03_ENDGAME"].get("themes", []))
-    if not endgame_eligible(p3):
-        raise RuntimeError("Category 03 requires an explicit endgame theme.")
+    """Require exactly one verified puzzle from each main group and a real section match."""
+    if len(selected) != 3:
+        raise RuntimeError(f"Expected exactly 3 daily puzzles, got {len(selected)}.")
+    groups = ("MATE", "TACTICAL", "ENDGAME")
+    for group, puzzle in zip(groups, selected):
+        section_id = puzzle.get("section_id")
+        definitions = {sid: (title, matcher) for sid, title, matcher in SECTION_DEFS[group]}
+        if section_id not in definitions:
+            raise RuntimeError(f"Unknown {group} section: {section_id!r}")
+        title, matcher = definitions[section_id]
+        if not matcher(puzzle):
+            raise RuntimeError(f"{puzzle['id']} does not satisfy advertised section {title}.")
+        if not puzzle.get("engine_verification"):
+            raise RuntimeError(f"{puzzle['id']} has no Stockfish verification record.")
     return True
 
 
@@ -703,7 +747,7 @@ def write_pack(selected, engine_name):
     day = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
     zip_path = OUT / f"OMDP{datetime.now(ZoneInfo('Asia/Kolkata')).strftime('%d%m%y')}.zip"
     with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as zf:
-        for (folder,title,_),p in zip(CATEGORIES,selected):
+        for (folder,title,_group),p in zip(CATEGORIES,selected):
             base = Path(folder)
             tmp = OUT / (p["id"] + ".png")
             render_board(p,title,tmp)
@@ -798,49 +842,70 @@ def write_pack(selected, engine_name):
 def main():
     ledger = load_ledger()
     pools = collect_candidates()
+    rotation = ledger.setdefault("rotation_cursor", {})
     engine = chess.engine.SimpleEngine.popen_uci(shlex.split(ENGINE_PATH))
     try:
         engine.configure({"Hash": 256})
-        engine_name = engine.id.get("name","Stockfish")
+        engine_name = engine.id.get("name", "Stockfish")
         selected = []
-        selected_ids = set()
-        selected_positions = set()
-        selected_solutions = set()
-        for name,title,_ in CATEGORIES:
-            candidates = pools[name]
-            day_seed = datetime.now(timezone.utc).strftime("%Y-%m-%d") + name
-            tie_rng = random.Random(day_seed)
-            candidates.sort(key=lambda p: (candidate_quality_score(p), tie_rng.random()), reverse=True)
+        selected_ids, selected_positions, selected_solutions = set(), set(), set()
+        for folder, group_title, group in CATEGORIES:
+            sections = SECTION_DEFS[group]
+            cursor = int(rotation.get(group, 0)) % len(sections)
+            ordered = sections[cursor:] + sections[:cursor]
             accepted = None
-            for p in candidates:
-                if p["id"] in selected_ids or p["position_sig"] in selected_positions or p["solution_sig"] in selected_solutions:
-                    continue
-                ok, note = engine_verify(p,engine)
-                if ok:
-                    p["engine_verification"] = note
-                    accepted = p
+            accepted_index = None
+            for section_id, section_title, matcher in ordered:
+                candidates = list(pools.get(section_id, []))
+                day_seed = datetime.now(timezone.utc).strftime("%Y-%m-%d") + section_id
+                tie_rng = random.Random(day_seed)
+                candidates.sort(key=lambda p: (candidate_quality_score(p), tie_rng.random()), reverse=True)
+                for p in candidates:
+                    if p["id"] in selected_ids or p["position_sig"] in selected_positions or p["solution_sig"] in selected_solutions:
+                        continue
+                    if not matcher(p):
+                        continue
+                    ok, note = engine_verify(p, engine)
+                    if ok:
+                        accepted = dict(p)
+                        accepted["section_id"] = section_id
+                        accepted["section_title"] = section_title
+                        accepted["main_group"] = group
+                        accepted["engine_verification"] = note
+                        accepted_index = sections.index((section_id, section_title, matcher))
+                        break
+                if accepted:
                     break
             if not accepted:
-                raise RuntimeError(f"No puzzle passed strict engine checks for {name}; refusing to publish an unverified puzzle.")
+                raise RuntimeError(f"No puzzle passed strict Stockfish checks for any {group} subsection; refusing to publish.")
             selected.append(accepted)
             selected_ids.add(accepted["id"])
             selected_positions.add(accepted["position_sig"])
             selected_solutions.add(accepted["solution_sig"])
-            print(f"PASS {name}: {accepted['id']} — {accepted['engine_verification']}")
+            rotation[group] = (accepted_index + 1) % len(sections)
+            print(f"PASS {group} / {accepted['section_title']}: {accepted['id']} — {accepted['engine_verification']}")
     finally:
         engine.quit()
-    ids = list(ledger.get("used_ids",[]))
-    pos = list(ledger.get("used_positions",[]))
-    sols = list(ledger.get("used_solutions",[]))
+
+    ids = list(ledger.get("used_ids", []))
+    pos = list(ledger.get("used_positions", []))
+    sols = list(ledger.get("used_solutions", []))
     for p in selected:
         ids.append(p["id"]); pos.append(p["position_sig"]); sols.append(p["solution_sig"])
-    ledger.update({"schema_version":1,"used_ids":ids[-50000:],"used_positions":pos[-50000:],"used_solutions":sols[-50000:],"last_generated_utc":datetime.now(timezone.utc).isoformat()})
-    LEDGER.parent.mkdir(parents=True,exist_ok=True)
-    LEDGER.write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")
-    zip_path = write_pack(selected,engine_name)
+    ledger.update({
+        "schema_version": 2,
+        "used_ids": ids[-50000:],
+        "used_positions": pos[-50000:],
+        "used_solutions": sols[-50000:],
+        "rotation_cursor": rotation,
+        "last_generated_utc": datetime.now(timezone.utc).isoformat()
+    })
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text(json.dumps(ledger, indent=2) + "\\n", encoding="utf-8")
+    zip_path = write_pack(selected, engine_name)
     print(f"SUCCESS: {zip_path} ({zip_path.stat().st_size:,} bytes)")
-    print("Exactly three folders; all three puzzles passed legal replay and Stockfish top-move checks.")
-    print("Selection ranks popularity, logarithmic plays, accessible rating, and tactical-theme bonuses.")
+    print("Exactly three puzzles: one Mate, one Tactical, one Endgame; all Stockfish-verified.")
+    print("Subsections rotate independently within each main group; used IDs, positions and solutions remain excluded.")
 
 if __name__ == "__main__":
     main()
