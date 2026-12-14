@@ -902,33 +902,22 @@ def write_pack(selected, engine_name):
             solution_path.unlink(missing_ok=True)
             reel_path.unlink(missing_ok=True)
             tmp.unlink(missing_ok=True)
+            hook_style, (hook_title, hook_support) = hook_content(p)
             posting = {
-                "01_MATE": {
-                    "time": "09:00 AM IST",
-                    "cover": "MATE IN 2 — FIND THE FIRST MOVE",
-                    "hook": "ONLY ONE FIRST MOVE FORCES MATE IN TWO!",
-                    "prompt": "Find the first move that forces checkmate in two."
-                },
-                "02_TACTICAL": {
-                    "time": "01:00 PM IST",
-                    "cover": "WOULD YOU SACRIFICE YOUR QUEEN?",
-                    "hook": "GIVE UP YOUR QUEEN — BUT CAN YOU SEE WHY?",
-                    "prompt": "Find the queen offer and calculate the winning continuation."
-                },
-                "03_ENDGAME": {
-                    "time": "05:00 PM IST",
-                    "cover": "THIS ENDGAME LOOKS DRAWN…",
-                    "hook": "ONE PRECISE MOVE CAN CHANGE EVERYTHING.",
-                    "prompt": "Find the best endgame move. Calculate the king and pawn structure carefully."
-                },
-            }.get(folder, {"time": "07:00 PM IST", "cover": title.upper(), "hook": "CAN YOU FIND THE BEST MOVE?", "prompt": "Find the best move."})
+                "time": {"01_MATE":"09:00 AM IST","02_TACTICAL":"01:00 PM IST","03_ENDGAME":"05:00 PM IST"}.get(folder,"07:00 PM IST"),
+                "cover": hook_title,
+                "hook": hook_title,
+                "prompt": hook_support,
+                "hook_style": hook_style,
+                "section_id": p["section_id"],
+            }
             side = "White" if p["puzzle_side"] == chess.WHITE else "Black"
             hashtags = "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #ChessTactics #ChessTraining #ChessReels #LearnChess #ChessCommunity"
             caption = (
                 f"ONLINEMANIA CHESS ACADEMY | DAILY PUZZLE\n"
                 f"COVER TITLE: {posting['cover']}\n"
                 f"POST TIME: {posting['time']}\n"
-                f"HOOK: {posting['hook']}\n\n"
+                f"HOOK STYLE: {posting['hook_style']}\nSECTION: {posting['section_id']}\nHOOK: {posting['hook']}\n\n"
                 f"{side} to play. {posting['prompt']}\n\n"
                 "Pause the Reel and calculate before commenting.\n"
                 "Comment your move (not just the piece name).\n"
