@@ -583,83 +583,88 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Three deliberately different meme-led 9:16 puzzle covers; board stays the hero."""
+    """Meme-template inspired daily covers using verified puzzle data for the board."""
     W, H = 1080, 1920
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     board = chess.Board(p["fen"])
-    palettes = {
-        "01_MATE_IN_2_SACRIFICE": ("#171719", "#FFE7A3", "#F4C400", "#E53935"),
-        "02_QUEEN_SACRIFICE": ("#211438", "#F3E8FF", "#B96CFF", "#FF4D79"),
-        "03_ENDGAME": ("#14221F", "#F6E9CF", "#D9A441", "#2F9C83"),
-    }
-    bg, paper, gold, red = palettes.get(folder, ("#171719", "#FFF0D2", "#E9B96D", "#D71928"))
-    im = Image.new("RGB", (W, H), bg)
+    im = Image.new("RGB", (W, H), "#100F12")
     d = ImageDraw.Draw(im)
 
-    # Subtle comic rays and category-specific visual framing.
-    for i in range(18):
-        x = (i * 137) % W
-        d.line((x, 0, max(0, x-180), 315), fill=gold, width=2)
-    d.text((540, 24), "ONLINEMANIA CHESS ACADEMY", font=font(27, True),
-           fill=paper, anchor="mt")
+    # Rich cinematic background with a restrained warm spotlight.
+    for y in range(H):
+        q = y / H
+        c = int(24 - 11*q)
+        d.line((0, y, W, y), fill=(c+9, c+4, c))
+    for i in range(12):
+        x = (i * 173 + 41) % W
+        d.line((x, 0, max(0, x-260), 480), fill="#30221B", width=3)
 
+    # Official brand mark; never substitute generated text for the real logo.
+    logo = load_brand_logo().convert("RGB")
+    logo.thumbnail((410, 112), Image.Resampling.LANCZOS)
+    im.paste(logo, ((W-logo.width)//2, 16))
+    d = ImageDraw.Draw(im)
+    d.line((70, 132, 1010, 132), fill="#B98536", width=3)
+
+    # Meme-template panels: distinct framing, punchline and visual cue per category.
     if folder == "01_MATE_IN_2_SACRIFICE":
-        # Queen sacrifice: an oversized fallen queen and a shocked human-style reaction face.
-        d.rounded_rectangle((28, 70, 1052, 296), radius=30, fill="#282321", outline=gold, width=5)
-        d.text((55, 88), "BRO JUST SACRIFICED", font=font(43, True), fill=paper)
-        d.text((55, 140), "HIS QUEEN?!", font=font(64, True), fill=gold)
-        # Shocked face
-        d.ellipse((760, 88, 990, 286), fill="#F0C39A", outline="#FFFFFF", width=8)
-        d.arc((805, 124, 866, 190), 180, 355, fill="#2B1B17", width=9)
-        d.arc((885, 124, 946, 190), 180, 355, fill="#2B1B17", width=9)
-        d.ellipse((820, 165, 851, 205), fill="#171719")
-        d.ellipse((899, 165, 930, 205), fill="#171719")
-        d.ellipse((860, 218, 905, 269), fill="#7D2525")
-        d.text((875, 277), "NO WAY!", font=font(20, True), fill=paper, anchor="mt")
-        d.text((55, 232), "ONE SACRIFICE. MATE IN 2.", font=font(27, True), fill=red)
+        d.rounded_rectangle((38, 158, 1042, 450), radius=28,
+                            fill="#F2E5C9", outline="#D5A23E", width=5)
+        # Roll-Safe-inspired "think smart" meme pose, original generic character.
+        d.ellipse((92, 205, 330, 438), fill="#A96D4D", outline="#2A1712", width=8)
+        d.arc((130, 260, 205, 327), 185, 350, fill="#241714", width=11)
+        d.arc((216, 260, 291, 327), 185, 350, fill="#241714", width=11)
+        d.line((112, 302, 205, 245), fill="#E6B78D", width=30)
+        d.line((205, 245, 265, 300), fill="#E6B78D", width=30)
+        d.arc((166, 328, 266, 400), 5, 170, fill="#351D18", width=8)
+        d.text((370, 190), "THIS SACRIFICE", font=font(49, True), fill="#251912")
+        d.text((370, 250), "WINS?!", font=font(76, True), fill="#C52D23")
+        d.text((370, 355), "MATE IN 2  •  THINK BEFORE YOU TAKE", font=font(22, True), fill="#5A4030")
+        d.polygon([(965, 325), (1005, 370), (970, 370)], fill="#C52D23")
+        hook_color = "#F4C64F"
+        challenge = "FIND THE SACRIFICE"
     elif folder == "02_QUEEN_SACRIFICE":
-        # Facepalm / mind-blown tactical meme in a contrasting purple comic panel.
-        d.rounded_rectangle((28, 70, 1052, 296), radius=30, fill="#38204D", outline=gold, width=5)
-        d.text((540, 86), "99% WILL MISS THIS MOVE!", font=font(47, True),
-               fill=paper, anchor="mt")
-        # Facepalm character
-        d.ellipse((92, 140, 246, 286), fill="#D9A47D", outline=paper, width=7)
-        d.arc((120, 166, 175, 213), 190, 340, fill="#24152D", width=8)
-        d.arc((170, 166, 224, 213), 190, 340, fill="#24152D", width=8)
-        d.line((116, 205, 216, 250), fill="#F4D5B8", width=25)
-        d.line((130, 246, 221, 174), fill="#F4D5B8", width=23)
-        d.text((285, 160), "WAIT…", font=font(48, True), fill=gold)
-        d.text((285, 215), "THAT'S THE BRILLIANT MOVE?!", font=font(29, True), fill=paper)
-        d.text((850, 255), "FACEPALM!", font=font(21, True), fill=red, anchor="mt")
+        d.rounded_rectangle((38, 158, 1042, 450), radius=28,
+                            fill="#392044", outline="#B77BFF", width=5)
+        # "Wait, what?" reaction meme: shocked face with raised hands.
+        d.ellipse((90, 200, 330, 438), fill="#C98D68", outline="#F5E8D8", width=7)
+        d.ellipse((145, 265, 183, 314), fill="#20151D")
+        d.ellipse((235, 265, 273, 314), fill="#20151D")
+        d.ellipse((188, 335, 236, 393), fill="#5B1C29")
+        d.arc((75, 180, 180, 315), 200, 330, fill="#F5E8D8", width=18)
+        d.arc((240, 180, 345, 315), 210, 340, fill="#F5E8D8", width=18)
+        d.text((370, 190), "YOU GAVE UP", font=font(46, True), fill="#FFFFFF")
+        d.text((370, 250), "YOUR QUEEN?!", font=font(65, True), fill="#FFD45B")
+        d.text((370, 355), "AND IT'S THE BEST MOVE?!", font=font(25, True), fill="#F3DDFE")
+        hook_color = "#D6A5FF"
+        challenge = "FIND THE QUEEN OFFER"
     else:
-        # Endgame: two contrasting king reactions, with a draw claim overturned.
-        d.rounded_rectangle((28, 70, 1052, 296), radius=30, fill="#203A33", outline=gold, width=5)
-        d.text((540, 88), "THIS POSITION LOOKS DRAWN…", font=font(39, True),
-               fill=paper, anchor="mt")
-        # Relaxed king
-        d.ellipse((112, 145, 258, 282), fill="#E8C49A", outline=paper, width=6)
-        d.arc((145, 188, 190, 221), 190, 345, fill="#26332D", width=7)
-        d.arc((194, 188, 235, 221), 190, 345, fill="#26332D", width=7)
-        d.arc((158, 220, 220, 260), 5, 170, fill="#26332D", width=6)
-        d.text((185, 276), "EASY DRAW!", font=font(18, True), fill=paper, anchor="mt")
-        # Shocked king
-        d.ellipse((818, 145, 964, 282), fill="#E8C49A", outline=paper, width=6)
-        d.ellipse((850, 184, 874, 216), fill="#18251F")
-        d.ellipse((908, 184, 932, 216), fill="#18251F")
-        d.ellipse((879, 226, 907, 261), fill="#7D2525")
-        d.text((890, 276), "WHAT?!", font=font(18, True), fill=paper, anchor="mt")
-        d.text((540, 181), "THINK AGAIN.", font=font(45, True), fill=gold, anchor="mt")
-        d.text((540, 237), "THE ENDGAME IS NOT OVER!", font=font(25, True),
-               fill=red, anchor="mt")
+        d.rounded_rectangle((38, 158, 1042, 450), radius=28,
+                            fill="#D9E7D8", outline="#7DB58C", width=5)
+        # Two-panel "before / after" reaction meme.
+        d.rounded_rectangle((78, 205, 310, 420), radius=22, fill="#F6E8CE")
+        d.ellipse((120, 235, 270, 385), fill="#C98D68", outline="#3B3028", width=6)
+        d.arc((145, 280, 190, 325), 185, 350, fill="#3B3028", width=7)
+        d.arc((200, 280, 245, 325), 185, 350, fill="#3B3028", width=7)
+        d.arc((160, 325, 230, 365), 5, 170, fill="#3B3028", width=7)
+        d.text((194, 391), "DRAW?", font=font(18, True), fill="#3B3028", anchor="mt")
+        d.text((365, 202), "LOOKS DRAWN…", font=font(48, True), fill="#173A2A")
+        d.text((365, 267), "UNTIL THIS MOVE.", font=font(50, True), fill="#B32624")
+        d.text((365, 355), "ENDGAME TWIST  •  DON'T BLINK", font=font(22, True), fill="#315943")
+        hook_color = "#8CC99B"
+        challenge = "FIND THE ONLY WIN"
 
-    d.rounded_rectangle((35, 310, 1045, 1375), radius=22, fill="#3A281B", outline=gold, width=7)
-    left, top, size = 56, 330, 968
-    cell = size // 8
-    light, dark = ("#F8E7C5", "#A66A3D") if folder != "02_QUEEN_SACRIFICE" else ("#F6E7D1", "#8A5B49")
+    # Actual chessboard is always rendered from the selected Lichess FEN.
+    board_left, board_top, board_size = 56, 490, 968
+    cell = board_size // 8
+    d.rounded_rectangle((28, 462, 1052, 1492), radius=28,
+                        fill="#3A2418", outline="#D49A3C", width=8)
+    light, dark = "#F5E4C4", "#A76537"
     for rank in range(7, -1, -1):
         for file in range(8):
-            x, y = left + file*cell, top + (7-rank)*cell
+            x = board_left + file*cell
+            y = board_top + (7-rank)*cell
             sq = chess.square(file, rank)
             d.rectangle((x, y, x+cell, y+cell),
                         fill=light if (rank+file) % 2 == 0 else dark)
@@ -670,35 +675,33 @@ def render_board(p, title, target):
                     chess.BISHOP: "B", chess.KNIGHT: "N", chess.PAWN: "P"
                 }[piece.piece_type]
                 sprite = render_piece(code, 116).convert("RGBA")
-                px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2
+                px = x + (cell-sprite.width)//2
+                py = y + (cell-sprite.height)//2
                 im.paste(sprite, (px, py), sprite)
+
     d = ImageDraw.Draw(im)
     coord_font = font(21, True)
     for file in range(8):
-        d.text((left+file*cell+cell-23, top+size+7), "abcdefgh"[file],
-               font=coord_font, fill=paper)
+        d.text((board_left+file*cell+cell-22, board_top+board_size+8),
+               "abcdefgh"[file], font=coord_font, fill="#FFF0D5")
     for row in range(8):
-        d.text((left-24, top+row*cell+7), str(8-row),
-               font=coord_font, fill=paper)
+        d.text((board_left-28, board_top+row*cell+8), str(8-row),
+               font=coord_font, fill="#FFF0D5")
 
-    # Different lower challenge labels reinforce each category's identity.
-    if folder == "01_MATE_IN_2_SACRIFICE":
-        challenge = "FIND THE FORCING SACRIFICE"
-    elif folder == "02_QUEEN_SACRIFICE":
-        challenge = "FIND THE BRILLIANT TACTIC"
-    else:
-        challenge = "CAN WHITE OR BLACK STILL WIN?"
-    d.rounded_rectangle((42, 1400, 1038, 1718), radius=28, fill="#111111", outline=gold, width=4)
-    d.text((540, 1422), f"{side} TO MOVE", font=font(32, True), fill=gold, anchor="mt")
-    d.text((540, 1480), challenge, font=font(29, True), fill=paper, anchor="mt")
-    d.rounded_rectangle((125, 1540, 955, 1615), radius=18, fill=gold)
-    d.text((540, 1552), "COMMENT YOUR MOVE", font=font(35, True), fill="#17120D", anchor="mt")
-    d.text((540, 1640), "LIKE  •  SAVE  •  CHALLENGE A FRIEND", font=font(23, True),
-           fill=paper, anchor="mt")
-    d.text((540, 1680), "FOLLOW @MANIACHESSINDIA", font=font(25, True),
-           fill=gold, anchor="mt")
-    d.text((540, 1790), "NEW CHESS CHALLENGE EVERY DAY", font=font(21, True),
-           fill=paper, anchor="mt")
+    # Bold meme-caption footer; short enough to preserve board prominence.
+    d.rounded_rectangle((42, 1530, 1038, 1835), radius=28,
+                        fill="#211711", outline=hook_color, width=5)
+    d.text((540, 1554), f"{side} TO MOVE", font=font(31, True),
+           fill=hook_color, anchor="mt")
+    d.text((540, 1610), challenge, font=font(42, True),
+           fill="#FFFFFF", anchor="mt")
+    d.rounded_rectangle((140, 1680, 940, 1750), radius=18, fill="#F4C64F")
+    d.text((540, 1691), "COMMENT YOUR MOVE!", font=font(34, True),
+           fill="#211711", anchor="mt")
+    d.text((540, 1780), "LIKE  •  SAVE  •  FOLLOW @MANIACHESSINDIA",
+           font=font(23, True), fill="#FFFFFF", anchor="mt")
+    d.text((540, 1870), "NEW CHESS CHALLENGE EVERY DAY",
+           font=font(19, True), fill="#D8B77D", anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
