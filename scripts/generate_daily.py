@@ -325,7 +325,7 @@ def render_solution_reveal(p, puzzle_image, target):
     themes = set(p.get("themes", []))
 
     # Match the public poster's board geometry. Use a slim red arrow and repaint pieces above it.
-    left, top, size = 90, 465, 900
+    left, top, size = 76, 470, 928
     cell = size // 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
