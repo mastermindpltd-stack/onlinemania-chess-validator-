@@ -804,12 +804,10 @@ def render_board(p, title, target):
         d.text((W//2, 190 + idx*36), line, font=support_font,
                fill=chocolate, anchor="mt")
 
-    # Move and puzzle-type capsule.
+    # Plain move-status label: no capsule/outline; the lower CTA panel is the only callout box.
     move_label = f"{side} TO MOVE  •  {section_label}"
-    d.rounded_rectangle((195, 285, 885, 355), radius=38,
-                        fill=cream, outline=chocolate, width=3)
-    d.text((W//2, 298), move_label,
-           font=font(31 if len(move_label) < 28 else 25, True),
+    d.text((W//2, 310), move_label,
+           font=font(27 if len(move_label) < 34 else 22, True),
            fill=chocolate, anchor="mt")
 
     # Dark winning-idea banner with gold emphasis and angled end slashes.
