@@ -65,6 +65,37 @@ jobs:
           node --version
           npm install --no-save --no-package-lock stockfish@19.0.1
 
+      - name: Validate 22 subsection definitions and selection contract
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python - <<'PY'
+          from generate_daily import SECTION_DEFS, validate_selected_categories
+          expected = {"MATE": 6, "TACTICAL": 10, "ENDGAME": 6}
+          assert {group: len(items) for group, items in SECTION_DEFS.items()} == expected
+          ids = [sid for items in SECTION_DEFS.values() for sid, _, _ in items]
+          assert len(ids) == 22 and len(set(ids)) == 22
+          assert all(callable(matcher) for items in SECTION_DEFS.values() for _, _, matcher in items)
+          samples = [
+              {"id":"mate-test","section_id":"mate_in_2","themes":["mateIn2"],"is_mate":True,"engine_verification":"test fixture"},
+              {"id":"fork-test","section_id":"fork","themes":["fork"],"is_mate":False,"engine_verification":"test fixture"},
+              {"id":"rook-endgame-test","section_id":"rook_endgame","themes":["rookEndgame"],"is_mate":False,"engine_verification":"test fixture"},
+          ]
+          assert validate_selected_categories(samples)
+          invalid = [dict(p) for p in samples]
+          invalid[1]["section_id"] = "pin"
+          try:
+              validate_selected_categories(invalid)
+          except RuntimeError:
+              pass
+          else:
+              raise AssertionError("Mismatched subsection must be rejected")
+          print("22 subsection definitions / unique IDs / matcher registration: PASS")
+          print("3-group structural selection contract: PASS")
+          print("Mismatched subsection rejection: PASS")
+          print("Note: fixture checks structure only; live Stockfish verification occurs during generation.")
+          PY
+
       - name: Generate three fresh verified puzzle previews
         env:
           PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
