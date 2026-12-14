@@ -583,125 +583,100 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Meme-template inspired daily covers using verified puzzle data for the board."""
+    """Clean high-conversion puzzle poster in the approved cream/caramel board palette."""
     W, H = 1080, 1920
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     board = chess.Board(p["fen"])
-    im = Image.new("RGB", (W, H), "#100F12")
+    cream, caramel = "#F4EBDD", "#B8916D"
+    ink, dark_ink, gold = "#2B1C12", "#3A2418", "#D99B32"
+    im = Image.new("RGB", (W, H), cream)
     d = ImageDraw.Draw(im)
 
-    # Rich cinematic background with a restrained warm spotlight.
-    for y in range(H):
-        q = y / H
-        c = int(24 - 11*q)
-        d.line((0, y, W, y), fill=(c+9, c+4, c))
-    for i in range(12):
-        x = (i * 173 + 41) % W
-        d.line((x, 0, max(0, x-260), 480), fill="#30221B", width=3)
+    # Brand handle and understated divider.
+    d.text((W//2, 34), "@MANIACHESSINDIA", font=font(27, True), fill="#6F5743", anchor="mt")
+    d.rounded_rectangle((455, 91, 625, 101), radius=5, fill=gold)
 
-    # Official brand mark; never substitute generated text for the real logo.
-    logo = load_brand_logo().convert("RGB")
-    logo.thumbnail((410, 112), Image.Resampling.LANCZOS)
-    im.paste(logo, ((W-logo.width)//2, 16))
-    d = ImageDraw.Draw(im)
-    d.line((70, 132, 1010, 132), fill="#B98536", width=3)
-
-    # Meme-template panels: distinct framing, punchline and visual cue per category.
+    # Category-specific hook: no faces, cartoons, or meme imagery.
     if folder == "01_MATE_IN_2_SACRIFICE":
-        d.rounded_rectangle((38, 158, 1042, 450), radius=28,
-                            fill="#F2E5C9", outline="#D5A23E", width=5)
-        # Roll-Safe-inspired "think smart" meme pose, original generic character.
-        d.ellipse((92, 205, 330, 438), fill="#A96D4D", outline="#2A1712", width=8)
-        d.arc((130, 260, 205, 327), 185, 350, fill="#241714", width=11)
-        d.arc((216, 260, 291, 327), 185, 350, fill="#241714", width=11)
-        d.line((112, 302, 205, 245), fill="#E6B78D", width=30)
-        d.line((205, 245, 265, 300), fill="#E6B78D", width=30)
-        d.arc((166, 328, 266, 400), 5, 170, fill="#351D18", width=8)
-        d.text((370, 190), "THIS SACRIFICE", font=font(49, True), fill="#251912")
-        d.text((370, 250), "WINS?!", font=font(76, True), fill="#C52D23")
-        d.text((370, 355), "MATE IN 2  •  THINK BEFORE YOU TAKE", font=font(22, True), fill="#5A4030")
-        d.polygon([(965, 325), (1005, 370), (970, 370)], fill="#C52D23")
-        hook_color = "#F4C64F"
+        hook_lines = ("ONE SACRIFICE.", "MATE IN 2.")
+        hook_sub = "CAN YOU FIND THE FORCING MOVE?"
         challenge = "FIND THE SACRIFICE"
+        accent = "#3A2418"
     elif folder == "02_QUEEN_SACRIFICE":
-        d.rounded_rectangle((38, 158, 1042, 450), radius=28,
-                            fill="#392044", outline="#B77BFF", width=5)
-        # "Wait, what?" reaction meme: shocked face with raised hands.
-        d.ellipse((90, 200, 330, 438), fill="#C98D68", outline="#F5E8D8", width=7)
-        d.ellipse((145, 265, 183, 314), fill="#20151D")
-        d.ellipse((235, 265, 273, 314), fill="#20151D")
-        d.ellipse((188, 335, 236, 393), fill="#5B1C29")
-        d.arc((75, 180, 180, 315), 200, 330, fill="#F5E8D8", width=18)
-        d.arc((240, 180, 345, 315), 210, 340, fill="#F5E8D8", width=18)
-        d.text((370, 190), "YOU GAVE UP", font=font(46, True), fill="#FFFFFF")
-        d.text((370, 250), "YOUR QUEEN?!", font=font(65, True), fill="#FFD45B")
-        d.text((370, 355), "AND IT'S THE BEST MOVE?!", font=font(25, True), fill="#F3DDFE")
-        hook_color = "#D6A5FF"
-        challenge = "FIND THE QUEEN OFFER"
+        hook_lines = ("WOULD YOU SACRIFICE", "YOUR QUEEN?")
+        hook_sub = "ONE MOVE CHANGES EVERYTHING."
+        challenge = "WHY IS THIS THE BEST MOVE?"
+        accent = "#3A2418"
     else:
-        d.rounded_rectangle((38, 158, 1042, 450), radius=28,
-                            fill="#D9E7D8", outline="#7DB58C", width=5)
-        # Two-panel "before / after" reaction meme.
-        d.rounded_rectangle((78, 205, 310, 420), radius=22, fill="#F6E8CE")
-        d.ellipse((120, 235, 270, 385), fill="#C98D68", outline="#3B3028", width=6)
-        d.arc((145, 280, 190, 325), 185, 350, fill="#3B3028", width=7)
-        d.arc((200, 280, 245, 325), 185, 350, fill="#3B3028", width=7)
-        d.arc((160, 325, 230, 365), 5, 170, fill="#3B3028", width=7)
-        d.text((194, 391), "DRAW?", font=font(18, True), fill="#3B3028", anchor="mt")
-        d.text((365, 202), "LOOKS DRAWN…", font=font(48, True), fill="#173A2A")
-        d.text((365, 267), "UNTIL THIS MOVE.", font=font(50, True), fill="#B32624")
-        d.text((365, 355), "ENDGAME TWIST  •  DON'T BLINK", font=font(22, True), fill="#315943")
-        hook_color = "#8CC99B"
-        challenge = "FIND THE ONLY WIN"
+        hook_lines = ("THIS LOOKS DRAWN…", "BUT IS IT?")
+        hook_sub = "FIND THE WINNING ENDGAME PLAN."
+        challenge = "CAN YOU TURN THIS INTO A WIN?"
+        accent = "#3A2418"
 
-    # Actual chessboard is always rendered from the selected Lichess FEN.
-    board_left, board_top, board_size = 56, 490, 968
+    y = 135
+    for line in hook_lines:
+        d.text((W//2, y), line, font=font(65, True), fill=ink, anchor="mt",
+               stroke_width=0)
+        y += 76
+    d.text((W//2, y+5), hook_sub, font=font(27, True), fill="#7B6048", anchor="mt")
+
+    # Side-to-move and category strip.
+    d.rounded_rectangle((85, 355, 995, 430), radius=35,
+                        fill=cream, outline=dark_ink, width=3)
+    d.text((W//2, 370), f"{side} TO MOVE  •  {title.upper()}",
+           font=font(31, True), fill=ink, anchor="mt")
+
+    # High-contrast curiosity ribbon.
+    d.rounded_rectangle((70, 450, 1010, 525), radius=12, fill=dark_ink)
+    d.text((W//2, 465), "99% MISS THE WINNING IDEA",
+           font=font(34, True), fill="#F4C542", anchor="mt")
+
+    # Render the real puzzle position; no generated or guessed chess pieces.
+    board_left, board_top, board_size = 112, 585, 856
     cell = board_size // 8
-    d.rounded_rectangle((28, 462, 1052, 1492), radius=28,
-                        fill="#3A2418", outline="#D49A3C", width=8)
-    light, dark = "#F5E4C4", "#A76537"
+    d.rounded_rectangle((78, 551, 1002, 1512), radius=12,
+                        fill=dark_ink, outline=gold, width=7)
     for rank in range(7, -1, -1):
         for file in range(8):
             x = board_left + file*cell
-            y = board_top + (7-rank)*cell
+            yy = board_top + (7-rank)*cell
             sq = chess.square(file, rank)
-            d.rectangle((x, y, x+cell, y+cell),
-                        fill=light if (rank+file) % 2 == 0 else dark)
+            d.rectangle((x, yy, x+cell, yy+cell),
+                        fill=cream if (rank+file) % 2 == 0 else caramel)
             piece = board.piece_at(sq)
             if piece:
                 code = ("w" if piece.color else "b") + {
-                    chess.KING: "K", chess.QUEEN: "Q", chess.ROOK: "R",
-                    chess.BISHOP: "B", chess.KNIGHT: "N", chess.PAWN: "P"
+                    chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
+                    chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 116).convert("RGBA")
+                sprite = render_piece(code, 104).convert("RGBA")
                 px = x + (cell-sprite.width)//2
-                py = y + (cell-sprite.height)//2
+                py = yy + (cell-sprite.height)//2
                 im.paste(sprite, (px, py), sprite)
 
     d = ImageDraw.Draw(im)
-    coord_font = font(21, True)
+    coord_font = font(22, True)
     for file in range(8):
-        d.text((board_left+file*cell+cell-22, board_top+board_size+8),
-               "abcdefgh"[file], font=coord_font, fill="#FFF0D5")
+        x = board_left + file*cell + cell//2
+        d.text((x, board_top+board_size+17), "abcdefgh"[file],
+               font=coord_font, fill=cream, anchor="mt")
     for row in range(8):
-        d.text((board_left-28, board_top+row*cell+8), str(8-row),
-               font=coord_font, fill="#FFF0D5")
+        yy = board_top + row*cell + cell//2
+        d.text((board_left-38, yy), str(8-row),
+               font=coord_font, fill=cream, anchor="mm")
 
-    # Bold meme-caption footer; short enough to preserve board prominence.
-    d.rounded_rectangle((42, 1530, 1038, 1835), radius=28,
-                        fill="#211711", outline=hook_color, width=5)
-    d.text((540, 1554), f"{side} TO MOVE", font=font(31, True),
-           fill=hook_color, anchor="mt")
-    d.text((540, 1610), challenge, font=font(42, True),
-           fill="#FFFFFF", anchor="mt")
-    d.rounded_rectangle((140, 1680, 940, 1750), radius=18, fill="#F4C64F")
-    d.text((540, 1691), "COMMENT YOUR MOVE!", font=font(34, True),
-           fill="#211711", anchor="mt")
-    d.text((540, 1780), "LIKE  •  SAVE  •  FOLLOW @MANIACHESSINDIA",
-           font=font(23, True), fill="#FFFFFF", anchor="mt")
-    d.text((540, 1870), "NEW CHESS CHALLENGE EVERY DAY",
-           font=font(19, True), fill="#D8B77D", anchor="mt")
+    # Clear comment-first CTA and follow prompt.
+    d.rounded_rectangle((48, 1550, 1032, 1815), radius=28, fill=dark_ink)
+    d.text((W//2, 1578), "DON'T REVEAL THE ANSWER YET",
+           font=font(26, True), fill=cream, anchor="mt")
+    d.rounded_rectangle((95, 1635, 985, 1725), radius=22, fill="#F4C542")
+    d.text((W//2, 1652), "COMMENT YOUR MOVE BELOW",
+           font=font(35, True), fill=ink, anchor="mt")
+    d.text((W//2, 1750), "LIKE  •  FOLLOW @MANIACHESSINDIA",
+           font=font(25, True), fill=cream, anchor="mt")
+    d.text((W//2, 1860), "NEW CHESS CHALLENGE EVERY DAY",
+           font=font(20, True), fill="#806A55", anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
