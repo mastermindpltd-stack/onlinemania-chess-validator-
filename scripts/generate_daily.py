@@ -787,15 +787,12 @@ def render_board(p, title, target):
 
     # Top hook ribbon and oversized challenge headline.
     section_label = (p.get("section_title") or title).upper()
-    themes = set(p.get("themes") or [])
-    sacrifice = "sacrifice" in themes
-    ribbon = "ONE SACRIFICE." if sacrifice else "ONE BRILLIANT MOVE."
+    hook_style, (hook_title, hook_support) = hook_content(p)
     d.rounded_rectangle((105, 92, 975, 180), radius=18, fill=chocolate)
-    d.text((W//2, 103), ribbon, font=font(67 if sacrifice else 58, True),
+    d.text((W//2, 103), hook_title, font=font(45 if len(hook_title) > 24 else 58, True),
            fill=cream, anchor="mt")
-    headline = "CAN YOU FIND THE MATE?" if folder == "01_MATE" else "CAN YOU FIND THE WINNING MOVE?"
-    headline_font = 66 if folder == "01_MATE" else 52
-    d.text((W//2, 190), headline, font=font(headline_font, True),
+    headline_font = 43 if len(hook_support) > 42 else 50
+    d.text((W//2, 190), hook_support, font=font(headline_font, True),
            fill=chocolate, anchor="mt")
 
     # Move and puzzle-type capsule.
