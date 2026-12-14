@@ -671,9 +671,13 @@ def render_board(p, title, target):
 
     # Dark winning-idea banner with gold emphasis and angled end slashes.
     d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill=chocolate)
-    d.text((W//2, 405), "99% MISS THE WINNING MOVE",
-           font=font(48, True), fill=cream, anchor="mt")
-    d.text((250, 405), "99%", font=font(48, True), fill=gold, anchor="mt")
+    banner_font = font(48, True)
+    prefix, suffix = "99%", " MISS THE WINNING MOVE"
+    prefix_w = d.textbbox((0, 0), prefix, font=banner_font)[2]
+    suffix_w = d.textbbox((0, 0), suffix, font=banner_font)[2]
+    banner_x = (W - prefix_w - suffix_w) // 2
+    d.text((banner_x, 405), prefix, font=banner_font, fill=gold, anchor="lt")
+    d.text((banner_x + prefix_w, 405), suffix, font=banner_font, fill=cream, anchor="lt")
     d.line((82, 465, 112, 395), fill=chocolate, width=10)
     d.line((105, 468, 135, 398), fill=chocolate, width=10)
     d.line((128, 470, 158, 400), fill=chocolate, width=10)
@@ -722,13 +726,7 @@ def render_board(p, title, target):
     d.text((W//2, 1467), "DON'T REVEAL THE ANSWER YET",
            font=font(34, True), fill=cream, anchor="mt")
     d.rounded_rectangle((78, 1540, 1002, 1660), radius=30, fill=pale)
-    d.rounded_rectangle((110, 1570, 178, 1635), radius=18,
-                        outline=ink, width=5)
-    d.ellipse((126, 1590, 138, 1602), fill=ink)
-    d.ellipse((143, 1590, 155, 1602), fill=ink)
-    d.ellipse((160, 1590, 172, 1602), fill=ink)
-    d.polygon([(126, 1625), (126, 1650), (151, 1632)], fill=pale, outline=ink)
-    d.text((W//2+28, 1560), "COMMENT YOUR MOVE BELOW",
+    d.text((W//2, 1560), "COMMENT YOUR MOVE BELOW",
            font=font(47, True), fill=ink, anchor="mt")
     d.text((W//2, 1700),
            "FOLLOW @MANIACHESSINDIA FOR DAILY CHESS CHALLENGES",
