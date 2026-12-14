@@ -70,9 +70,12 @@ jobs:
           PYTHONPATH: scripts
         run: |
           python - <<'PY'
-          from generate_daily import SECTION_DEFS, validate_selected_categories
+          from generate_daily import SECTION_DEFS, validate_selected_categories, validate_hook_bank, HOOK_BANK
           expected = {"MATE": 6, "TACTICAL": 10, "ENDGAME": 6}
           assert {group: len(items) for group, items in SECTION_DEFS.items()} == expected
+          assert validate_hook_bank()
+          assert len({line for variants in HOOK_BANK.values() for pair in variants.values() for line in pair}) == 132
+          print("22 sections × 3 hook styles / 132 unique hook lines: PASS")
           ids = [sid for items in SECTION_DEFS.values() for sid, _, _ in items]
           assert len(ids) == 22 and len(set(ids)) == 22
           assert all(callable(matcher) for items in SECTION_DEFS.values() for _, _, matcher in items)
