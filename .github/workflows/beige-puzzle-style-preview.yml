@@ -1,0 +1,99 @@
+name: Daily Puzzle Beige Board Style Preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine_depth:
+        description: Stockfish verification depth
+        required: true
+        default: "15"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beige-puzzle-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout isolated style branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/daily-puzzle-beige-board-style
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg and generator dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: -r requirements.txt
+
+      - name: Restore official Lichess database cache
+        id: dbcache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/lichess_db_puzzle.csv.zst
+          key: lichess-puzzle-db-${{ runner.os }}-2026-12
+
+      - name: Download official Lichess puzzle database
+        if: steps.dbcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .cache
+          curl -fL --retry 5 --retry-delay 10 https://database.lichess.org/lichess_db_puzzle.csv.zst -o .cache/lichess_db_puzzle.csv.zst
+
+      - name: Save Lichess database cache
+        if: steps.dbcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/lichess_db_puzzle.csv.zst
+          key: lichess-puzzle-db-${{ runner.os }}-2026-12
+
+      - name: Install Stockfish.js 19.0.1 bridge
+        run: |
+          node --version
+          npm install --no-save --no-package-lock stockfish@19.0.1
+
+      - name: Generate three fresh verified puzzle previews
+        env:
+          PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
+          STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
+          ENGINE_DEPTH: ${{ inputs.engine_depth }}
+          OUTPUT_DIR: dist
+        run: |
+          python -m py_compile scripts/generate_daily.py
+          python scripts/generate_daily.py
+          mkdir -p preview-public
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import glob
+          zips = glob.glob("dist/OMDP*.zip")
+          if len(zips) != 1:
+              raise SystemExit(f"Expected exactly one generated pack, found {len(zips)}")
+          with ZipFile(zips[0]) as z:
+              images = [n for n in z.namelist() if n.endswith("/puzzle_image.png")]
+              if len(images) != 3:
+                  raise SystemExit(f"Expected 3 public puzzle images, found {len(images)}")
+              for name in images:
+                  out = Path("preview-public") / (Path(name).parts[0] + ".png")
+                  out.write_bytes(z.read(name))
+          print("Public preview images extracted; private answer files excluded.")
+          PY
+          test "$(find preview-public -maxdepth 1 -name '*.png' | wc -l)" -eq 3
+
+      - name: Upload public image previews only
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_BEIGE_PUZZLE_STYLE_PREVIEW
+          path: preview-public/*.png
+          if-no-files-found: error
+          retention-days: 7
