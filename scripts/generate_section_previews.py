@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Generate isolated visual QA previews for all 22 sections and 3 hook styles."""
+from __future__ import annotations
+
+import json
+import os
+import random
+import shutil
+from pathlib import Path
+
+import chess
+import chess.engine
+from PIL import Image
+
+from generate_daily import (
+    SECTION_DEFS, HOOK_BANK, HOOK_STYLES, collect_candidates,
+    candidate_quality_score, engine_verify, render_board, validate_hook_bank,
+    ENGINE_PATH, DEPTH,
+)
+
+OUT = Path(os.getenv("PREVIEW_OUTPUT_DIR", "preview-public"))
+EXPECTED_SECTIONS = 22
+
+
+def select_verified_positions(engine):
+    pools = collect_candidates()
+    chosen = []
+    used_ids, used_positions, used_solutions = set(), set(), set()
+
+    for group, definitions in SECTION_DEFS.items():
+        for section_id, section_title, matcher in definitions:
+            candidates = list(pools.get(section_id, []))
+            seed = random.Random("onlinemania-section-preview-" + section_id)
+            candidates.sort(
+                key=lambda p: (candidate_quality_score(p), seed.random()),
+                reverse=True,
+            )
+            accepted = None
+            for candidate in candidates:
+                if (
+                    candidate["id"] in used_ids
+                    or candidate["position_sig"] in used_positions
+                    or candidate["solution_sig"] in used_solutions
+                ):
+                    continue
+                if not matcher(candidate):
+                    continue
+                ok, note = engine_verify(candidate, engine)
+                if not ok:
+                    continue
+                accepted = dict(candidate)
+                accepted.update({
+                    "section_id": section_id,
+                    "section_title": section_title,
+                    "main_group": group,
+                    "engine_verification": note,
+                })
+                break
+            if accepted is None:
+                raise RuntimeError(
+                    f"No unique Stockfish-verified puzzle found for {group}/{section_id}; "
+                    f"refusing to mark the visual QA set complete."
+                )
+            chosen.append(accepted)
+            used_ids.add(accepted["id"])
+            used_positions.add(accepted["position_sig"])
+            used_solutions.add(accepted["solution_sig"])
+            print(
+                f"PASS {group}/{section_id}: {accepted['id']} — "
+                f"{accepted['engine_verification']}",
+                flush=True,
+            )
+    return chosen
+
+
+def main():
+    if not validate_hook_bank():
+        raise RuntimeError("Hook bank validation failed.")
+    section_count = sum(len(items) for items in SECTION_DEFS.values())
+    if section_count != EXPECTED_SECTIONS:
+        raise RuntimeError(f"Expected {EXPECTED_SECTIONS} sections, found {section_count}.")
+    if set(HOOK_STYLES) != {"secret", "frustration", "never_ever"}:
+        raise RuntimeError(f"Unexpected hook styles: {HOOK_STYLES}")
+    if set(HOOK_BANK) != {
+        section_id
+        for definitions in SECTION_DEFS.values()
+        for section_id, _, _ in definitions
+    }:
+        raise RuntimeError("Hook bank does not cover every subsection.")
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old_file in OUT.glob("*.png"):
+        old_file.unlink()
+
+    engine = chess.engine.SimpleEngine.popen_uci(os.getenv("STOCKFISH_PATH", ENGINE_PATH).split())
+    try:
+        engine.configure({"Hash": 256})
+        engine_name = engine.id.get("name", "Stockfish")
+        positions = select_verified_positions(engine)
+    finally:
+        engine.quit()
+
+    manifest = {
+        "project": "ONLINEMANIA INSTAGRAM",
+        "purpose": "isolated visual QA; not a production publish",
+        "sections_expected": EXPECTED_SECTIONS,
+        "hook_styles": list(HOOK_STYLES),
+        "images_expected": EXPECTED_SECTIONS * len(HOOK_STYLES),
+        "engine": engine_name,
+        "engine_depth": DEPTH,
+        "sections": [],
+    }
+
+    for puzzle in positions:
+        section_entry = {
+            "section_id": puzzle["section_id"],
+            "section_title": puzzle["section_title"],
+            "group": puzzle["main_group"],
+            "puzzle_id": puzzle["id"],
+            "engine_verification": puzzle["engine_verification"],
+            "previews": [],
+        }
+        for style in HOOK_STYLES:
+            puzzle_for_render = dict(puzzle, hook_style=style)
+            output = OUT / f'{puzzle["section_id"]}__{style}.png'
+            render_board(puzzle_for_render, puzzle["section_title"], output)
+            with Image.open(output) as im:
+                if im.size != (1080, 1920):
+                    raise RuntimeError(f"{output.name}: expected 1080x1920, got {im.size}")
+                im.verify()
+            section_entry["previews"].append(output.name)
+        manifest["sections"].append(section_entry)
+
+    images = sorted(OUT.glob("*.png"))
+    expected_images = EXPECTED_SECTIONS * len(HOOK_STYLES)
+    if len(images) != expected_images:
+        raise RuntimeError(f"Expected {expected_images} PNGs, found {len(images)}")
+    if len(manifest["sections"]) != EXPECTED_SECTIONS:
+        raise RuntimeError("Manifest does not contain all 22 sections.")
+    manifest_path = OUT / "PREVIEW_QA_MANIFEST.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+    print(
+        f"SUCCESS: {EXPECTED_SECTIONS} unique Stockfish-verified positions × "
+        f"{len(HOOK_STYLES)} hook styles = {len(images)} valid 1080x1920 PNG previews.",
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    main()

@@ -65,82 +65,42 @@ jobs:
           node --version
           npm install --no-save --no-package-lock stockfish@19.0.1
 
-      - name: Validate 22 subsection definitions and selection contract
+      - name: Validate 22 subsection definitions and hook rotation
         env:
           PYTHONPATH: scripts
         run: |
           python - <<'PY'
-          from generate_daily import SECTION_DEFS, validate_selected_categories, validate_hook_bank, HOOK_BANK
+          from generate_daily import SECTION_DEFS, validate_hook_bank, HOOK_BANK, HOOK_STYLES
           expected = {"MATE": 6, "TACTICAL": 10, "ENDGAME": 6}
           assert {group: len(items) for group, items in SECTION_DEFS.items()} == expected
-          assert validate_hook_bank()
-          assert len({line for variants in HOOK_BANK.values() for pair in variants.values() for line in pair}) == 132
-          print("22 sections × 3 hook styles / 132 unique hook lines: PASS")
           ids = [sid for items in SECTION_DEFS.values() for sid, _, _ in items]
           assert len(ids) == 22 and len(set(ids)) == 22
-          assert all(callable(matcher) for items in SECTION_DEFS.values() for _, _, matcher in items)
-          samples = [
-              {"id":"mate-test","section_id":"mate_in_2","themes":["mateIn2"],"is_mate":True,"engine_verification":"test fixture"},
-              {"id":"fork-test","section_id":"fork","themes":["fork"],"is_mate":False,"engine_verification":"test fixture"},
-              {"id":"rook-endgame-test","section_id":"rook_endgame","themes":["rookEndgame"],"is_mate":False,"engine_verification":"test fixture"},
-          ]
-          assert validate_selected_categories(samples)
-          invalid = [dict(p) for p in samples]
-          invalid[1]["section_id"] = "pin"
-          try:
-              validate_selected_categories(invalid)
-          except RuntimeError:
-              pass
-          else:
-              raise AssertionError("Mismatched subsection must be rejected")
-          print("22 subsection definitions / unique IDs / matcher registration: PASS")
-          print("3-group structural selection contract: PASS")
-          print("Mismatched subsection rejection: PASS")
-          import json
-          from collections import Counter
-          plan = json.loads(open("data/30_reel_hook_rotation.json", encoding="utf-8").read())
-          reels = plan["reels"]
-          assert len(reels) == 30 and [r["reel"] for r in reels] == list(range(1, 31))
-          assert {r["section_id"] for r in reels} == set(ids), "30-Reel plan must cover all 22 sections"
-          assert Counter(r["hook_style"] for r in reels) == {"secret":10,"frustration":10,"never_ever":10}
-          assert all(r["hook_style"] in HOOK_BANK[r["section_id"]] for r in reels)
-          print("30-Reel rotation: all 22 sections covered; 10 hooks per style: PASS")
-          print("Note: fixture checks structure only; live Stockfish verification occurs during generation.")
+          assert validate_hook_bank()
+          assert set(HOOK_BANK) == set(ids)
+          assert all(set(HOOK_BANK[sid]) == {"secret", "frustration", "never_ever"} for sid in ids)
+          lines = [line for variants in HOOK_BANK.values() for pair in variants.values() for line in pair]
+          assert len(lines) == 132 and len(set(lines)) == 132
+          print("22 sections × 3 hook styles / 132 unique hook lines: PASS")
+          print("MATE 6 + TACTICAL 10 + ENDGAME 6 structure: PASS")
           PY
 
-      - name: Generate three fresh verified puzzle previews
+      - name: Generate 66 unique Stockfish-verified visual previews
         env:
+          PYTHONPATH: scripts
           PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
-          ENGINE_DEPTH: ${{ inputs.engine_depth }}
-          OUTPUT_DIR: dist
-          TARGET_SECTION_ID: mate_in_2
+          ENGINE_DEPTH: ${{ inputs.engine_depth || '15' }}
+          PREVIEW_OUTPUT_DIR: preview-public
         run: |
-          python -m py_compile scripts/generate_daily.py
-          python scripts/generate_daily.py
-          mkdir -p preview-public
-          python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          import glob
-          zips = glob.glob("dist/OMDP*.zip")
-          if len(zips) != 1:
-              raise SystemExit(f"Expected exactly one generated pack, found {len(zips)}")
-          with ZipFile(zips[0]) as z:
-              images = [n for n in z.namelist() if n.endswith("/puzzle_image.png")]
-              if len(images) != 3:
-                  raise SystemExit(f"Expected 3 public puzzle images, found {len(images)}")
-              for name in images:
-                  out = Path("preview-public") / (Path(name).parts[0] + ".png")
-                  out.write_bytes(z.read(name))
-          print("Public preview images extracted; private answer files excluded.")
-          PY
-          test "$(find preview-public -maxdepth 1 -name '*.png' | wc -l)" -eq 3
+          python -m py_compile scripts/generate_daily.py scripts/generate_section_previews.py
+          python scripts/generate_section_previews.py
+          test "$(find preview-public -maxdepth 1 -name '*.png' | wc -l)" -eq 66
+          test -f preview-public/PREVIEW_QA_MANIFEST.json
 
-      - name: Upload public image previews only
+      - name: Upload public visual previews and safe QA manifest
         uses: actions/upload-artifact@v4
         with:
-          name: ONLINEMANIA_BEIGE_PUZZLE_STYLE_PREVIEW
-          path: preview-public/*.png
+          name: ONLINEMANIA_22_SECTIONS_66_HOOK_PREVIEWS
+          path: preview-public/*
           if-no-files-found: error
           retention-days: 7

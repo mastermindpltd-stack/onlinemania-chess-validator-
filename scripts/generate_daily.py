@@ -231,7 +231,7 @@ def hook_content(p):
     section_id = p.get("section_id")
     if section_id not in HOOK_BANK:
         raise RuntimeError(f"No section-specific hook bank for {section_id!r}")
-    style = os.getenv("HOOK_STYLE", "secret").strip().lower()
+    style = (p.get("hook_style") or os.getenv("HOOK_STYLE", "secret")).strip().lower()
     if style not in HOOK_STYLES:
         raise RuntimeError(f"Unknown HOOK_STYLE: {style}")
     return style, HOOK_BANK[section_id][style]
