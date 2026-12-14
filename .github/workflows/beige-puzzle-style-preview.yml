@@ -102,6 +102,7 @@ jobs:
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
           ENGINE_DEPTH: ${{ inputs.engine_depth }}
           OUTPUT_DIR: dist
+          TARGET_SECTION_ID: mate_in_2
         run: |
           python -m py_compile scripts/generate_daily.py
           python scripts/generate_daily.py
