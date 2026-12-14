@@ -547,7 +547,7 @@ def wood_tile(light, size=112, seed=0):
     if key in WOOD_CACHE: return WOOD_CACHE[key]
     import random
     rng=random.Random(seed + (1 if light else 97))
-    base=(246,194,119) if light else (111,52,24)
+    base=(246,194,119) if light else (184,145,109)
     tile=Image.new("RGB",(size,size))
     px=tile.load()
     phase=rng.random()*math.tau
@@ -642,8 +642,8 @@ def render_board(p, title, target):
             x = board_left + file*cell
             yy = board_top + (7-rank)*cell
             sq = chess.square(file, rank)
-            d.rectangle((x, yy, x+cell, yy+cell),
-                        fill=cream if (rank+file) % 2 == 0 else caramel)
+            tile = wood_tile((rank+file) % 2 == 0, cell, seed=rank*8+file)
+            im.paste(tile, (x, yy))
             piece = board.piece_at(sq)
             if piece:
                 code = ("w" if piece.color else "b") + {
@@ -663,8 +663,9 @@ def render_board(p, title, target):
                font=coord_font, fill=cream, anchor="mt")
     for row in range(8):
         yy = board_top + row*cell + cell//2
-        d.text((board_left-38, yy), str(8-row),
-               font=coord_font, fill=cream, anchor="mm")
+        # Place rank labels inside the dark frame; cream-on-cream was invisible.
+        d.text((95, yy), str(8-row),
+               font=font(20, True), fill="#F4EBDD", anchor="mm")
 
     # Clear comment-first CTA and follow prompt.
     d.rounded_rectangle((48, 1550, 1032, 1815), radius=28, fill=dark_ink)
