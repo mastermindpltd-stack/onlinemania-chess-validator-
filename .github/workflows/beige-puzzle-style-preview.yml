@@ -104,3 +104,11 @@ jobs:
           path: preview-public/*
           if-no-files-found: error
           retention-days: 7
+
+      - name: Upload private solution reveal QA images
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRIVATE_ONLINEMANIA_SOLUTION_REVEALS_QA
+          path: preview-private-reveals/*.png
+          if-no-files-found: error
+          retention-days: 1
