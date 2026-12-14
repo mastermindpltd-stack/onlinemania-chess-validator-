@@ -861,7 +861,7 @@ def render_board(p, title, target):
     d.rounded_rectangle((35, 1450, 1045, 1850), radius=34, fill=chocolate)
     d.line((130, 1495, 245, 1495), fill=cream, width=3)
     d.line((835, 1495, 950, 1495), fill=cream, width=3)
-    d.text((W//2, 1467), "DON'T REVEAL THE ANSWER YET",
+    d.text((W//2, 1467), "CAN YOU FIND THE WINNING MOVE?",
            font=font(34, True), fill=cream, anchor="mt")
     d.rounded_rectangle((78, 1540, 1002, 1660), radius=30, fill=pale)
     d.text((W//2, 1560), "COMMENT YOUR MOVE BELOW",
