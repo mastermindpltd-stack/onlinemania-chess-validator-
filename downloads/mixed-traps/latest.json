@@ -1,42 +1,56 @@
 {
-  "date": "2026-12-13",
-  "puzzle_id": "qcnFB",
-  "theme": "pin",
-  "title": "THE PIN TRAP",
-  "hook": "The defender cannot move safely.",
-  "side_to_play": "White",
-  "rating": 1724,
+  "date": "2026-12-14",
+  "puzzle_id": "TzHje",
+  "theme": "clearance",
+  "title": "CLEARANCE TACTIC",
+  "hook": "Clear the line for the winning attack.",
+  "side_to_play": "Black",
+  "rating": 1826,
   "moves_san": [
-    "Qg6+",
-    "Kh8",
-    "Qxg4"
+    "e2",
+    "Ra1",
+    "Rf3+",
+    "Ke4",
+    "Rf1"
   ],
   "moves_uci": [
-    "h6g6",
-    "g8h8",
-    "g6g4"
+    "e3e2",
+    "a2a1",
+    "b3f3",
+    "f5e4",
+    "f3f1"
   ],
-  "duration_seconds": 10,
+  "duration_seconds": 15,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+661",
+      "score": "+664",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-670",
+      "score": "-657",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+661",
+      "score": "+665",
+      "depth": 13
+    },
+    {
+      "ply": 4,
+      "score": "-657",
+      "depth": 13
+    },
+    {
+      "ply": 5,
+      "score": "+658",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261213.zip",
-  "published_at": "2026-12-13T10:56:50.706718+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261214.zip",
+  "published_at": "2026-12-14T07:13:36.711884+05:30"
 }
