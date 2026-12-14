@@ -325,7 +325,7 @@ def render_solution_reveal(p, puzzle_image, target):
     themes = set(p.get("themes", []))
 
     # Match the public poster's board geometry. Use a slim red arrow and repaint pieces above it.
-    left, top, size = 42, 340, 996
+    left, top, size = 28, 320, 1024
     cell = size // 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
@@ -479,7 +479,7 @@ def render_reel(p, puzzle_image, target, folder):
     side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     source = Image.open(puzzle_image).convert("RGB")
     # Preserve the poster board geometry and pieces; redesign only the Reel composition.
-    board = source.crop((28, 326, 1052, 1360))  # New board frame + coordinates; excludes hook and footer.
+    board = source.crop((18, 310, 1062, 1390))  # Board frame and coordinates only; excludes hook and CTA.
     board.thumbnail((650, 650), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
