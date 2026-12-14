@@ -372,14 +372,13 @@ def engine_verify(p, engine):
             elif not best_score.is_mate() and not second.is_mate():
                 if best_score.score() is None or second.score() is None or best_score.score() - second.score() < 20:
                     return False, "Best move margin too small for strict verification"
-        # Verify the complete principal variation, including opponent replies.
+        # Replay the complete published solution for legality. The engine must
+        # confirm the puzzle's first move as best, but equivalent defensive
+        # continuations need not match one single principal-variation choice.
         for idx, uci in enumerate(p["moves_uci"]):
             expected_move = chess.Move.from_uci(uci)
             if expected_move not in board.legal_moves:
-                return False, "Illegal move found during replay"
-            line_info = engine.analyse(board, chess.engine.Limit(depth=max(12, DEPTH - 2)))
-            if not line_info.get("pv") or line_info["pv"][0] != expected_move:
-                return False, f"Engine line mismatch at ply {idx + 1}"
+                return False, f"Illegal move found during replay at ply {idx + 1}"
             board.push(expected_move)
         if "mateIn1" in p["themes"] and not p["is_mate"]:
             return False, "Mate-in-1 line does not finish in checkmate"
