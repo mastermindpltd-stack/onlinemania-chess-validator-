@@ -651,12 +651,8 @@ def render_solution_reveal(p, puzzle_image, target):
 def render_reel(p, puzzle_image, target, folder):
     """Premium editorial challenge Reel; preserves the position and hides every solution move."""
     W, H, FPS, DURATION = 720, 1280, 12, 15
-    hooks = {
-        "01_MATE_IN_2_SACRIFICE": ("THE SACRIFICE", "MATE IN 2"),
-        "02_QUEEN_SACRIFICE": ("WOULD YOU GIVE UP", "YOUR QUEEN?"),
-        "03_ENDGAME": ("IT LOOKS DRAWN.", "CAN YOU WIN?"),
-    }
-    eyebrow, hook = hooks.get(folder, ("ONLINEMANIA CHESS", "FIND THE BEST MOVE"))
+    hook_style, (hook, hook_support) = hook_content(p)
+    eyebrow = (p.get("section_title") or folder).upper()
     side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     source = Image.open(puzzle_image).convert("RGB")
     # Preserve the poster board geometry and pieces; redesign only the Reel composition.
@@ -680,8 +676,9 @@ def render_reel(p, puzzle_image, target, folder):
         d.text((W-34, 52), "DAILY CHESS CHALLENGE", font=font(12, True), fill="#C9B98E", anchor="rt")
         d.line((34, 112, W-34, 112), fill="#806A42", width=2)
         d.text((W//2, 144), eyebrow.upper(), font=font(17, True), fill="#D6B46C", anchor="mt")
-        d.text((W//2, 180), hook, font=font(37, True), fill="#FFF1D0", anchor="mt",
+        d.text((W//2, 180), hook, font=font(30 if len(hook) > 26 else 37, True), fill="#FFF1D0", anchor="mt",
                stroke_width=1, stroke_fill="#5B4625")
+        d.text((W//2, 214), hook_support, font=font(17, True), fill="#D6B46C", anchor="mt")
         # Prominent, data-driven side-to-play label; never infer the side from a fixed default.
         d.rounded_rectangle((W//2-190, 226, W//2+190, 274), radius=18,
                             fill="#183F73" if side_to_play == "WHITE" else "#781D12",
