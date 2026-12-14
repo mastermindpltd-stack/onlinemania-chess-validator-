@@ -110,6 +110,143 @@ SECTION_DEFS = {
     ],
 }
 
+
+# Each subsection owns three distinct hooks. Keep all 66 lines specific to its tactic.
+HOOK_BANK = {
+    "mate_in_1": {
+        "secret": ("THE MATE HIDES IN ONE MOVE.", "Spot the final square before you move."),
+        "frustration": ("WHY DO WE MISS A MATE IN ONE?", "The board gives one move. Did you see it?"),
+        "never_ever": ("NEVER PLAY BEFORE CHECKING EVERY CHECK.", "Scan every forcing check first."),
+    },
+    "mate_in_2": {
+        "secret": ("THE FIRST MOVE HIDES THE MATE.", "Find the quiet key that starts the two-move finish."),
+        "frustration": ("WHY DOES THIS MATE IN TWO FOOL SO MANY?", "Most guesses miss the opponent's best defence."),
+        "never_ever": ("NEVER STOP AFTER THE FIRST CHECK.", "Calculate the reply and the final mating net."),
+    },
+    "mate_in_3": {
+        "secret": ("THREE MOVES. ONE HIDDEN MATING NET.", "The key is planning the final square early."),
+        "frustration": ("WHY IS THE OBVIOUS CHECK NOT ENOUGH?", "A mate in three needs more than random checks."),
+        "never_ever": ("NEVER FORCE CHECKS WITHOUT A PLAN.", "Build the mating net before you commit."),
+    },
+    "smothered_mate": {
+        "secret": ("THE KING'S OWN PIECES SEAL ITS FATE.", "Look for the escape squares blocked by its army."),
+        "frustration": ("HOW CAN A KING BE TRAPPED BY ITS OWN SIDE?", "The crowded king has nowhere to run."),
+        "never_ever": ("NEVER IGNORE A BOXED-IN KING.", "Count the escape squares around the king."),
+    },
+    "back_rank_mate": {
+        "secret": ("THE BACK RANK IS THE REAL WEAKNESS.", "A hidden escape-square problem decides the game."),
+        "frustration": ("WHY DOES THE ROOK GET PAST THE DEFENDERS?", "The back rank can collapse in one move."),
+        "never_ever": ("NEVER LEAVE YOUR BACK RANK UNCHECKED.", "Look for the king's flight square."),
+    },
+    "special_mate_patterns": {
+        "secret": ("A RARE MATING PATTERN IS HIDING HERE.", "Recognise the geometry before calculating."),
+        "frustration": ("WHY DOES THIS KING HAVE NO SAFE SQUARE?", "The mating pattern is easy to overlook."),
+        "never_ever": ("NEVER ASSUME THE KING HAS AN ESCAPE.", "Map every flight square and checking line."),
+    },
+    "queen_sacrifice": {
+        "secret": ("THE QUEEN IS THE BAIT — NOT THE TARGET.", "Calculate what the queen sacrifice opens."),
+        "frustration": ("WOULD YOU REALLY GIVE UP YOUR QUEEN?", "The winning idea is beyond the material count."),
+        "never_ever": ("NEVER REJECT A QUEEN SACRIFICE BY MATERIAL ALONE.", "Check the forced continuation first."),
+    },
+    "rook_piece_sacrifice": {
+        "secret": ("THE ROOK SACRIFICE OPENS THE POSITION.", "Find what the exchange clears or exposes."),
+        "frustration": ("WHY WOULD ANYONE GIVE UP A ROOK HERE?", "The compensation is hidden in the follow-up."),
+        "never_ever": ("NEVER TAKE A SACRIFICE WITHOUT CALCULATING THE REPLY.", "Check the forcing line before accepting."),
+    },
+    "fork": {
+        "secret": ("ONE MOVE PUTS TWO TARGETS IN TROUBLE.", "Find the piece that attacks both threats at once."),
+        "frustration": ("WHICH TWO PIECES ARE YOU MISSING?", "The double attack is hiding in plain sight."),
+        "never_ever": ("NEVER LEAVE TWO PIECES ON THE SAME FORK.", "Check every knight and queen jump."),
+    },
+    "pin": {
+        "secret": ("THE PIN MAKES ONE DEFENDER POWERLESS.", "Find the piece that cannot safely move."),
+        "frustration": ("WHY CAN'T THAT PIECE MOVE?", "Its real job is protecting something behind it."),
+        "never_ever": ("NEVER BREAK A PIN WITHOUT CHECKING THE LINE.", "The piece behind may be the real target."),
+    },
+    "skewer": {
+        "secret": ("THE BIG PIECE HIDES THE REAL TARGET.", "Look through the first attacked piece."),
+        "frustration": ("WHY DOES THE PIECE BEHIND GET LOST?", "The front piece is forced away first."),
+        "never_ever": ("NEVER FORGET WHAT STANDS BEHIND THE KING.", "Check for a line attack through valuable pieces."),
+    },
+    "discovered_attack": {
+        "secret": ("MOVE ONE PIECE. UNLEASH ANOTHER.", "Find the hidden line that opens after the move."),
+        "frustration": ("WHICH PIECE IS REALLY DELIVERING THE ATTACK?", "The moving piece is only half the threat."),
+        "never_ever": ("NEVER BLOCK A LINE WITHOUT CHECKING WHAT IT REVEALS.", "Look behind the piece that moves."),
+    },
+    "double_check": {
+        "secret": ("TWO CHECKS ARRIVE IN ONE MOVE.", "Find the move that uncovers a second attacker."),
+        "frustration": ("WHY CAN'T THE KING BLOCK BOTH CHECKS?", "The double attack removes ordinary replies."),
+        "never_ever": ("NEVER TREAT A DOUBLE CHECK LIKE A NORMAL CHECK.", "The king usually has to move."),
+    },
+    "deflection_attraction": {
+        "secret": ("PULL THE DEFENDER AWAY FROM ITS DUTY.", "Find the piece that can be lured off guard."),
+        "frustration": ("WHY DOES THE DEFENDER ABANDON THE KEY SQUARE?", "The tactical idea changes its job."),
+        "never_ever": ("NEVER LET A DEFENDER BE DISTRACTED FOR FREE.", "Check what becomes undefended after it moves."),
+    },
+    "zwischenzug": {
+        "secret": ("THE BEST MOVE COMES BEFORE THE EXPECTED RECAPTURE.", "Look for the in-between move."),
+        "frustration": ("WHY NOT RECAPTURE IMMEDIATELY?", "A stronger intermediate threat changes everything."),
+        "never_ever": ("NEVER AUTO-RECAPTURE BEFORE CHECKING FOR CHECKS.", "Search for a forcing zwischenzug."),
+    },
+    "only_winning_move": {
+        "secret": ("ONE QUIET MOVE KEEPS THE ADVANTAGE ALIVE.", "The strongest move may not be a check or capture."),
+        "frustration": ("WHY DO ALL THE NATURAL MOVES FAIL?", "Only one move preserves the winning position."),
+        "never_ever": ("NEVER PLAY THE FIRST NATURAL MOVE.", "Compare forcing moves with the quiet defence."),
+    },
+    "king_pawn_endgame": {
+        "secret": ("THE KING IS THE MOST IMPORTANT PAWN.", "Find the king route that decides the race."),
+        "frustration": ("WHY IS THE PAWN RACE NOT A SIMPLE COUNT?", "King position changes the result."),
+        "never_ever": ("NEVER PUSH A PAWN BEFORE ACTIVATING YOUR KING.", "Calculate the opposition and tempo."),
+    },
+    "rook_endgame": {
+        "secret": ("THE ROOK'S POSITION DECIDES THIS ENDGAME.", "Find the active rook move before pushing pawns."),
+        "frustration": ("WHY IS THE PASSIVE ROOK LOSING?", "Activity matters more than sitting back."),
+        "never_ever": ("NEVER PARK YOUR ROOK PASSIVELY.", "Look for checks, activity and cutting-off squares."),
+    },
+    "queen_endgame": {
+        "secret": ("THE CHECKING DISTANCE HIDES THE WIN.", "Find the queen move that controls the king."),
+        "frustration": ("WHY DOES THE CHECKING QUEEN RUN OUT OF CHECKS?", "One inaccurate check can change the result."),
+        "never_ever": ("NEVER GIVE CHECK WITHOUT A PURPOSE.", "Improve the queen while restricting the king."),
+    },
+    "zugzwang": {
+        "secret": ("THE POSITION WINS WHEN THE OPPONENT MUST MOVE.", "Find the move that takes away useful waiting moves."),
+        "frustration": ("WHY IS EVERY LEGAL MOVE A PROBLEM?", "The opponent is running out of safe choices."),
+        "never_ever": ("NEVER GIVE YOUR OPPONENT A FREE TEMPO.", "Preserve the squeeze and calculate waiting moves."),
+    },
+    "promotion_underpromotion": {
+        "secret": ("THE PAWN'S DESTINATION IS NOT ALWAYS A QUEEN.", "Check whether a smaller piece wins immediately."),
+        "frustration": ("WHY WOULD YOU PROMOTE TO A KNIGHT?", "The promotion square changes the tactics."),
+        "never_ever": ("NEVER PROMOTE AUTOMATICALLY TO A QUEEN.", "Check for stalemate, checks and underpromotion."),
+    },
+    "opposition_breakthrough": {
+        "secret": ("THE KEY SQUARE DECIDES THE PAWN BREAKTHROUGH.", "Find the king route that wins the opposition."),
+        "frustration": ("WHY CAN'T THE KING CROSS THE SQUARE?", "One tempo decides who gets through."),
+        "never_ever": ("NEVER GIVE UP THE OPPOSITION CASUALLY.", "Count the king moves before pushing."),
+    },
+}
+
+HOOK_STYLES = ("secret", "frustration", "never_ever")
+
+def hook_content(p):
+    section_id = p.get("section_id")
+    if section_id not in HOOK_BANK:
+        raise RuntimeError(f"No section-specific hook bank for {section_id!r}")
+    style = os.getenv("HOOK_STYLE", "secret").strip().lower()
+    if style not in HOOK_STYLES:
+        raise RuntimeError(f"Unknown HOOK_STYLE: {style}")
+    return style, HOOK_BANK[section_id][style]
+
+def validate_hook_bank():
+    expected = {sid for group in SECTION_DEFS.values() for sid, _, _ in group}
+    if set(HOOK_BANK) != expected:
+        raise RuntimeError(f"Hook bank coverage mismatch: missing={expected-set(HOOK_BANK)}, extra={set(HOOK_BANK)-expected}")
+    all_lines = [line for variants in HOOK_BANK.values() for pair in variants.values() for line in pair]
+    if len(all_lines) != len(set(all_lines)):
+        raise RuntimeError("Duplicate hook copy found in the 66-section hook bank")
+    if any(set(v) != set(HOOK_STYLES) for v in HOOK_BANK.values()):
+        raise RuntimeError("Each subsection must have all three hook styles")
+    return True
+
 def load_ledger():
     if LEDGER.exists():
         try:
