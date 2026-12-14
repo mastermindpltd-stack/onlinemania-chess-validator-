@@ -94,9 +94,9 @@ jobs:
           # use the Famous Game palette/assets, while Famous Game keeps its
           # original renderer and gets a strong opening-only hook.
           assert 'fill=cream if (rank+file) % 2 == 0 else tan' in generator
-          assert 'sprite = render_piece(code, 116)' in generator
+          assert 'sprite = render_piece(code, 120)' in generator
           reel = generator[generator.index("def render_reel"):generator.index("WOOD_CACHE =")]
-          assert 'board = source.crop((28, 326, 1052, 1360))' in reel, "Puzzle Reel crop must match the new hook-first board geometry"
+          assert 'board = source.crop((18, 310, 1062, 1390))' in reel, "Puzzle Reel crop must match the final enlarged board geometry"
           assert 'side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"' in reel
           assert 'f"{side_to_play} TO PLAY"' in reel, "Puzzle Reel must show the actual side to play"
           assert 'font=font(27, True)' in reel, "Side-to-play badge must remain clearly legible"
