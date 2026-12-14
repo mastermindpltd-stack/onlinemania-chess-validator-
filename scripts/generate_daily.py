@@ -583,41 +583,38 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Render a hook-first, board-dominant Instagram puzzle cover."""
+    """High-impact, board-first Instagram puzzle cover with compact CTA footer."""
     W, H = 1080, 1920
-    bg = "#F4EBDD"
-    ink = "#21180F"
-    cream = "#F8EED8"
-    tan = "#B58D68"
-    accent = "#D18A35"
+    bg, ink = "#F4EBDD", "#21180F"
+    cream, tan = "#F8EED8", "#B58D68"
+    accent, dark = "#D18A35", "#382719"
     im = Image.new("RGB", (W, H), bg)
     d = ImageDraw.Draw(im)
 
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
     hooks = {
-        "01_MATE_IN_2_SACRIFICE": "ONE SACRIFICE. MATE IN 2.",
-        "02_QUEEN_SACRIFICE": "WOULD YOU GIVE UP YOUR QUEEN?",
-        "03_ENDGAME": "THIS ENDGAME HAS A TWIST.",
+        "01_MATE_IN_2_SACRIFICE": ("ONE SACRIFICE.", "MATE IN 2."),
+        "02_QUEEN_SACRIFICE": ("WOULD YOU GIVE UP", "YOUR QUEEN?"),
+        "03_ENDGAME": ("THIS ENDGAME", "HAS A TWIST."),
     }
-    hook = hooks.get(folder, "CAN YOU FIND THE WINNING MOVE?")
+    hook_lines = hooks.get(folder, ("FIND THE", "WINNING MOVE."))
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
 
-    # Small creator signature; hook is the only headline.
-    d.text((540, 64), "@maniachessindia", font=font(27, True), fill="#6C5844", anchor="mt")
-    d.rounded_rectangle((470, 118, 610, 127), radius=4, fill=accent)
-    d.text((540, 170), hook, font=font(48, True), fill=ink, anchor="mt",
-           stroke_width=0)
-    d.text((540, 250), f"{side} TO MOVE", font=font(25, True), fill="#765A3D", anchor="mt")
+    # Compact brand signature; strong two-line hook with no extra labels or cards.
+    d.text((540, 48), "@maniachessindia", font=font(25, True), fill="#6C5844", anchor="mt")
+    d.rounded_rectangle((480, 94, 600, 102), radius=4, fill=accent)
+    d.text((540, 128), hook_lines[0], font=font(49, True), fill=ink, anchor="mt")
+    d.text((540, 184), hook_lines[1], font=font(57, True), fill=ink, anchor="mt")
+    d.text((540, 258), f"{side} TO MOVE", font=font(24, True), fill="#765A3D", anchor="mt")
 
-    # Board is the hero: large, framed only by a restrained dark outline.
-    left, top, size = 42, 340, 996
+    # Near edge-to-edge board with a restrained dark frame and larger pieces.
+    left, top, size = 28, 320, 1024
     cell = size // 8
-    d.rectangle((left-8, top-8, left+size+8, top+size+8), fill="#382719")
+    d.rectangle((left-9, top-9, left+size+9, top+size+9), fill=dark)
     board = chess.Board(p["fen"])
     for rank in range(7, -1, -1):
         for file in range(8):
-            x = left + file * cell
-            y = top + (7-rank) * cell
+            x, y = left + file*cell, top + (7-rank)*cell
             sq = chess.square(file, rank)
             d.rectangle((x, y, x+cell, y+cell),
                         fill=cream if (rank+file) % 2 == 0 else tan)
@@ -627,25 +624,25 @@ def render_board(p, title, target):
                     chess.KING: "K", chess.QUEEN: "Q", chess.ROOK: "R",
                     chess.BISHOP: "B", chess.KNIGHT: "N", chess.PAWN: "P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 116).convert("RGBA")
-                px = x + (cell-sprite.width)//2
-                py = y + (cell-sprite.height)//2
+                sprite = render_piece(code, 120).convert("RGBA")
+                px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2
                 im.paste(sprite, (px, py), sprite)
 
     d = ImageDraw.Draw(im)
-    coord_font = font(20, True)
+    coord_font = font(19, True)
     for file in range(8):
-        d.text((left+file*cell+cell-24, top+size+12), "abcdefgh"[file],
+        d.text((left+file*cell+cell-23, top+size+10), "abcdefgh"[file],
                font=coord_font, fill=ink)
     for row in range(8):
-        d.text((left-29, top+row*cell+8), str(8-row),
+        d.text((left-25, top+row*cell+7), str(8-row),
                font=coord_font, fill=ink)
 
-    # Single compact action line. No cards, repeated prompts or answer spoilers.
-    d.text((540, 1435), "YOUR MOVE.", font=font(45, True), fill=ink, anchor="mt")
-    d.text((540, 1502), "DROP YOUR ANSWER IN THE COMMENTS", font=font(23, True),
-           fill="#765A3D", anchor="mt")
-    d.text((540, 1805), "ONLINEMANIA CHESS", font=font(20, True),
+    # A single high-contrast CTA strip closes the composition and removes dead space.
+    d.rounded_rectangle((70, 1405, 1010, 1555), radius=20, fill=dark)
+    d.text((540, 1432), "YOUR MOVE.", font=font(48, True), fill="#FFF5E4", anchor="mt")
+    d.text((540, 1498), "COMMENT YOUR ANSWER", font=font(25, True),
+           fill="#E9B96D", anchor="mt")
+    d.text((540, 1778), "ONLINEMANIA CHESS", font=font(20, True),
            fill="#8A735A", anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
