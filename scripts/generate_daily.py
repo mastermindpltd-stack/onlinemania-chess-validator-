@@ -849,10 +849,17 @@ def main():
         engine_name = engine.id.get("name", "Stockfish")
         selected = []
         selected_ids, selected_positions, selected_solutions = set(), set(), set()
+        target_section = os.getenv("TARGET_SECTION_ID", "").strip()
         for folder, group_title, group in CATEGORIES:
             sections = SECTION_DEFS[group]
-            cursor = int(rotation.get(group, 0)) % len(sections)
-            ordered = sections[cursor:] + sections[:cursor]
+            if target_section:
+                matching = [section for section in sections if section[0] == target_section]
+                if group == "MATE" and not matching:
+                    raise RuntimeError(f"TARGET_SECTION_ID {target_section!r} is not a Mate subsection.")
+                ordered = matching if matching else sections
+            else:
+                cursor = int(rotation.get(group, 0)) % len(sections)
+                ordered = sections[cursor:] + sections[:cursor]
             accepted = None
             accepted_index = None
             for section_id, section_title, matcher in ordered:
