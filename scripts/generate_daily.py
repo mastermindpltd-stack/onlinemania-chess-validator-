@@ -814,7 +814,7 @@ def render_board(p, title, target):
 
     # Dark winning-idea banner with gold emphasis and angled end slashes.
     d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill=chocolate)
-    banner_label = {"secret": "THE HIDDEN IDEA", "frustration": "THE COMMON MISTAKE", "never_ever": "REMEMBER THIS RULE"}[hook_style]
+    banner_label = "YOUR CHALLENGE"
     d.text((W//2, 405), banner_label, font=font(43, True), fill=gold, anchor="mt")
     d.line((82, 465, 112, 395), fill=chocolate, width=10)
     d.line((105, 468, 135, 398), fill=chocolate, width=10)
