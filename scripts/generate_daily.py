@@ -627,49 +627,71 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Render the approved ONLINEMANIA reference composition: forest green, wood, purple and gold."""
+    """Render the exact cream/chocolate/caramel reference poster for ONLINEMANIA puzzle Reels."""
     W, H = 1080, 1920
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     board = chess.Board(p["fen"])
-    green, deep = "#062E25", "#031D19"
-    cream, gold, purple = "#F6E5C3", "#E8B84E", "#7025A8"
-    ink, wood_dark = "#25160E", "#70401F"
+    cream = "#FFF1DF"
+    chocolate = "#351B0D"
+    caramel = "#B88B61"
+    pale = "#FFEFD6"
+    gold = "#F3B91B"
+    ink = "#2D170B"
 
-    # Deep forest-green canvas with subtle grain; keep the puzzle board dominant.
-    im = Image.new("RGB", (W, H), deep)
-    px = im.load()
-    for y in range(H):
-        for x in range(W):
-            n = ((x * 17 + y * 29) % 13) - 6
-            px[x, y] = tuple(max(0, min(255, c+n)) for c in (6, 43, 34))
+    im = Image.new("RGB", (W, H), cream)
     d = ImageDraw.Draw(im)
 
-    # Header mirrors the reference: academy identity, laurel-like accents, purple puzzle ribbon.
-    d.text((W//2, 34), "ONLINEMANIA", font=font(72, True), fill=cream, anchor="mt",
-           stroke_width=1, stroke_fill="#4A321C")
-    d.text((W//2, 112), "CHESS ACADEMY", font=font(48, True), fill="#FFFFFF", anchor="mt")
-    d.text((W//2, 173), "LEARN  •  PRACTICE  •  WIN", font=font(24, True), fill=gold, anchor="mt")
-    d.arc((115, 28, 255, 190), 205, 330, fill=gold, width=5)
-    d.arc((825, 28, 965, 190), 210, 335, fill=gold, width=5)
-    d.rounded_rectangle((88, 225, 992, 342), radius=28, fill=purple, outline=gold, width=4)
-    d.text((W//2, 244), "DAILY CHESS PUZZLE", font=font(61, True), fill="#FFFFFF", anchor="mt")
-    d.rounded_rectangle((895, 247, 975, 320), radius=18, fill=cream)
-    d.text((935, 263), "#01", font=font(30, True), fill=ink, anchor="mt")
+    # Header: handle with thin horizontal rules.
+    d.line((145, 48, 330, 48), fill=chocolate, width=4)
+    d.line((750, 48, 935, 48), fill=chocolate, width=4)
+    d.text((W//2, 20), "@MANIACHESSINDIA", font=font(34, True),
+           fill=chocolate, anchor="mt")
 
-    # Board panel on the left, matching the supplied reference's thick golden wooden frame.
-    board_left, board_top, board_size = 65, 430, 650
+    # Top hook ribbon and oversized challenge headline.
+    section_label = (p.get("section_title") or title).upper()
+    themes = set(p.get("themes") or [])
+    sacrifice = "sacrifice" in themes
+    ribbon = "ONE SACRIFICE." if sacrifice else "ONE BRILLIANT MOVE."
+    d.rounded_rectangle((105, 92, 975, 180), radius=18, fill=chocolate)
+    d.text((W//2, 103), ribbon, font=font(67 if sacrifice else 58, True),
+           fill=cream, anchor="mt")
+    headline = "CAN YOU FIND THE MATE?" if folder == "01_MATE" else "CAN YOU FIND THE WINNING MOVE?"
+    headline_font = 66 if folder == "01_MATE" else 52
+    d.text((W//2, 190), headline, font=font(headline_font, True),
+           fill=chocolate, anchor="mt")
+
+    # Move and puzzle-type capsule.
+    move_label = f"{side} TO MOVE  •  {section_label}"
+    d.rounded_rectangle((195, 285, 885, 355), radius=38,
+                        fill=cream, outline=chocolate, width=3)
+    d.text((W//2, 298), move_label,
+           font=font(31 if len(move_label) < 28 else 25, True),
+           fill=chocolate, anchor="mt")
+
+    # Dark winning-idea banner with gold emphasis and angled end slashes.
+    d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill=chocolate)
+    d.text((W//2, 405), "99% MISS THE WINNING MOVE",
+           font=font(48, True), fill=cream, anchor="mt")
+    d.text((250, 405), "99%", font=font(48, True), fill=gold, anchor="mt")
+    d.line((82, 465, 112, 395), fill=chocolate, width=10)
+    d.line((105, 468, 135, 398), fill=chocolate, width=10)
+    d.line((128, 470, 158, 400), fill=chocolate, width=10)
+    d.line((922, 470, 952, 400), fill=chocolate, width=10)
+    d.line((945, 468, 975, 398), fill=chocolate, width=10)
+    d.line((968, 465, 998, 395), fill=chocolate, width=10)
+
+    # Large centered 8x8 board with the same alternating cream/caramel palette.
+    board_left, board_top, board_size = 105, 510, 870
     cell = board_size // 8
-    frame = (35, 395, 745, 1120)
-    d.rounded_rectangle(frame, radius=30, fill="#9B612C", outline=gold, width=8)
-    d.rounded_rectangle((48, 408, 732, 1107), radius=18, fill=wood_dark, outline="#D6A15B", width=4)
+    d.rectangle((96, 501, 984, 1390), fill=chocolate)
     for rank in range(7, -1, -1):
         for file in range(8):
             x = board_left + file*cell
             yy = board_top + (7-rank)*cell
             sq = chess.square(file, rank)
             light = (rank+file) % 2 == 0
-            tile = wood_tile(light, cell, seed=rank*8+file)
+            tile = Image.new("RGB", (cell, cell), pale if light else caramel)
             im.paste(tile, (x, yy))
             piece = board.piece_at(sq)
             if piece:
@@ -677,75 +699,40 @@ def render_board(p, title, target):
                     chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
                     chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 78).convert("RGBA")
+                sprite = render_piece(code, 100).convert("RGBA")
                 px0 = x + (cell-sprite.width)//2
                 py0 = yy + (cell-sprite.height)//2
                 im.paste(sprite, (px0, py0), sprite)
 
     d = ImageDraw.Draw(im)
-    coord_font = font(20, True)
+    coord_font = font(31, True)
     for file in range(8):
         xx = board_left + file*cell + cell//2
-        d.text((xx, board_top+board_size+9), "abcdefgh"[file],
-               font=coord_font, fill=cream, anchor="mt")
+        d.text((xx, board_top+board_size+12), "abcdefgh"[file],
+               font=coord_font, fill=chocolate, anchor="mt")
     for row in range(8):
         yy = board_top + row*cell + cell//2
-        d.text((54, yy), str(8-row), font=font(19, True), fill=cream, anchor="mm")
+        d.text((73, yy), str(8-row), font=coord_font,
+               fill=chocolate, anchor="mm")
 
-    # Right-side puzzle instructions and hint, matching the reference's split layout.
-    rx = 765
-    d.rounded_rectangle((rx, 435, 1040, 515), radius=28, fill=cream, outline=gold, width=4)
-    d.text(((rx+1040)//2, 455), f"{side} TO MOVE", font=font(30, True), fill=ink, anchor="mt")
-    d.text(((rx+1040)//2, 552), "CAN YOU FIND", font=font(33, True), fill="#FFFFFF", anchor="mt")
-    d.text(((rx+1040)//2, 605), "THE", font=font(31, True), fill="#FFFFFF", anchor="mt")
-    d.text(((rx+1040)//2, 650), "CHECKMATE", font=font(46, True), fill=gold, anchor="mt")
-    d.rounded_rectangle((780, 710, 1025, 780), radius=18, fill=purple)
-    section_label = (p.get("section_title") or title).upper()
-    if "MATE IN 2" in section_label:
-        challenge = "IN 2 MOVES?"
-    else:
-        challenge = section_label[:19]
-    d.text((902, 724), challenge, font=font(31, True), fill="#FFFFFF", anchor="mt")
-    d.line((810, 798, 995, 798), fill=gold, width=5)
-
-    # Hint stays non-spoiling; section-specific wording avoids leaking a move.
-    d.rounded_rectangle((765, 855, 1040, 1080), radius=24,
-                        fill="#07382D", outline=gold, width=3)
-    d.rounded_rectangle((800, 875, 960, 925), radius=15, fill=purple)
-    d.text((880, 882), "HINT", font=font(29, True), fill="#FFFFFF", anchor="mt")
-    hint = {
-        "01_MATE": "Look for a forcing move. Check every king escape.",
-        "02_TACTICAL": "Look for loose pieces and forcing threats.",
-        "03_ENDGAME": "Improve your king and calculate pawn races."
-    }.get(folder, "Find the strongest forcing idea.")
-    words = hint.split()
-    lines, line = [], ""
-    for word in words:
-        candidate = (line + " " + word).strip()
-        if d.textbbox((0,0), candidate, font=font(25, True))[2] > 230:
-            lines.append(line); line = word
-        else:
-            line = candidate
-    if line: lines.append(line)
-    for idx, text_line in enumerate(lines[:4]):
-        d.text((902, 946+idx*34), text_line, font=font(23, True),
-               fill=cream, anchor="mt")
-
-    # Full-width purple comment ribbon and academy footer.
-    d.rounded_rectangle((95, 1160, 985, 1285), radius=32, fill=purple, outline=gold, width=4)
-    d.text((W//2, 1185), "COMMENT YOUR ANSWER!", font=font(48, True),
-           fill="#FFFFFF", anchor="mt")
-    d.text((W//2, 1242), "DON'T REVEAL THE SOLUTION", font=font(23, True),
-           fill=cream, anchor="mt")
-    d.text((W//2, 1370), "CHESS TRAINING  •  ONLINE & OFFLINE CLASSES",
-           font=font(26, True), fill=gold, anchor="mt")
-    d.text((W//2, 1420), "TOURNAMENTS  •  KIDS  •  STUDENTS  •  ADULTS",
-           font=font(24, True), fill=cream, anchor="mt")
-    d.line((75, 1495, 1005, 1495), fill=gold, width=3)
-    d.text((W//2, 1535), "@MANIACHESSINDIA", font=font(34, True),
-           fill="#FFFFFF", anchor="mt")
-    d.text((W//2, 1600), "NEW CHESS CHALLENGE EVERY DAY",
-           font=font(23, True), fill=gold, anchor="mt")
+    # Bottom dark panel, separator text, cream comment CTA, and follow footer.
+    d.rounded_rectangle((35, 1450, 1045, 1850), radius=34, fill=chocolate)
+    d.line((130, 1495, 245, 1495), fill=cream, width=3)
+    d.line((835, 1495, 950, 1495), fill=cream, width=3)
+    d.text((W//2, 1467), "DON'T REVEAL THE ANSWER YET",
+           font=font(34, True), fill=cream, anchor="mt")
+    d.rounded_rectangle((78, 1540, 1002, 1660), radius=30, fill=pale)
+    d.rounded_rectangle((110, 1570, 178, 1635), radius=18,
+                        outline=ink, width=5)
+    d.ellipse((126, 1590, 138, 1602), fill=ink)
+    d.ellipse((143, 1590, 155, 1602), fill=ink)
+    d.ellipse((160, 1590, 172, 1602), fill=ink)
+    d.polygon([(126, 1625), (126, 1650), (151, 1632)], fill=pale, outline=ink)
+    d.text((W//2+28, 1560), "COMMENT YOUR MOVE BELOW",
+           font=font(47, True), fill=ink, anchor="mt")
+    d.text((W//2, 1700),
+           "FOLLOW @MANIACHESSINDIA FOR DAILY CHESS CHALLENGES",
+           font=font(28, True), fill=cream, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
