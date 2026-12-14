@@ -583,88 +583,71 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Render the ONLINEMANIA puzzle poster with the Famous Game flat board and piece style."""
+    """Render the clean beige-and-tan Instagram puzzle board approved for daily puzzles."""
     W, H = 1080, 1920
-    forest = (2, 34, 24)
-    gold = "#E6B94F"
-    gold_hi = "#FFD977"
-    sand = "#F6E7BD"
-    im = Image.new("RGB", (W, H), forest)
+    bg = "#F7F2E8"
+    dark = "#171411"
+    cream = "#F7EED8"
+    tan = "#B89470"
+    im = Image.new("RGB", (W, H), bg)
     d = ImageDraw.Draw(im)
 
-    # Rich forest-green background and double gold frame.
-    for y in range(H):
-        t = abs(y - H * 0.48) / (H * 0.60)
-        shade = max(0, int(17 * (1 - min(1, t))))
-        d.line((0, y, W, y), fill=(forest[0], forest[1] + shade, forest[2] + shade // 2))
-    d.rounded_rectangle((18, 18, W-18, H-18), radius=32, outline=gold, width=4)
-    d.rounded_rectangle((28, 28, W-28, H-28), radius=27, outline="#805B22", width=2)
-
-    # Center the official, untouched academy logo as in the approved preview.
-    logo = load_brand_logo().convert("RGB")
-    logo.thumbnail((500, 205), Image.Resampling.LANCZOS)
-    im.paste(logo, ((W-logo.width)//2, 28))
-    d = ImageDraw.Draw(im)
+    # Minimal creator handle; no oversized logo, ornamental frame or decorative badges.
+    d.rounded_rectangle((300, 58, 780, 142), radius=18, fill="#FFFFFF")
+    d.text((540, 78), "@maniachessindia", font=font(37, True), fill=dark, anchor="mt")
 
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
     category_titles = {
-        "01_MATE_IN_2_SACRIFICE": "MATE IN 2  •  FIND THE FIRST MOVE",
+        "01_MATE_IN_2_SACRIFICE": "MATE IN 2  ·  FIND THE FIRST MOVE",
         "02_QUEEN_SACRIFICE": "WOULD YOU SACRIFICE YOUR QUEEN?",
-        "03_ENDGAME": "THIS ENDGAME LOOKS DRAWN…",
+        "03_ENDGAME": "FIND THE WINNING ENDGAME MOVE",
     }
     label = category_titles.get(folder, title.upper())
-    # Category remains, but the separate puzzle-number badge is intentionally removed.
-    d.rounded_rectangle((112, 245, 968, 330), radius=30, fill="#071F18", outline=gold_hi, width=5)
-    d.rounded_rectangle((123, 255, 957, 320), radius=23, outline="#8D6427", width=2)
-    d.text((540, 263), label, font=font(36, True), fill=gold_hi, anchor="mt")
+    d.rounded_rectangle((90, 190, 990, 292), radius=22, fill="#FFFFFF")
+    d.text((540, 215), label, font=font(31, True), fill=dark, anchor="mt")
 
-    # Make the actual side-to-play instruction the strongest, unmistakable callout.
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
-    prompt_box = (55, 355, 1025, 465)
-    d.rounded_rectangle(prompt_box, radius=34, fill="#071F18", outline=gold_hi, width=6)
-    d.rounded_rectangle((66, 366, 1014, 454), radius=27, fill="#0B2B20", outline="#A8792D", width=2)
-    d.rounded_rectangle((72, 372, 530, 448), radius=20, fill="#781D12" if side == "BLACK" else "#183F73")
-    d.text((300, 382), f"{side} TO PLAY", font=font(47, True), fill="#FFFFFF", anchor="mt")
-    d.text((770, 382), "FIND THE BEST MOVE", font=font(37, True), fill=gold_hi, anchor="mt")
+    d.rounded_rectangle((90, 320, 990, 415), radius=20, fill="#FFFFFF")
+    d.text((540, 343), f"{side} TO MOVE  ·  FIND THE BEST MOVE",
+           font=font(34, True), fill=dark, anchor="mt")
 
-    # Large framed wooden board; retain enough space for coordinates and CTA.
-    left, top, size = 90, 465, 900
+    # Large, edge-to-edge 8x8 board with warm cream/tan squares and clear coordinates.
+    left, top, size = 76, 470, 928
     cell = size // 8
-    # Match Famous Game: retain its clean flat board presentation (no 3D wood frame).
     board = chess.Board(p["fen"])
     for rank in range(7, -1, -1):
         for file in range(8):
             x = left + file * cell
             y = top + (7-rank) * cell
             sq = chess.square(file, rank)
-            fill = "#E7D5B5" if (rank+file) % 2 == 0 else "#9A6847"
+            fill = cream if (rank + file) % 2 == 0 else tan
             d.rectangle((x, y, x+cell, y+cell), fill=fill)
             piece = board.piece_at(sq)
             if piece:
                 code = ("w" if piece.color else "b") + {
-                    chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
-                    chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
+                    chess.KING: "K", chess.QUEEN: "Q", chess.ROOK: "R",
+                    chess.BISHOP: "B", chess.KNIGHT: "N", chess.PAWN: "P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 104).convert("RGBA")
+                sprite = render_piece(code, 108).convert("RGBA")
                 px = x + (cell-sprite.width)//2
                 py = y + (cell-sprite.height)//2
                 im.paste(sprite, (px, py), sprite)
 
     d = ImageDraw.Draw(im)
-    # Exact Famous Game coordinate treatment: same compact labels and positions.
+    coord_font = font(20, True)
     for file in range(8):
-        d.text((left+file*cell+cell-23, top+size+8), "abcdefgh"[file],
-               font=font(15, True), fill="#D6B46C")
+        d.text((left+file*cell+cell-25, top+size+8), "abcdefgh"[file],
+               font=coord_font, fill=dark)
     for row in range(8):
-        d.text((left-25, top+row*cell+8), str(8-row),
-               font=font(15, True), fill="#D6B46C")
+        d.text((left-28, top+row*cell+8), str(8-row),
+               font=coord_font, fill=dark)
 
-    # Strong, simple CTA; public puzzle image never contains the solution.
-    d.rounded_rectangle((92, 1510, 988, 1635), radius=32, fill="#061F18", outline=gold_hi, width=5)
-    d.text((540, 1548), "CAN YOU SOLVE THIS POSITION?", font=font(36, True), fill="#FFFFFF", anchor="mt")
-    d.text((540, 1595), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
-           font=font(22, True), fill=gold_hi, anchor="mt")
-    d.text((540, 1685), "@maniachessindia", font=font(25, True), fill=sand, anchor="mt")
+    # One simple prompt below the board; solution remains private until reveal.
+    d.rounded_rectangle((90, 1455, 990, 1585), radius=22, fill="#FFFFFF")
+    d.text((540, 1482), "CAN YOU SOLVE THIS POSITION?",
+           font=font(35, True), fill=dark, anchor="mt")
+    d.text((540, 1535), "COMMENT YOUR MOVE  ·  FOLLOW FOR DAILY PUZZLES",
+           font=font(20, True), fill="#594633", anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
