@@ -641,22 +641,20 @@ def render_board(p, title, target):
     d.text((W//2, 34), "@MANIACHESSINDIA", font=font(27, True), fill="#6F5743", anchor="mt")
     d.rounded_rectangle((455, 91, 625, 101), radius=5, fill=gold)
 
-    # Category-specific hook: no faces, cartoons, or meme imagery.
-    if folder == "01_MATE_IN_2_SACRIFICE":
-        hook_lines = ("ONE SACRIFICE.", "MATE IN 2.")
-        hook_sub = "CAN YOU FIND THE FORCING MOVE?"
-        challenge = "FIND THE SACRIFICE"
-        accent = "#3A2418"
-    elif folder == "02_QUEEN_SACRIFICE":
-        hook_lines = ("WOULD YOU SACRIFICE", "YOUR QUEEN?")
-        hook_sub = "ONE MOVE CHANGES EVERYTHING."
-        challenge = "WHY IS THIS THE BEST MOVE?"
-        accent = "#3A2418"
+    # Hooks follow the actual selected main group; subsection title is shown separately.
+    if folder == "01_MATE":
+        hook_lines = ("CAN YOU FIND", "THE CHECKMATE?")
+        hook_sub = "CALCULATE THE FORCING LINE."
+        challenge = "FIND THE MATE"
+    elif folder == "02_TACTICAL":
+        hook_lines = ("ONE TACTICAL MOVE", "CHANGES EVERYTHING.")
+        hook_sub = "SPOT THE WINNING IDEA."
+        challenge = "FIND THE TACTIC"
     else:
-        hook_lines = ("THIS LOOKS DRAWN…", "BUT IS IT?")
-        hook_sub = "FIND THE WINNING ENDGAME PLAN."
-        challenge = "CAN YOU TURN THIS INTO A WIN?"
-        accent = "#3A2418"
+        hook_lines = ("THIS ENDGAME", "IS NOT DRAWN YET.")
+        hook_sub = "FIND THE PRECISE WINNING PLAN."
+        challenge = "FIND THE ENDGAME MOVE"
+    accent = "#3A2418"
 
     y = 135
     for line in hook_lines:
@@ -668,8 +666,9 @@ def render_board(p, title, target):
     # Side-to-move and category strip.
     d.rounded_rectangle((85, 355, 995, 430), radius=35,
                         fill=cream, outline=dark_ink, width=3)
-    d.text((W//2, 370), f"{side} TO MOVE  •  {title.upper()}",
-           font=font(31, True), fill=ink, anchor="mt")
+    section_label = (p.get("section_title") or title).upper()
+    d.text((W//2, 370), f"{side} TO MOVE  •  {section_label}",
+           font=font(27 if len(section_label) > 22 else 31, True), fill=ink, anchor="mt")
 
     # High-contrast curiosity ribbon.
     d.rounded_rectangle((70, 450, 1010, 525), radius=12, fill=dark_ink)
@@ -763,13 +762,13 @@ def write_pack(selected, engine_name):
             reel_path.unlink(missing_ok=True)
             tmp.unlink(missing_ok=True)
             posting = {
-                "01_MATE_IN_2_SACRIFICE": {
+                "01_MATE": {
                     "time": "09:00 AM IST",
                     "cover": "MATE IN 2 — FIND THE FIRST MOVE",
                     "hook": "ONLY ONE FIRST MOVE FORCES MATE IN TWO!",
                     "prompt": "Find the first move that forces checkmate in two."
                 },
-                "02_QUEEN_SACRIFICE": {
+                "02_TACTICAL": {
                     "time": "01:00 PM IST",
                     "cover": "WOULD YOU SACRIFICE YOUR QUEEN?",
                     "hook": "GIVE UP YOUR QUEEN — BUT CAN YOU SEE WHY?",
