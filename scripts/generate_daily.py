@@ -109,7 +109,8 @@ SECTION_DEFS = {
          lambda p: bool(set(p["themes"]) & {"opposition", "pawnBreakthrough"}) and endgame_eligible(set(p["themes"]))),
     ],
 }
-\ndef load_ledger():
+
+def load_ledger():
     if LEDGER.exists():
         try:
             return json.loads(LEDGER.read_text(encoding="utf-8"))
