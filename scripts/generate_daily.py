@@ -593,19 +593,42 @@ def render_board(p, title, target):
 
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
     hooks = {
-        "01_MATE_IN_2_SACRIFICE": ("ONE SACRIFICE.", "MATE IN 2."),
-        "02_QUEEN_SACRIFICE": ("WOULD YOU GIVE UP", "YOUR QUEEN?"),
-        "03_ENDGAME": ("THIS ENDGAME", "HAS A TWIST."),
+        "01_MATE_IN_2_SACRIFICE": ("ONE SACRIFICE.", "MATE IN 2!", "WAIT… HE SACRIFICED WHAT?!"),
+        "02_QUEEN_SACRIFICE": ("GIVE UP YOUR QUEEN?!", "FOR THIS?!", "MY QUEEN?! NO WAY!"),
+        "03_ENDGAME": ("LOOKS DRAWN?", "THINK AGAIN.", "THAT ENDGAME IS NOT OVER!"),
     }
-    hook_lines = hooks.get(folder, ("FIND THE", "WINNING MOVE."))
+    hook_lines = hooks.get(folder, ("FIND THE", "WINNING MOVE!", "CAN YOU SPOT IT?"))
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
 
-    # Compact brand signature; strong two-line hook with no extra labels or cards.
-    d.text((540, 48), "@maniachessindia", font=font(25, True), fill="#6C5844", anchor="mt")
-    d.rounded_rectangle((480, 94, 600, 102), radius=4, fill=accent)
-    d.text((540, 128), hook_lines[0], font=font(49, True), fill=ink, anchor="mt")
-    d.text((540, 184), hook_lines[1], font=font(57, True), fill=ink, anchor="mt")
-    d.text((540, 258), f"{side} TO MOVE", font=font(24, True), fill="#765A3D", anchor="mt")
+    # Comic-style shocked king reaction sticker: a memorable visual hook, not a generic text card.
+    d.text((540, 38), "@maniachessindia", font=font(23, True), fill="#6C5844", anchor="mt")
+    # Sticker burst
+    cx, cy = 158, 188
+    import math
+    burst = []
+    for i in range(24):
+        ang = (2 * math.pi * i) / 24
+        radius = 105 if i % 2 == 0 else 82
+        burst.append((cx + math.cos(ang)*radius, cy + math.sin(ang)*radius))
+    d.polygon(burst, fill=accent, outline=dark)
+    # King's crown and face
+    d.rounded_rectangle((105, 102, 211, 132), radius=8, fill="#FFF5E4", outline=dark, width=6)
+    d.polygon([(108, 111), (120, 65), (145, 100), (158, 52), (174, 100), (198, 65), (209, 112)],
+              fill="#E9B96D", outline=dark)
+    d.ellipse((104, 120, 212, 230), fill="#FFF5E4", outline=dark, width=7)
+    d.ellipse((130, 153, 149, 177), fill=dark)
+    d.ellipse((169, 153, 188, 177), fill=dark)
+    d.ellipse((137, 158, 143, 165), fill="#FFFFFF")
+    d.ellipse((176, 158, 182, 165), fill="#FFFFFF")
+    d.ellipse((151, 184, 171, 207), fill=dark)
+    d.rounded_rectangle((65, 268, 251, 309), radius=13, fill=dark)
+    d.text((158, 273), "NO WAY!", font=font(22, True), fill="#FFF5E4", anchor="mt")
+
+    # Hook text sits beside the reaction sticker; the chessboard remains the main visual.
+    d.text((685, 105), hook_lines[0], font=font(42, True), fill=ink, anchor="mt")
+    d.text((685, 163), hook_lines[1], font=font(55, True), fill=ink, anchor="mt")
+    d.text((685, 237), hook_lines[2], font=font(20, True), fill="#765A3D", anchor="mt")
+    d.text((685, 279), f"{side} TO MOVE", font=font(23, True), fill="#765A3D", anchor="mt")
 
     # Near edge-to-edge board with a restrained dark frame and larger pieces.
     left, top, size = 28, 320, 1024
