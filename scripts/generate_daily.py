@@ -106,7 +106,9 @@ SECTION_DEFS = {
         ("promotion_underpromotion", "Pawn Promotion / Underpromotion",
          lambda p: bool(set(p["themes"]) & {"promotion", "underPromotion"}) and endgame_eligible(set(p["themes"]))),
         ("opposition_breakthrough", "Opposition & Pawn Breakthrough",
-         lambda p: bool(set(p["themes"]) & {"opposition", "pawnBreakthrough"})),
+         lambda p: bool(set(p["themes"]) & {
+             "opposition", "pawnBreakthrough", "pawnEndgame", "kingPawnEndgame"
+         }) and endgame_eligible(set(p["themes"]))),
     ],
 }
 
