@@ -627,65 +627,49 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Clean high-conversion puzzle poster in the approved cream/caramel board palette."""
+    """Render the approved ONLINEMANIA reference composition: forest green, wood, purple and gold."""
     W, H = 1080, 1920
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     board = chess.Board(p["fen"])
-    cream, caramel = "#F4EBDD", "#B8916D"
-    ink, dark_ink, gold = "#2B1C12", "#3A2418", "#D99B32"
-    im = Image.new("RGB", (W, H), cream)
+    green, deep = "#062E25", "#031D19"
+    cream, gold, purple = "#F6E5C3", "#E8B84E", "#7025A8"
+    ink, wood_dark = "#25160E", "#70401F"
+
+    # Deep forest-green canvas with subtle grain; keep the puzzle board dominant.
+    im = Image.new("RGB", (W, H), deep)
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            n = ((x * 17 + y * 29) % 13) - 6
+            px[x, y] = tuple(max(0, min(255, c+n)) for c in (6, 43, 34))
     d = ImageDraw.Draw(im)
 
-    # Brand handle and understated divider.
-    d.text((W//2, 34), "@MANIACHESSINDIA", font=font(27, True), fill="#6F5743", anchor="mt")
-    d.rounded_rectangle((455, 91, 625, 101), radius=5, fill=gold)
+    # Header mirrors the reference: academy identity, laurel-like accents, purple puzzle ribbon.
+    d.text((W//2, 34), "ONLINEMANIA", font=font(72, True), fill=cream, anchor="mt",
+           stroke_width=1, stroke_fill="#4A321C")
+    d.text((W//2, 112), "CHESS ACADEMY", font=font(48, True), fill="#FFFFFF", anchor="mt")
+    d.text((W//2, 173), "LEARN  •  PRACTICE  •  WIN", font=font(24, True), fill=gold, anchor="mt")
+    d.arc((115, 28, 255, 190), 205, 330, fill=gold, width=5)
+    d.arc((825, 28, 965, 190), 210, 335, fill=gold, width=5)
+    d.rounded_rectangle((88, 225, 992, 342), radius=28, fill=purple, outline=gold, width=4)
+    d.text((W//2, 244), "DAILY CHESS PUZZLE", font=font(61, True), fill="#FFFFFF", anchor="mt")
+    d.rounded_rectangle((895, 247, 975, 320), radius=18, fill=cream)
+    d.text((935, 263), "#01", font=font(30, True), fill=ink, anchor="mt")
 
-    # Hooks follow the actual selected main group; subsection title is shown separately.
-    if folder == "01_MATE":
-        hook_lines = ("CAN YOU FIND", "THE CHECKMATE?")
-        hook_sub = "CALCULATE THE FORCING LINE."
-        challenge = "FIND THE MATE"
-    elif folder == "02_TACTICAL":
-        hook_lines = ("ONE TACTICAL MOVE", "CHANGES EVERYTHING.")
-        hook_sub = "SPOT THE WINNING IDEA."
-        challenge = "FIND THE TACTIC"
-    else:
-        hook_lines = ("THIS ENDGAME", "IS NOT DRAWN YET.")
-        hook_sub = "FIND THE PRECISE WINNING PLAN."
-        challenge = "FIND THE ENDGAME MOVE"
-    accent = "#3A2418"
-
-    y = 135
-    for line in hook_lines:
-        d.text((W//2, y), line, font=font(65, True), fill=ink, anchor="mt",
-               stroke_width=0)
-        y += 76
-    d.text((W//2, y+5), hook_sub, font=font(27, True), fill="#7B6048", anchor="mt")
-
-    # Side-to-move and category strip.
-    d.rounded_rectangle((85, 355, 995, 430), radius=35,
-                        fill=cream, outline=dark_ink, width=3)
-    section_label = (p.get("section_title") or title).upper()
-    d.text((W//2, 370), f"{side} TO MOVE  •  {section_label}",
-           font=font(27 if len(section_label) > 22 else 31, True), fill=ink, anchor="mt")
-
-    # High-contrast curiosity ribbon.
-    d.rounded_rectangle((70, 450, 1010, 525), radius=12, fill=dark_ink)
-    d.text((W//2, 465), "99% MISS THE WINNING IDEA",
-           font=font(34, True), fill="#F4C542", anchor="mt")
-
-    # Render the real puzzle position; no generated or guessed chess pieces.
-    board_left, board_top, board_size = 112, 585, 856
+    # Board panel on the left, matching the supplied reference's thick golden wooden frame.
+    board_left, board_top, board_size = 65, 430, 650
     cell = board_size // 8
-    d.rounded_rectangle((78, 551, 1002, 1512), radius=12,
-                        fill=dark_ink, outline=gold, width=7)
+    frame = (35, 395, 745, 1120)
+    d.rounded_rectangle(frame, radius=30, fill="#9B612C", outline=gold, width=8)
+    d.rounded_rectangle((48, 408, 732, 1107), radius=18, fill=wood_dark, outline="#D6A15B", width=4)
     for rank in range(7, -1, -1):
         for file in range(8):
             x = board_left + file*cell
             yy = board_top + (7-rank)*cell
             sq = chess.square(file, rank)
-            tile = wood_tile((rank+file) % 2 == 0, cell, seed=rank*8+file)
+            light = (rank+file) % 2 == 0
+            tile = wood_tile(light, cell, seed=rank*8+file)
             im.paste(tile, (x, yy))
             piece = board.piece_at(sq)
             if piece:
@@ -693,34 +677,75 @@ def render_board(p, title, target):
                     chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
                     chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 104).convert("RGBA")
-                px = x + (cell-sprite.width)//2
-                py = yy + (cell-sprite.height)//2
-                im.paste(sprite, (px, py), sprite)
+                sprite = render_piece(code, 78).convert("RGBA")
+                px0 = x + (cell-sprite.width)//2
+                py0 = yy + (cell-sprite.height)//2
+                im.paste(sprite, (px0, py0), sprite)
 
     d = ImageDraw.Draw(im)
-    coord_font = font(22, True)
+    coord_font = font(20, True)
     for file in range(8):
-        x = board_left + file*cell + cell//2
-        d.text((x, board_top+board_size+17), "abcdefgh"[file],
+        xx = board_left + file*cell + cell//2
+        d.text((xx, board_top+board_size+9), "abcdefgh"[file],
                font=coord_font, fill=cream, anchor="mt")
     for row in range(8):
         yy = board_top + row*cell + cell//2
-        # Place rank labels inside the dark frame; cream-on-cream was invisible.
-        d.text((95, yy), str(8-row),
-               font=font(20, True), fill="#F4EBDD", anchor="mm")
+        d.text((54, yy), str(8-row), font=font(19, True), fill=cream, anchor="mm")
 
-    # Clear comment-first CTA and follow prompt.
-    d.rounded_rectangle((48, 1550, 1032, 1815), radius=28, fill=dark_ink)
-    d.text((W//2, 1578), "DON'T REVEAL THE ANSWER YET",
-           font=font(26, True), fill=cream, anchor="mt")
-    d.rounded_rectangle((95, 1635, 985, 1725), radius=22, fill="#F4C542")
-    d.text((W//2, 1652), "COMMENT YOUR MOVE BELOW",
-           font=font(35, True), fill=ink, anchor="mt")
-    d.text((W//2, 1750), "LIKE  •  FOLLOW @MANIACHESSINDIA",
-           font=font(25, True), fill=cream, anchor="mt")
-    d.text((W//2, 1860), "NEW CHESS CHALLENGE EVERY DAY",
-           font=font(20, True), fill="#806A55", anchor="mt")
+    # Right-side puzzle instructions and hint, matching the reference's split layout.
+    rx = 765
+    d.rounded_rectangle((rx, 435, 1040, 515), radius=28, fill=cream, outline=gold, width=4)
+    d.text(((rx+1040)//2, 455), f"{side} TO MOVE", font=font(30, True), fill=ink, anchor="mt")
+    d.text(((rx+1040)//2, 552), "CAN YOU FIND", font=font(33, True), fill="#FFFFFF", anchor="mt")
+    d.text(((rx+1040)//2, 605), "THE", font=font(31, True), fill="#FFFFFF", anchor="mt")
+    d.text(((rx+1040)//2, 650), "CHECKMATE", font=font(46, True), fill=gold, anchor="mt")
+    d.rounded_rectangle((780, 710, 1025, 780), radius=18, fill=purple)
+    section_label = (p.get("section_title") or title).upper()
+    if "MATE IN 2" in section_label:
+        challenge = "IN 2 MOVES?"
+    else:
+        challenge = section_label[:19]
+    d.text((902, 724), challenge, font=font(31, True), fill="#FFFFFF", anchor="mt")
+    d.line((810, 798, 995, 798), fill=gold, width=5)
+
+    # Hint stays non-spoiling; section-specific wording avoids leaking a move.
+    d.rounded_rectangle((765, 855, 1040, 1080), radius=24,
+                        fill="#07382D", outline=gold, width=3)
+    d.rounded_rectangle((800, 875, 960, 925), radius=15, fill=purple)
+    d.text((880, 882), "HINT", font=font(29, True), fill="#FFFFFF", anchor="mt")
+    hint = {
+        "01_MATE": "Look for a forcing move. Check every king escape.",
+        "02_TACTICAL": "Look for loose pieces and forcing threats.",
+        "03_ENDGAME": "Improve your king and calculate pawn races."
+    }.get(folder, "Find the strongest forcing idea.")
+    words = hint.split()
+    lines, line = [], ""
+    for word in words:
+        candidate = (line + " " + word).strip()
+        if d.textbbox((0,0), candidate, font=font(25, True))[2] > 230:
+            lines.append(line); line = word
+        else:
+            line = candidate
+    if line: lines.append(line)
+    for idx, text_line in enumerate(lines[:4]):
+        d.text((902, 946+idx*34), text_line, font=font(23, True),
+               fill=cream, anchor="mt")
+
+    # Full-width purple comment ribbon and academy footer.
+    d.rounded_rectangle((95, 1160, 985, 1285), radius=32, fill=purple, outline=gold, width=4)
+    d.text((W//2, 1185), "COMMENT YOUR ANSWER!", font=font(48, True),
+           fill="#FFFFFF", anchor="mt")
+    d.text((W//2, 1242), "DON'T REVEAL THE SOLUTION", font=font(23, True),
+           fill=cream, anchor="mt")
+    d.text((W//2, 1370), "CHESS TRAINING  •  ONLINE & OFFLINE CLASSES",
+           font=font(26, True), fill=gold, anchor="mt")
+    d.text((W//2, 1420), "TOURNAMENTS  •  KIDS  •  STUDENTS  •  ADULTS",
+           font=font(24, True), fill=cream, anchor="mt")
+    d.line((75, 1495, 1005, 1495), fill=gold, width=3)
+    d.text((W//2, 1535), "@MANIACHESSINDIA", font=font(34, True),
+           fill="#FFFFFF", anchor="mt")
+    d.text((W//2, 1600), "NEW CHESS CHALLENGE EVERY DAY",
+           font=font(23, True), fill=gold, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
