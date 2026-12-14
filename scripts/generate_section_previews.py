@@ -138,7 +138,10 @@ def main():
     if len(manifest["sections"]) != EXPECTED_SECTIONS:
         raise RuntimeError("Manifest does not contain all 22 sections.")
     manifest_path = OUT / "PREVIEW_QA_MANIFEST.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+    manifest_json = json.dumps(manifest, indent=2) + "\n"
+    # Validate the exact bytes before packaging; malformed JSON must fail the preview job.
+    json.loads(manifest_json)
+    manifest_path.write_text(manifest_json, encoding="utf-8")
     print(
         f"SUCCESS: {EXPECTED_SECTIONS} unique Stockfish-verified positions × "
         f"{len(HOOK_STYLES)} hook styles = {len(images)} valid 1080x1920 PNG previews.",
