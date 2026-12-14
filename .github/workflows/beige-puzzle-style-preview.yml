@@ -1,6 +1,9 @@
 name: Daily Puzzle Beige Board Style Preview
 
 on:
+  push:
+    branches:
+      - feature/daily-puzzle-beige-board-style
   workflow_dispatch:
     inputs:
       engine_depth:
