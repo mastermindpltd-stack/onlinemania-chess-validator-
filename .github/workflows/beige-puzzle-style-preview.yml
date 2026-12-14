@@ -96,6 +96,15 @@ jobs:
           print("22 subsection definitions / unique IDs / matcher registration: PASS")
           print("3-group structural selection contract: PASS")
           print("Mismatched subsection rejection: PASS")
+          import json
+          from collections import Counter
+          plan = json.loads(open("data/30_reel_hook_rotation.json", encoding="utf-8").read())
+          reels = plan["reels"]
+          assert len(reels) == 30 and [r["reel"] for r in reels] == list(range(1, 31))
+          assert {r["section_id"] for r in reels} == set(ids), "30-Reel plan must cover all 22 sections"
+          assert Counter(r["hook_style"] for r in reels) == {"secret":10,"frustration":10,"never_ever":10}
+          assert all(r["hook_style"] in HOOK_BANK[r["section_id"]] for r in reels)
+          print("30-Reel rotation: all 22 sections covered; 10 hooks per style: PASS")
           print("Note: fixture checks structure only; live Stockfish verification occurs during generation.")
           PY
 
