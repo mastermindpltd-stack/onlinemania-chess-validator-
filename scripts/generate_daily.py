@@ -680,11 +680,12 @@ def render_solution_reveal(p, puzzle_image, target):
     for col_idx, entries in enumerate(columns):
         x = 78 if col_idx == 0 else 558
         for row_idx, entry in enumerate(entries):
-            compact = entry
-            if len(compact) > 62:
-                compact = compact[:59] + "..."
-            d.text((x,1684+row_idx*row_gap),compact,
-                   font=font(row_font,True),fill="#FFFFFF",anchor="lt")
+            # Wrap rather than truncate: every verified move and square remains visible.
+            entry_lines = textwrap.wrap(entry, width=59) or [entry]
+            line_height = 13 if row_font <= 13 else 16
+            for line_idx, entry_line in enumerate(entry_lines[:2]):
+                d.text((x,1684+row_idx*row_gap+line_idx*line_height),entry_line,
+                       font=font(row_font,True),fill="#FFFFFF",anchor="lt")
     im.save(target,format="PNG",optimize=True)
 
 def render_reel(p, puzzle_image, target, folder):
