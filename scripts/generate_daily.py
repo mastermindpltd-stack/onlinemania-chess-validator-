@@ -583,52 +583,51 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Render the clean beige-and-tan Instagram puzzle board approved for daily puzzles."""
+    """Render a hook-first, board-dominant Instagram puzzle cover."""
     W, H = 1080, 1920
-    bg = "#F7F2E8"
-    dark = "#171411"
-    cream = "#F7EED8"
-    tan = "#B89470"
+    bg = "#F4EBDD"
+    ink = "#21180F"
+    cream = "#F8EED8"
+    tan = "#B58D68"
+    accent = "#D18A35"
     im = Image.new("RGB", (W, H), bg)
     d = ImageDraw.Draw(im)
 
-    # Minimal creator handle; no oversized logo, ornamental frame or decorative badges.
-    d.rounded_rectangle((300, 58, 780, 142), radius=18, fill="#FFFFFF")
-    d.text((540, 78), "@maniachessindia", font=font(37, True), fill=dark, anchor="mt")
-
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
-    category_titles = {
-        "01_MATE_IN_2_SACRIFICE": "MATE IN 2  ·  FIND THE FIRST MOVE",
-        "02_QUEEN_SACRIFICE": "WOULD YOU SACRIFICE YOUR QUEEN?",
-        "03_ENDGAME": "FIND THE WINNING ENDGAME MOVE",
+    hooks = {
+        "01_MATE_IN_2_SACRIFICE": "ONE SACRIFICE. MATE IN 2.",
+        "02_QUEEN_SACRIFICE": "WOULD YOU GIVE UP YOUR QUEEN?",
+        "03_ENDGAME": "THIS ENDGAME HAS A TWIST.",
     }
-    label = category_titles.get(folder, title.upper())
-    d.rounded_rectangle((90, 190, 990, 292), radius=22, fill="#FFFFFF")
-    d.text((540, 215), label, font=font(31, True), fill=dark, anchor="mt")
-
+    hook = hooks.get(folder, "CAN YOU FIND THE WINNING MOVE?")
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
-    d.rounded_rectangle((90, 320, 990, 415), radius=20, fill="#FFFFFF")
-    d.text((540, 343), f"{side} TO MOVE  ·  FIND THE BEST MOVE",
-           font=font(34, True), fill=dark, anchor="mt")
 
-    # Large, edge-to-edge 8x8 board with warm cream/tan squares and clear coordinates.
-    left, top, size = 76, 470, 928
+    # Small creator signature; hook is the only headline.
+    d.text((540, 64), "@maniachessindia", font=font(27, True), fill="#6C5844", anchor="mt")
+    d.rounded_rectangle((470, 118, 610, 127), radius=4, fill=accent)
+    d.text((540, 170), hook, font=font(48, True), fill=ink, anchor="mt",
+           stroke_width=0)
+    d.text((540, 250), f"{side} TO MOVE", font=font(25, True), fill="#765A3D", anchor="mt")
+
+    # Board is the hero: large, framed only by a restrained dark outline.
+    left, top, size = 42, 340, 996
     cell = size // 8
+    d.rectangle((left-8, top-8, left+size+8, top+size+8), fill="#382719")
     board = chess.Board(p["fen"])
     for rank in range(7, -1, -1):
         for file in range(8):
             x = left + file * cell
             y = top + (7-rank) * cell
             sq = chess.square(file, rank)
-            fill = cream if (rank + file) % 2 == 0 else tan
-            d.rectangle((x, y, x+cell, y+cell), fill=fill)
+            d.rectangle((x, y, x+cell, y+cell),
+                        fill=cream if (rank+file) % 2 == 0 else tan)
             piece = board.piece_at(sq)
             if piece:
                 code = ("w" if piece.color else "b") + {
                     chess.KING: "K", chess.QUEEN: "Q", chess.ROOK: "R",
                     chess.BISHOP: "B", chess.KNIGHT: "N", chess.PAWN: "P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 108).convert("RGBA")
+                sprite = render_piece(code, 116).convert("RGBA")
                 px = x + (cell-sprite.width)//2
                 py = y + (cell-sprite.height)//2
                 im.paste(sprite, (px, py), sprite)
@@ -636,18 +635,18 @@ def render_board(p, title, target):
     d = ImageDraw.Draw(im)
     coord_font = font(20, True)
     for file in range(8):
-        d.text((left+file*cell+cell-25, top+size+8), "abcdefgh"[file],
-               font=coord_font, fill=dark)
+        d.text((left+file*cell+cell-24, top+size+12), "abcdefgh"[file],
+               font=coord_font, fill=ink)
     for row in range(8):
-        d.text((left-28, top+row*cell+8), str(8-row),
-               font=coord_font, fill=dark)
+        d.text((left-29, top+row*cell+8), str(8-row),
+               font=coord_font, fill=ink)
 
-    # One simple prompt below the board; solution remains private until reveal.
-    d.rounded_rectangle((90, 1455, 990, 1585), radius=22, fill="#FFFFFF")
-    d.text((540, 1482), "CAN YOU SOLVE THIS POSITION?",
-           font=font(35, True), fill=dark, anchor="mt")
-    d.text((540, 1535), "COMMENT YOUR MOVE  ·  FOLLOW FOR DAILY PUZZLES",
-           font=font(20, True), fill="#594633", anchor="mt")
+    # Single compact action line. No cards, repeated prompts or answer spoilers.
+    d.text((540, 1435), "YOUR MOVE.", font=font(45, True), fill=ink, anchor="mt")
+    d.text((540, 1502), "DROP YOUR ANSWER IN THE COMMENTS", font=font(23, True),
+           fill="#765A3D", anchor="mt")
+    d.text((540, 1805), "ONLINEMANIA CHESS", font=font(20, True),
+           fill="#8A735A", anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
