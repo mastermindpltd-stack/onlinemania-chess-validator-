@@ -135,16 +135,20 @@ def main():
 
         # Exercise the full answer-reveal renderer for every verified position,
         # but keep answer-bearing reveal images out of the public preview artifact.
-        with tempfile.TemporaryDirectory(prefix="onlinemania-reveal-qa-") as temp_dir:
-            reveal_path = Path(temp_dir) / f'{puzzle["section_id"]}__solution_reveal.png'
-            render_solution_reveal(puzzle, first_preview, reveal_path)
-            with Image.open(reveal_path) as reveal:
-                if reveal.size != (1080, 1920):
-                    raise RuntimeError(
-                        f"{reveal_path.name}: expected 1080x1920, got {reveal.size}"
-                    )
-                reveal.verify()
-        section_entry["solution_reveal_qa"] = "PASS · full move line and square-by-square arrow explanations rendered"
+        # Keep answer-bearing reveal images in a separate private QA directory.
+        # This directory is uploaded as a distinct private GitHub artifact, never mixed
+        # into the public challenge-preview artifact.
+        private_reveal_dir = OUT.parent / "preview-private-reveals"
+        private_reveal_dir.mkdir(parents=True, exist_ok=True)
+        reveal_path = private_reveal_dir / f'{puzzle["section_id"]}__solution_reveal.png'
+        render_solution_reveal(puzzle, first_preview, reveal_path)
+        with Image.open(reveal_path) as reveal:
+            if reveal.size != (1080, 1920):
+                raise RuntimeError(
+                    f"{reveal_path.name}: expected 1080x1920, got {reveal.size}"
+                )
+            reveal.verify()
+        section_entry["solution_reveal_qa"] = "PASS · private reveal image rendered and integrity checked"
         manifest["sections"].append(section_entry)
 
     images = sorted(OUT.glob("*.png"))
