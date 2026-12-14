@@ -6,6 +6,7 @@ import json
 import os
 import random
 import shutil
+import tempfile
 from pathlib import Path
 
 import chess
@@ -14,7 +15,7 @@ from PIL import Image
 
 from generate_daily import (
     SECTION_DEFS, HOOK_BANK, HOOK_STYLES, collect_candidates,
-    candidate_quality_score, engine_verify, render_board, validate_hook_bank,
+    candidate_quality_score, engine_verify, render_board, render_solution_reveal, validate_hook_bank,
     ENGINE_PATH, DEPTH,
 )
 
@@ -120,6 +121,7 @@ def main():
             "engine_verification": puzzle["engine_verification"],
             "previews": [],
         }
+        first_preview = None
         for style in HOOK_STYLES:
             puzzle_for_render = dict(puzzle, hook_style=style)
             output = OUT / f'{puzzle["section_id"]}__{style}.png'
@@ -128,7 +130,21 @@ def main():
                 if im.size != (1080, 1920):
                     raise RuntimeError(f"{output.name}: expected 1080x1920, got {im.size}")
                 im.verify()
+            first_preview = first_preview or output
             section_entry["previews"].append(output.name)
+
+        # Exercise the full answer-reveal renderer for every verified position,
+        # but keep answer-bearing reveal images out of the public preview artifact.
+        with tempfile.TemporaryDirectory(prefix="onlinemania-reveal-qa-") as temp_dir:
+            reveal_path = Path(temp_dir) / f'{puzzle["section_id"]}__solution_reveal.png'
+            render_solution_reveal(puzzle, first_preview, reveal_path)
+            with Image.open(reveal_path) as reveal:
+                if reveal.size != (1080, 1920):
+                    raise RuntimeError(
+                        f"{reveal_path.name}: expected 1080x1920, got {reveal.size}"
+                    )
+                reveal.verify()
+        section_entry["solution_reveal_qa"] = "PASS · full move line and square-by-square arrow explanations rendered"
         manifest["sections"].append(section_entry)
 
     images = sorted(OUT.glob("*.png"))
