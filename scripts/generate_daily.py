@@ -637,13 +637,17 @@ def render_board(p, title, target):
         d.text((left-25, top+row*cell+7), str(8-row),
                font=coord_font, fill=ink)
 
-    # A single high-contrast CTA strip closes the composition and removes dead space.
-    d.rounded_rectangle((70, 1405, 1010, 1555), radius=20, fill=dark)
-    d.text((540, 1432), "YOUR MOVE.", font=font(48, True), fill="#FFF5E4", anchor="mt")
-    d.text((540, 1498), "COMMENT YOUR ANSWER", font=font(25, True),
+    # Conversion-focused footer: invite a comment, then like + follow for the next puzzle.
+    d.rounded_rectangle((54, 1405, 1026, 1608), radius=24, fill=dark)
+    d.text((540, 1430), "CAN YOU SOLVE IT?", font=font(43, True),
+           fill="#FFF5E4", anchor="mt")
+    d.text((540, 1488), "COMMENT YOUR MOVE", font=font(29, True),
            fill="#E9B96D", anchor="mt")
-    d.text((540, 1778), "ONLINEMANIA CHESS", font=font(20, True),
-           fill="#8A735A", anchor="mt")
+    d.rounded_rectangle((118, 1540, 962, 1592), radius=18, fill="#F4EBDD")
+    d.text((540, 1550), "LIKE  +  FOLLOW @MANIACHESSINDIA",
+           font=font(24, True), fill=dark, anchor="mt")
+    d.text((540, 1778), "NEW CHESS CHALLENGE EVERY DAY",
+           font=font(19, True), fill="#8A735A", anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
