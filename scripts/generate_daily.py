@@ -805,18 +805,49 @@ def render_reel(p, puzzle_image, target, folder):
         bw, bh = board.size
         bx, by = (W-bw)//2, 465 + (930-bh)//2
         frame.paste(board, (bx, by))
+        d = ImageDraw.Draw(frame)
         d.rounded_rectangle((72, 450, W-72, 1410), radius=22,
                             outline=caramel, width=5)
-        if t < 3:
-            primary, secondary = "CAN YOU SOLVE THIS POSITION?", f"{side_to_play} TO PLAY  •  FIND THE MOVE"
-        elif t < 9:
-            primary, secondary = "WHAT WOULD YOU PLAY?", "COMMENT YOUR MOVE BELOW"
-        else:
-            primary, secondary = "FOLLOW FOR DAILY CHESS PUZZLES", "SOLUTION IN STORIES  •  @MANIACHESSINDIA"
-        d.rounded_rectangle((72, 1500, W-72, 1690), radius=28,
+
+        # Draw a restrained hint arrow for the first solution move on the fixed board.
+        first_move = chess.Move.from_uci(p["moves_uci"][0])
+        crop_x, crop_y, scale = 45, 490, 930 / 960
+        grid_left = bx + (105 - crop_x) * scale
+        grid_top = by + (510 - crop_y) * scale
+        grid_size = 870 * scale
+        cell_px = grid_size / 8
+        def square_center(square):
+            file_no, rank_no = chess.square_file(square), chess.square_rank(square)
+            return (grid_left + (file_no + 0.5) * cell_px,
+                    grid_top + (7 - rank_no + 0.5) * cell_px)
+        sx, sy = square_center(first_move.from_square)
+        ex, ey = square_center(first_move.to_square)
+        import math
+        dx, dy = ex-sx, ey-sy
+        length = max(1.0, math.hypot(dx, dy))
+        ux, uy = dx/length, dy/length
+        start_pt, end_pt = (sx+ux*cell_px*.20, sy+uy*cell_px*.20), (ex-ux*cell_px*.25, ey-uy*cell_px*.25)
+        d.line((start_pt, end_pt), fill="#9D1722", width=12)
+        head = cell_px * .30
+        px, py = -uy, ux
+        d.polygon([(end_pt[0], end_pt[1]),
+                   (end_pt[0]-ux*head+px*head*.55, end_pt[1]-uy*head+py*head*.55),
+                   (end_pt[0]-ux*head-px*head*.55, end_pt[1]-uy*head-py*head*.55)],
+                  fill="#9D1722")
+
+        # Five-second countdown badge; never place copy in the bottom 25% of the Reel.
+        if t < 5:
+            countdown = 5 - int(t)
+            cx, cy, radius = 910, 520, 54
+            d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
+                      fill=chocolate, outline=gold, width=6)
+            d.text((cx, cy-38), str(countdown), font=font(58, True),
+                   fill=gold, anchor="mt")
+
+        d.rounded_rectangle((100, 1450, W-100, 1595), radius=26,
                             fill="#E9D4BC", outline=caramel, width=4)
-        d.text((W//2, 1540), primary, font=font(42, True), fill=chocolate, anchor="mt")
-        d.text((W//2, 1615), secondary, font=font(25, True), fill=chocolate, anchor="mt")
+        d.text((W//2, 1490), "SQUARE COMMENT PANNUNGA",
+               font=font(43, True), fill=chocolate, anchor="mt")
         d.text((W//2, 1750), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
         d.text((W//2, 1810), "FOR ENQUIRY: 9884772891",
@@ -1266,13 +1297,11 @@ def write_pack(selected, engine_name):
                 raise RuntimeError(f"Mate claim does not end in checkmate: {p['id']}")
             hook_style, (hook_title, hook_support) = hook_content(p)
             side = "White" if p["puzzle_side"] == chess.WHITE else "Black"
-            hashtags = "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #ChessTactics #ChessTraining #ChessReels #LearnChess #ChessCommunity"
+            hashtags = "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #ChessTactics"
             caption = (
-                f"ONLINEMANIA CHESS ACADEMY | {group} DAILY PUZZLE\n"
-                f"SECTION: {p['section_title']} ({section})\n"
-                f"{side} to play. {hook_support}\n\n"
-                "Pause the Reel and calculate before commenting. Comment your move in chess notation.\n"
-                "Follow @maniachessindia for daily chess puzzles.\n"
+                f"{hook_title}\n\n"
+                f"{group} • {p['section_title']} | {side} to move\n"
+                "Square comment pannunga.\n\n"
                 "Solution reveal in Instagram Stories after 3 hours.\n\n"
                 f"{hashtags}\n"
             )
