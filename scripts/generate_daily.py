@@ -506,10 +506,9 @@ def render_solution_reveal(p, puzzle_image, target):
     from_sq, to_sq = chess.square_name(first.from_square), chess.square_name(first.to_square)
     themes = set(p.get("themes", []))
 
-    # Exact public poster geometry from render_board(): board frame starts at
-    # (96,501), squares at (105,510), with 870px board size.
-    # Keep arrows, highlights and restored piece sprites on the true square centres.
-    left, top, size = 115, 480, 850
+    # Match render_board() exactly: board squares start at (75,480), size 930px.
+    # The previous 850px geometry shifted the overlay off the real squares.
+    left, top, size = 75, 480, 930
     cell = size / 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
@@ -522,13 +521,22 @@ def render_solution_reveal(p, puzzle_image, target):
     ex, ey = x2-(x2-x1)*inset/length, y2-(y2-y1)*inset/length
     angle = math.atan2(y2-y1, x2-x1)
     d = ImageDraw.Draw(im)
-    # Fully clear the inherited challenge ribbon, including its right-side slash ornaments.
+    # Fully clear the inherited challenge ribbon, including its right-side ornaments.
     d.rectangle((45, 380, 1035, 485), fill="#FFF1DF")
     d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill="#351B0D")
     d.text((W//2, 405), "SOLUTION REVEAL", font=font(43, True),
            fill="#F4B51C", anchor="mt")
-    d.line((sx,sy,ex,ey), fill="#A30D18", width=7)
-    head = 18
+
+    # Clear the exact 930px board area first; draw the arrow afterwards so it remains visible.
+    for rank in range(8):
+        for file in range(8):
+            x0, y0 = left + file*cell, top + (7-rank)*cell
+            square_fill = "#FFEFD6" if (file + rank) % 2 == 0 else "#B88B61"
+            d.rectangle((int(x0), int(y0), int(x0+cell+1), int(y0+cell+1)),
+                        fill=square_fill)
+    d = ImageDraw.Draw(im)
+    d.line((sx,sy,ex,ey), fill="#A30D18", width=10)
+    head = 24
     p1 = (ex-head*math.cos(angle-math.pi/6), ey-head*math.sin(angle-math.pi/6))
     p2 = (ex-head*math.cos(angle+math.pi/6), ey-head*math.sin(angle+math.pi/6))
     d.polygon([(ex,ey),p1,p2], fill="#D71928", outline="#FFE0A6")
@@ -536,18 +544,9 @@ def render_solution_reveal(p, puzzle_image, target):
         sf, sr = chess.square_file(sq), chess.square_rank(sq)
         bx, by = left+sf*cell, top+(7-sr)*cell
         d.rounded_rectangle((bx+5,by+5,bx+cell-5,by+cell-5),
-                            radius=8, outline="#D71928", width=3)
+                            radius=8, outline="#D71928", width=4)
 
-    # Clear all 64 squares before redrawing pieces once; otherwise the inherited
-    # poster sprites and restored sprites stack and create a doubled shadow/outline.
-    for rank in range(8):
-        for file in range(8):
-            x0, y0 = left + file*cell, top + (7-rank)*cell
-            square_fill = "#B88B61" if (file + rank) % 2 == 0 else "#FFEFD6"
-            d.rectangle((int(x0), int(y0), int(x0+cell+1), int(y0+cell+1)),
-                        fill=square_fill)
-    d = ImageDraw.Draw(im)
-    # Restore every piece exactly once on top of the arrow.
+    # Restore every piece exactly once over the arrow, preserving clear piece silhouettes.
     for sq, piece in board.piece_map().items():
         sf, sr = chess.square_file(sq), chess.square_rank(sq)
         x, y = left+sf*cell, top+(7-sr)*cell
@@ -887,11 +886,20 @@ def render_reel(p, puzzle_image, target, folder):
             d.polygon([(arrow_x-13, arrow_y+7), (arrow_x+13, arrow_y+7),
                        (arrow_x, arrow_y+23)], fill=gold)
 
-        d.text((W//2, 1450), "ONLINEMANIA CHESS ACADEMY",
+        d.text((W//2, 1425), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
         # Enquiry contact is intentionally limited to the public puzzle challenge Reel.
-        d.text((W//2, 1495), "ENQUIRIES: 9884772891",
+        d.text((W//2, 1470), "ENQUIRIES: 9884772891",
                font=font(25, True), fill=chocolate, anchor="mt")
+        # Use the lower frame for a compact branded CTA instead of leaving a large blank tail.
+        d.rounded_rectangle((85, 1550, 995, 1795), radius=28,
+                            fill=chocolate, outline=gold, width=3)
+        d.text((W//2, 1590), "SOLVE • COMMENT • IMPROVE",
+               font=font(36, True), fill=gold, anchor="mt")
+        d.text((W//2, 1660), "FOLLOW @MANIACHESSINDIA",
+               font=font(31, True), fill=cream, anchor="mt")
+        d.text((W//2, 1725), "A NEW CHESS CHALLENGE EVERY DAY",
+               font=font(23, True), fill=cream, anchor="mt")
         frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=91, optimize=True)
     # Puzzle challenge Reels are intentionally silent: no move/capture/check sounds.
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
