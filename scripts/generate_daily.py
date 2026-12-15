@@ -118,7 +118,7 @@ HOOK_BANK = {
     "mate_in_1": {
         "secret": ("THE MATE HIDES IN ONE MOVE.", "Spot the final square before you move."),
         "frustration": ("WHY DO WE MISS A MATE IN ONE?", "The board gives one move. Did you see it?"),
-        "never_ever": ("NEVER PLAY BEFORE CHECKING EVERY CHECK.", "Scan every forcing check first."),
+        "never_ever": ("NEVER MOVE BEFORE CHECKING EVERY CHECK.", "Scan all forcing checks before choosing your move."),
     },
     "mate_in_2": {
         "secret": ("THE FIRST MOVE HIDES THE MATE.", "Find the quiet key that starts the two-move finish."),
@@ -151,9 +151,9 @@ HOOK_BANK = {
         "never_ever": ("NEVER REJECT A QUEEN SACRIFICE BY MATERIAL ALONE.", "Check the forced continuation first."),
     },
     "rook_piece_sacrifice": {
-        "secret": ("THE ROOK SACRIFICE OPENS THE POSITION.", "Find what the exchange clears or exposes."),
-        "frustration": ("WHY WOULD ANYONE GIVE UP A ROOK HERE?", "The compensation is hidden in the follow-up."),
-        "never_ever": ("NEVER TAKE A SACRIFICE WITHOUT CALCULATING THE REPLY.", "Check the forcing line before accepting."),
+        "secret": ("ONE SACRIFICE CAN CRACK THE POSITION.", "Find what the offered material clears or exposes."),
+        "frustration": ("WHAT MAKES THIS SACRIFICE WORTH IT?", "The compensation is hidden in the follow-up."),
+        "never_ever": ("NEVER ACCEPT A SACRIFICE WITHOUT CHECKING THE TACTICS.", "Calculate the forcing line before taking material."),
     },
     "fork": {
         "secret": ("ONE MOVE PUTS TWO TARGETS IN TROUBLE.", "Find the piece that attacks both threats at once."),
@@ -196,7 +196,7 @@ HOOK_BANK = {
         "never_ever": ("NEVER PLAY THE FIRST NATURAL MOVE.", "Compare forcing moves with the quiet defence."),
     },
     "king_pawn_endgame": {
-        "secret": ("THE KING IS THE MOST IMPORTANT PAWN.", "Find the king route that decides the race."),
+        "secret": ("THE KING IS THE MOST IMPORTANT PIECE.", "Find the king route that decides the pawn race."),
         "frustration": ("WHY IS THE PAWN RACE NOT A SIMPLE COUNT?", "King position changes the result."),
         "never_ever": ("NEVER PUSH A PAWN BEFORE ACTIVATING YOUR KING.", "Calculate the opposition and tempo."),
     },
@@ -221,7 +221,7 @@ HOOK_BANK = {
         "never_ever": ("NEVER PROMOTE AUTOMATICALLY TO A QUEEN.", "Check for stalemate, checks and underpromotion."),
     },
     "opposition_breakthrough": {
-        "secret": ("THE KEY SQUARE DECIDES THE PAWN BREAKTHROUGH.", "Find the king route that wins the opposition."),
+        "secret": ("ONE KEY SQUARE UNLOCKS THE PAWN BREAKTHROUGH.", "Find the king route that wins the opposition."),
         "frustration": ("WHY CAN'T THE KING CROSS THE SQUARE?", "One tempo decides who gets through."),
         "never_ever": ("NEVER GIVE UP THE OPPOSITION CASUALLY.", "Count the king moves before pushing."),
     },
@@ -793,25 +793,20 @@ def render_reel(p, puzzle_image, target, folder):
                             fill=chocolate, outline=gold, width=3)
         d.text((W//2, capsule_top+10), f"{side_to_play} TO PLAY", font=font(31, True),
                fill=cream, anchor="mt")
-        # Gentle editorial push-in keeps the board alive without exposing solution moves.
-        progress = min(1.0, max(0.0, t / DURATION))
-        scale = 1.0 + 0.035 * progress
-        bw, bh = int(board.width*scale), int(board.height*scale)
-        animated_board = board.resize((bw,bh), Image.Resampling.LANCZOS)
+        # Keep the complete chessboard perfectly still for the full challenge.
+        # No zoom, crop, pan, or camera movement: coordinates remain readable.
+        bw, bh = board.size
         bx, by = (W-bw)//2, 465 + (930-bh)//2
-        frame.paste(animated_board, (bx, by))
+        frame.paste(board, (bx, by))
         d.rounded_rectangle((72, 450, W-72, 1410), radius=22,
                             outline=caramel, width=5)
         d.line((58, 1450, W-58, 1450), fill=caramel, width=3)
         if t < 3:
-            primary, secondary = "STUDY THE POSITION", f"{side_to_play} TO PLAY  •  FIND THE MOVE"
+            primary, secondary = "CAN YOU SOLVE THIS POSITION?", f"{side_to_play} TO PLAY  •  FIND THE MOVE"
         elif t < 9:
             primary, secondary = "WHAT WOULD YOU PLAY?", "COMMENT YOUR MOVE BELOW"
-        elif t < 14:
-            countdown = max(1, 5 - int(t - 9))
-            primary, secondary = f"REVEAL IN  {countdown}", "LOCK IN YOUR ANSWER"
         else:
-            primary, secondary = "FOLLOW FOR THE ANSWER", "@maniachessindia  •  DAILY PUZZLES"
+            primary, secondary = "FOLLOW FOR DAILY CHESS PUZZLES", "SOLUTION IN STORIES  •  @MANIACHESSINDIA"
         d.rounded_rectangle((72, 1500, W-72, 1690), radius=28,
                             fill="#E9D4BC", outline=caramel, width=4)
         d.text((W//2, 1540), primary, font=font(42, True), fill=chocolate, anchor="mt")
@@ -1038,9 +1033,10 @@ def write_pack(selected, engine_name):
                 f"HOOK STYLE: {posting['hook_style']}\nSECTION: {posting['section_id']}\nHOOK: {posting['hook']}\n\n"
                 f"{side} to play. {posting['prompt']}\n\n"
                 "Pause the Reel and calculate before commenting.\n"
-                "Comment your move (not just the piece name).\n"
-                "Challenge a friend and compare your answers!\n\n"
-                "FOLLOW @maniachessindia for daily chess challenges.\n\n"
+                "Comment your move in chess notation (for example: Nf6).\n"
+                "Challenge a friend to solve the same position.\n\n"
+                "Follow @maniachessindia for daily chess puzzles.\n"
+                "Solution reveal: Instagram Stories.\n\n"
                 f"HASHTAGS: {hashtags}\n\n"
                 "REVEAL PLAN: Keep the solution hidden in the Reel and public cover. "
                 "After 3 hours, post the solution reveal image to Instagram Stories; "
