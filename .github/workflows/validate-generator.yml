@@ -108,7 +108,7 @@ jobs:
           assert 'A MASTERPIECE IN 90 SECONDS' in famous
           assert 'moving_pieces=None,capture_effect=None' in famous
           assert "'WHITE' if board.turn==chess.WHITE else 'BLACK'" in famous, "Next-to-move label must match side to move"
-          assert 'fps=30' in famous and 'round(0.45*fps)' in famous
+          assert 'fps=30' in famous and 'MOVE_ANIMATION_SECONDS=0.38' in famous and 'round(travel_seconds*fps)' in famous, 'Famous Game piece animation timing contract changed'
           assert 'raw_progress*raw_progress*raw_progress*(raw_progress*(raw_progress*6-15)+10)' in famous
           assert 'frame_no-(start+animation_frames)+1' in famous
           assert 'capture_effect=(captured_piece,capture_square,capture_progress)' in famous
