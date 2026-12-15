@@ -103,10 +103,12 @@ def main():
 
     manifest = {
         "project": "ONLINEMANIA INSTAGRAM",
-        "purpose": "isolated visual QA; not a production publish",
+        "purpose": "standalone 22-section solution reveal pack; separate from the legacy three-daily-puzzle pack",
         "sections_expected": EXPECTED_SECTIONS,
         "hook_styles": list(HOOK_STYLES),
         "images_expected": EXPECTED_SECTIONS * len(HOOK_STYLES),
+        "solution_reveals_expected": EXPECTED_SECTIONS,
+        "legacy_three_puzzle_pack_included": False,
         "engine": engine_name,
         "engine_depth": DEPTH,
         "sections": [],
@@ -138,7 +140,7 @@ def main():
         # Keep answer-bearing reveal images in a separate private QA directory.
         # This directory is uploaded as a distinct private GitHub artifact, never mixed
         # into the public challenge-preview artifact.
-        private_reveal_dir = OUT.parent / "preview-private-reveals"
+        private_reveal_dir = Path(os.getenv("SOLUTION_REVEAL_OUTPUT_DIR", "solution-reveals-22"))
         private_reveal_dir.mkdir(parents=True, exist_ok=True)
         reveal_path = private_reveal_dir / f'{puzzle["section_id"]}__solution_reveal.png'
         render_solution_reveal(puzzle, first_preview, reveal_path)
