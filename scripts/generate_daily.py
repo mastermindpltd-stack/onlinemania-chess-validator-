@@ -746,15 +746,52 @@ def render_reel(p, puzzle_image, target, folder):
         d.text((W-58, 78), "DAILY CHESS CHALLENGE", font=font(20, True),
                fill=chocolate, anchor="rt")
         d.line((58, 154, W-58, 154), fill=caramel, width=3)
-        d.text((W//2, 190), eyebrow, font=font(27, True), fill=chocolate, anchor="mt")
-        hook_font = 43 if len(hook) < 30 else 35
-        d.text((W//2, 245), hook, font=font(hook_font, True), fill=chocolate,
-               anchor="mt", align="center")
-        d.text((W//2, 310), hook_support, font=font(23, True), fill=caramel,
-               anchor="mt")
-        d.rounded_rectangle((W//2-230, 365, W//2+230, 430), radius=24,
+        # Adaptive, measured header layout: every line stays inside the 964px safe width.
+        import textwrap
+        def fit_lines(text, max_width, size, max_lines=2):
+            words = str(text).split()
+            lines, current = [], ""
+            fnt = font(size, True)
+            for word in words:
+                trial = f"{current} {word}".strip()
+                if d.textbbox((0, 0), trial, font=fnt)[2] <= max_width:
+                    current = trial
+                else:
+                    if current:
+                        lines.append(current)
+                    current = word
+            if current:
+                lines.append(current)
+            if len(lines) > max_lines:
+                raise RuntimeError(f"Reel header text exceeds safe layout: {text}")
+            if any(d.textbbox((0, 0), line, font=fnt)[2] > max_width for line in lines):
+                raise RuntimeError(f"Reel header line exceeds safe width: {text}")
+            return lines, fnt
+
+        eyebrow_lines, eyebrow_font = fit_lines(eyebrow, 930, 24, 1)
+        d.text((W//2, 176), eyebrow_lines[0], font=eyebrow_font,
+               fill=chocolate, anchor="mt")
+        hook_size = 37 if len(hook) < 38 else 31
+        hook_lines, hook_fnt = fit_lines(hook, 930, hook_size, 2)
+        hook_y = 218
+        hook_line_height = hook_size + 8
+        for line in hook_lines:
+            d.text((W//2, hook_y), line, font=hook_fnt, fill=chocolate,
+                   anchor="mt")
+            hook_y += hook_line_height
+        support_lines, support_fnt = fit_lines(hook_support, 930, 19, 2)
+        support_y = max(300, hook_y + 3)
+        for line in support_lines:
+            d.text((W//2, support_y), line, font=support_fnt, fill=caramel,
+                   anchor="mt")
+            support_y += 24
+        capsule_top = max(365, support_y + 4)
+        capsule_bottom = capsule_top + 60
+        if capsule_bottom > 445:
+            raise RuntimeError(f"Reel header collides with board for section: {eyebrow}")
+        d.rounded_rectangle((W//2-230, capsule_top, W//2+230, capsule_bottom), radius=24,
                             fill=chocolate, outline=gold, width=3)
-        d.text((W//2, 378), f"{side_to_play} TO PLAY", font=font(34, True),
+        d.text((W//2, capsule_top+10), f"{side_to_play} TO PLAY", font=font(31, True),
                fill=cream, anchor="mt")
         # Gentle editorial push-in keeps the board alive without exposing solution moves.
         progress = min(1.0, max(0.0, t / DURATION))
