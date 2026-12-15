@@ -710,6 +710,8 @@ def render_solution_reveal(p, puzzle_image, target):
             for line_idx, entry_line in enumerate(entry_lines):
                 d.text((x,1678+row_idx*row_gap+line_idx*line_height),entry_line,
                        font=font(row_font,True),fill="#FFF1DF",anchor="lt")
+    d.text((W//2, 1890), "FOR ENQUIRY: 9884772891", font=font(20, True),
+           fill="#351B0D", anchor="mt")
     im.save(target,format="PNG",optimize=True)
     # Fail QA if any of the former green panel colours remain in the reveal footer.
     footer = im.crop((0,1370,W,H)).convert("RGB")
@@ -778,6 +780,8 @@ def render_reel(p, puzzle_image, target, folder):
         d.text((W//2, 1120), secondary, font=font(16, True), fill="#D6B46C", anchor="mt")
         d.text((W//2, 1202), "ONLINEMANIA CHESS ACADEMY",
                font=font(11, True), fill="#9C9A84", anchor="mt")
+        d.text((W//2, 1240), "FOR ENQUIRY: 9884772891",
+               font=font(17, True), fill="#D6B46C", anchor="mt")
         frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=92, optimize=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
                     "-i", str(frames_dir / "frame_%04d.jpg"), "-t", str(DURATION),
@@ -935,6 +939,8 @@ def render_board(p, title, target):
     d.text((W//2, 1700),
            "FOLLOW @MANIACHESSINDIA FOR DAILY CHESS CHALLENGES",
            font=font(28, True), fill=cream, anchor="mt")
+    d.text((W//2, 1785), "FOR ENQUIRY: 9884772891",
+           font=font(27, True), fill=gold, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
