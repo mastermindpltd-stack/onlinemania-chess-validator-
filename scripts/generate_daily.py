@@ -804,7 +804,7 @@ def render_reel(p, puzzle_image, target, folder):
             labels.append(f"[a{idx}]")
         filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0[aout]")
         cmd += ["-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[aout]",
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-t", str(DURATION),
                 "-movflags", "+faststart", str(target)]
         subprocess.run(cmd, check=True)
         silent_target.unlink(missing_ok=True)
