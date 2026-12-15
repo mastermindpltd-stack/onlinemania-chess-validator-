@@ -1191,10 +1191,11 @@ def render_solution_animation(p, target, folder):
         filters.append(f"[{idx}:a]volume={volume},adelay={delay}|{delay}[s{idx}]")
         labels.append(f"[s{idx}]")
     if labels:
-        filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0,alimiter=limit=0.92[aout]")
+        video_duration = frame_no / FPS
+        filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0,alimiter=limit=0.92,apad,atrim=duration={video_duration:.6f}[aout]")
         ffmpeg_cmd += ["-filter_complex",";".join(filters),"-map","0:v:0","-map","[aout]",
-                       "-c:v","copy","-c:a","aac","-b:a","160k","-shortest",
-                       "-movflags","+faststart",str(target)]
+                       "-c:v","copy","-c:a","aac","-b:a","160k",
+                       "-t",f"{video_duration:.6f}","-movflags","+faststart",str(target)]
     else:
         ffmpeg_cmd += ["-map","0:v:0","-c:v","copy","-an","-movflags","+faststart",str(target)]
     subprocess.run(ffmpeg_cmd,check=True)
