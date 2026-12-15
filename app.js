@@ -56,7 +56,7 @@
     famousInfo.textContent=(pack.event||"Famous chess game")+" · "+(pack.game_date||"")+". Complete game animated from opening move to final position.";
     famousDate.textContent="Published · "+fmt(pack.published_at||pack.date);
     famousPlayers.textContent="WHITE  "+pack.white+"  ·  BLACK  "+pack.black;
-    famousResult.textContent="Result "+pack.result+" · "+pack.plies+" plies · 60 sec";
+    famousResult.textContent="Result "+pack.result+" · "+pack.plies+" plies · "+pack.duration_seconds+" sec";
   }).catch(()=>{
     fetch(root+"/actions/workflows/famous-games.yml/runs?per_page=8").then(r=>r.json()).then(data=>{
       const latest=(data.workflow_runs||[]).find(run=>run.head_branch==="main")||(data.workflow_runs||[])[0];
