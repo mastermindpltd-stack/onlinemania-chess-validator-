@@ -527,9 +527,9 @@ def render_solution_reveal(p, puzzle_image, target):
     d.text((W//2, 405), "SOLUTION REVEAL", font=font(43, True),
            fill="#F4B51C", anchor="mt")
 
-    # Remove the complete inherited oversized board, its old border and labels.
-    # Then draw a compact 800px board with its own frame and coordinate labels.
-    d.rectangle((55, 470, 1025, 1430), fill="#FFF1DF")
+    # Remove the entire inherited board region, including old rank labels that
+    # sit left of the previous frame. Rebuild every board element from a clean canvas.
+    d.rectangle((0, 410, W, 1450), fill="#FFF1DF")
     d.rectangle((left-8, top-8, left+size+8, top+size+8), fill="#351B0D")
     for rank in range(8):
         for file in range(8):
