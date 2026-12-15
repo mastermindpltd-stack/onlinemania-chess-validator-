@@ -142,17 +142,16 @@ def check_daily_reveal_event_schedule():
         states.append((board.copy(),move,len(states),san))
     fps,total=24,90*24
     events=build_sound_events(states,fps,total)
-    # One wooden move cue for every ply, plus capture/castling/checkmate cues only when applicable.
     move_events=[e for e in events if e[1]=="01_move_sound.mp3"]
     if len(move_events)!=len(uci):
         raise RuntimeError("Daily Reveal move sound count does not match PGN plies")
-    for idx,(_,name,_) in enumerate(move_events,1):
+    for idx,event in enumerate(move_events,1):
         start=round(idx*total/len(states))
-        if abs(move_events[idx-1][0]-start/fps)>1e-9:
+        if abs(event[0]-start/fps)>1e-9:
             raise RuntimeError(f"Daily Reveal move sound not at travel start for ply {idx}")
-    for event in events:
-        if event[1] not in {"01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"}:
-            raise RuntimeError("Unexpected SFX asset in Famous Game timeline")
+    allowed={"01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"}
+    if any(e[1] not in allowed for e in events):
+        raise RuntimeError("Unexpected SFX asset in Famous Game timeline")
     print("DAILY REVEAL SOUND SCHEDULE PASS: exact creator SFX assets and 24fps move-start timing")
 
 if __name__ == "__main__":
