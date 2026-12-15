@@ -1,56 +1,42 @@
 {
-  "date": "2026-12-14",
-  "puzzle_id": "TzHje",
-  "theme": "clearance",
-  "title": "CLEARANCE TACTIC",
-  "hook": "Clear the line for the winning attack.",
-  "side_to_play": "Black",
-  "rating": 1826,
+  "date": "2026-12-15",
+  "puzzle_id": "HHzRE",
+  "theme": "fork",
+  "title": "THE FORK TRAP",
+  "hook": "One move attacks two targets.",
+  "side_to_play": "White",
+  "rating": 1773,
   "moves_san": [
-    "e2",
-    "Ra1",
-    "Rf3+",
-    "Ke4",
-    "Rf1"
+    "Rxc4+",
+    "Rc6",
+    "Rxf4"
   ],
   "moves_uci": [
-    "e3e2",
-    "a2a1",
-    "b3f3",
-    "f5e4",
-    "f3f1"
+    "a4c4",
+    "e6c6",
+    "c4f4"
   ],
-  "duration_seconds": 15,
+  "duration_seconds": 10,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+664",
+      "score": "+522",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-657",
+      "score": "-534",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+665",
-      "depth": 13
-    },
-    {
-      "ply": 4,
-      "score": "-657",
-      "depth": 13
-    },
-    {
-      "ply": 5,
-      "score": "+658",
+      "score": "+535",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261214.zip",
-  "published_at": "2026-12-14T07:13:36.711884+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261215.zip",
+  "published_at": "2026-12-15T16:34:06.309454+05:30"
 }
