@@ -88,6 +88,7 @@ jobs:
           assert "data/famous_games_history.json" in famous_workflow
           assert "generate_famous_game.py" in famous_workflow
           assert "famous-games/latest.json" in app
+          assert '"Result "+pack.result+" · "+pack.plies+" plies · "+pack.duration_seconds+" sec"' in app, "Famous Game duration must match metadata"
           assert "downloadFamous" in html and "Daily Famous Game Reel" in html
           assert "90 seconds" in famous and "mainline_moves" in famous
           # Branding and renderer regression gates: puzzle squares/pieces must
@@ -100,7 +101,7 @@ jobs:
           assert 'side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"' in reel
           assert 'f"{side_to_play} TO PLAY"' in reel, "Puzzle Reel must show the actual side to play"
           assert 'font=font(27, True)' in reel, "Side-to-play badge must remain clearly legible"
-          assert 'f"{side_to_play} TO PLAY  •  FIND THE MOVE"' in reel
+          assert '"COMMENT YOUR MOVE BELOW"' in reel, "Challenge Reel must keep its non-spoiler engagement CTA"
           assert "left-45" not in generator[generator.index("def render_board"):generator.index("def validate_selected_categories")]
           assert 'COLORS={"light":"#E7D5B5","dark":"#9A6847"' in famous
           assert 'sprite=piece_sprite(p,104)' in famous
