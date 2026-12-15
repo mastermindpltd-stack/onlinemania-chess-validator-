@@ -91,6 +91,7 @@ jobs:
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
           ENGINE_DEPTH: ${{ inputs.engine_depth || '15' }}
           PREVIEW_OUTPUT_DIR: preview-public
+          SOLUTION_REVEAL_OUTPUT_DIR: solution-reveals-22
         run: |
           python -m py_compile scripts/generate_daily.py scripts/generate_section_previews.py
           python scripts/generate_section_previews.py
@@ -108,7 +109,7 @@ jobs:
       - name: Upload private solution reveal QA images
         uses: actions/upload-artifact@v4
         with:
-          name: PRIVATE_ONLINEMANIA_SOLUTION_REVEALS_QA
-          path: preview-private-reveals/*.png
+          name: ONLINEMANIA_22_SECTION_SOLUTION_REVEALS
+          path: solution-reveals-22/*.png
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
