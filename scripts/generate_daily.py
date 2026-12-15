@@ -751,6 +751,12 @@ def render_cover(p, target):
     for idx, line in enumerate(support_lines):
         d.text((W//2, 315+idx*30), line, font=font(23, True),
                fill="#E7CBA9", anchor="mt")
+    # One simple downward teaser arrow points viewers from the hook toward the puzzle,
+    # never from a piece to a square and never revealing a solution move.
+    arrow_x = W // 2
+    d.line((arrow_x, 405, arrow_x, 465), fill=gold, width=8)
+    d.polygon([(arrow_x-18, 450), (arrow_x+18, 450), (arrow_x, 475)], fill=gold)
+
     board = chess.Board(p["fen"])
     left, top, size = 70, 515, 940
     cell = size // 8
@@ -878,7 +884,7 @@ def render_reel(p, puzzle_image, target, folder):
             d.polygon([(arrow_x-13, arrow_y+7), (arrow_x+13, arrow_y+7),
                        (arrow_x, arrow_y+23)], fill=gold)
 
-        d.text((W//2, 1765), "ONLINEMANIA CHESS ACADEMY",
+        d.text((W//2, 1585), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
         frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=91, optimize=True)
     # Puzzle challenge Reels are intentionally silent: no move/capture/check sounds.
