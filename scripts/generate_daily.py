@@ -1011,92 +1011,171 @@ def validate_selected_categories(selected):
     return True
 
 
+def render_solution_animation(p, target, folder):
+    """Render a silent, move-by-move solution video from legal board states."""
+    W, H, FPS = 1080, 1920, 24
+    frames_dir = target.with_name(target.stem + "_frames")
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    board = chess.Board(p["fen"])
+    moves = [chess.Move.from_uci(u) for u in p["moves_uci"]]
+    if not moves:
+        raise RuntimeError(f"No solution moves for {p['id']}")
+    states = [board.fen()]
+    sans = []
+    for mv in moves:
+        if mv not in board.legal_moves:
+            raise RuntimeError(f"Illegal animation move {mv.uci()} for {p['id']}")
+        sans.append(board.san(mv))
+        board.push(mv)
+        states.append(board.fen())
+
+    # Each verified position is held for one second; the board advances in solution order.
+    frame_no = 0
+    for ply, fen in enumerate(states):
+        state = dict(p, fen=fen, section_title=p.get("section_title", folder))
+        poster = frames_dir / f"state_{ply:02d}.png"
+        render_board(state, p.get("section_title", folder), poster)
+        with Image.open(poster).convert("RGB") as still:
+            label = "INITIAL POSITION" if ply == 0 else f"MOVE {ply}: {sans[ply-1]}"
+            draw = ImageDraw.Draw(still)
+            draw.rounded_rectangle((180, 1840, 900, 1905), radius=18, fill="#351B0D")
+            draw.text((W//2, 1852), label, font=font(25, True),
+                      fill="#FFF1DF", anchor="mt")
+            for _ in range(FPS):
+                still.save(frames_dir / f"frame_{frame_no:04d}.jpg",
+                           quality=90, optimize=True)
+                frame_no += 1
+        poster.unlink(missing_ok=True)
+    subprocess.run([
+        "ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
+        "-i", str(frames_dir / "frame_%04d.jpg"),
+        "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
+        "-crf", "19", "-an", "-movflags", "+faststart", str(target)
+    ], check=True)
+    shutil.rmtree(frames_dir, ignore_errors=True)
+
+
 def write_pack(selected, engine_name):
     validate_selected_categories(selected)
-    OUT.mkdir(parents=True,exist_ok=True)
-    day = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
-    zip_path = OUT / f"OMDP{datetime.now(ZoneInfo('Asia/Kolkata')).strftime('%d%m%y')}.zip"
-    with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as zf:
-        for (folder,title,_group),p in zip(CATEGORIES,selected):
-            base = Path(folder)
-            tmp = OUT / (p["id"] + ".png")
-            render_board(p,title,tmp)
-            zf.write(tmp, (base/"puzzle_image.png").as_posix())
-            solution_path = OUT / (p["id"] + "_solution.png")
-            render_solution_reveal(p, tmp, solution_path)
-            zf.write(solution_path, (base/"solution_reveal.png").as_posix())
-            reel_path = OUT / (p["id"] + "_reel.mp4")
-            render_reel(p, tmp, reel_path, folder)
-            zf.write(reel_path, (base/"reel.mp4").as_posix())
-            solution_path.unlink(missing_ok=True)
-            reel_path.unlink(missing_ok=True)
-            tmp.unlink(missing_ok=True)
-            hook_style, (hook_title, hook_support) = hook_content(p)
-            posting = {
-                "time": {"01_MATE":"09:00 AM IST","02_TACTICAL":"01:00 PM IST","03_ENDGAME":"05:00 PM IST"}.get(folder,"07:00 PM IST"),
-                "cover": hook_title,
-                "hook": hook_title,
-                "prompt": hook_support,
-                "hook_style": hook_style,
-                "section_id": p["section_id"],
+    OUT.mkdir(parents=True, exist_ok=True)
+    now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    day = now.strftime("%Y-%m-%d")
+    pack_root = f"DAILY_{day}"
+    zip_path = OUT / f"ONLINEMANIA_DAILY_{now.strftime('%Y%m%d')}.zip"
+    manifest = {
+        "project": "ONLINEMANIA INSTAGRAM",
+        "date_ist": day,
+        "daily_selection_rule": "Exactly one subsection from each main category: MATE, TACTICAL, ENDGAME.",
+        "subsections_total": sum(len(v) for v in SECTION_DEFS.values()),
+        "engine": engine_name,
+        "puzzles": [],
+    }
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for idx, ((folder, title, group), p) in enumerate(zip(CATEGORIES, selected), start=1):
+            section = p["section_id"]
+            puzzle_folder = f"PUZZLE_{idx:02d}_{group}_{section}"
+            base = Path(puzzle_folder)
+            tmp = OUT / (p["id"] + "_challenge.png")
+            render_board(p, title, tmp)
+            cover = OUT / (p["id"] + "_cover.png")
+            shutil.copyfile(tmp, cover)
+            challenge = OUT / (p["id"] + "_challenge.mp4")
+            render_reel(p, tmp, challenge, folder)
+            solution = OUT / (p["id"] + "_solution.png")
+            render_solution_reveal(p, tmp, solution)
+            animation = OUT / (p["id"] + "_solution.mp4")
+            render_solution_animation(p, animation, folder)
+
+            # Full engine evidence is stored separately from public media.
+            evidence = {
+                "verified": True,
+                "engine": engine_name,
+                "depth": DEPTH,
+                "verification_summary": p["engine_verification"],
+                "puzzle_id": p["id"],
+                "section_id": section,
+                "main_category": group,
+                "fen": p["fen"],
+                "original_fen": p["original_fen"],
+                "setup_move_uci": p["setup_uci"],
+                "solution_uci": p["moves_uci"],
+                "solution_san": p["moves_san"],
+                "first_move_matches_stockfish_top_move": True,
+                "full_solution_legal_replay": True,
+                "mate_claim": bool(p.get("is_mate")),
+                "themes": p["themes"],
+                "rating": p["rating"],
+                "popularity": p["popularity"],
+                "plays": p["plays"],
             }
+            # Validate the evidence against the exact solution before adding to ZIP.
+            replay = chess.Board(p["fen"])
+            for uci in p["moves_uci"]:
+                move = chess.Move.from_uci(uci)
+                if move not in replay.legal_moves:
+                    raise RuntimeError(f"Legal replay failed before packaging: {p['id']} / {uci}")
+                replay.push(move)
+            if any(t.startswith("mateIn") or t == "mate" for t in p["themes"]) and not replay.is_checkmate():
+                raise RuntimeError(f"Mate claim does not end in checkmate: {p['id']}")
+            hook_style, (hook_title, hook_support) = hook_content(p)
             side = "White" if p["puzzle_side"] == chess.WHITE else "Black"
             hashtags = "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #ChessTactics #ChessTraining #ChessReels #LearnChess #ChessCommunity"
             caption = (
-                f"ONLINEMANIA CHESS ACADEMY | DAILY PUZZLE\n"
-                f"COVER TITLE: {posting['cover']}\n"
-                f"POST TIME: {posting['time']}\n"
-                f"HOOK STYLE: {posting['hook_style']}\nSECTION: {posting['section_id']}\nHOOK: {posting['hook']}\n\n"
-                f"{side} to play. {posting['prompt']}\n\n"
-                "Pause the Reel and calculate before commenting.\n"
-                "Comment your move in chess notation (for example: Nf6).\n"
-                "Challenge a friend to solve the same position.\n\n"
+                f"ONLINEMANIA CHESS ACADEMY | {group} DAILY PUZZLE\n"
+                f"SECTION: {p['section_title']} ({section})\n"
+                f"{side} to play. {hook_support}\n\n"
+                "Pause the Reel and calculate before commenting. Comment your move in chess notation.\n"
                 "Follow @maniachessindia for daily chess puzzles.\n"
-                "Solution reveal: Instagram Stories.\n\n"
-                f"HASHTAGS: {hashtags}\n\n"
-                "REVEAL PLAN: Keep the solution hidden in the Reel and public cover. "
-                "After 3 hours, post the solution reveal image to Instagram Stories; "
-                "share the full line only in the reveal. Pin a comment asking viewers to explain their calculation.\n"
+                "Solution reveal in Instagram Stories after 3 hours.\n\n"
+                f"{hashtags}\n"
             )
-            zf.writestr((base/"caption.txt").as_posix(),caption)
-            zf.writestr((base/"cover_title.txt").as_posix(), posting["cover"] + "\n")
-            zf.writestr((base/"reveal_timing.txt").as_posix(),
-                f"Suggested post time: {posting['time']}\n"
-                "Keep the solution hidden for the first 3 hours.\n"
-                "At +3 hours: publish solution_reveal.png to Instagram Stories.\n"
-                "Do not put the answer in the public Reel caption or cover.\n")
             answer = (
-                "PRIVATE ANSWER — DO NOT POST WITH THE PUBLIC IMAGE\n\n"
-                f"Puzzle ID: {p['id']}\nOriginal Lichess FEN: {p['original_fen']}\n"
-                f"Puzzle FEN (after opponent setup move): {p['fen']}\n"
-                f"Opponent setup move (UCI): {p['setup_uci']}\n"
+                "PRIVATE ANSWER — DO NOT PUBLISH BEFORE THE REVEAL\n\n"
+                f"Puzzle ID: {p['id']}\nFEN: {p['fen']}\n"
                 f"Solution UCI: {' '.join(p['moves_uci'])}\n"
                 f"Solution SAN: {' '.join(p['moves_san'])}\n"
-                f"Themes: {' '.join(p['themes'])}\nRating: {p['rating']}\n"
-                f"Popularity: {p['popularity']}\nPlays: {p['plays']}\n"
-                f"Verification: {p['engine_verification']}\n"
+                f"First move: {p['moves_san'][0]}\n"
             )
-            zf.writestr((base/"answer.txt").as_posix(),answer)
-            source = (
-                "Source: Official Lichess open puzzle database (CC0)\n"
-                f"Puzzle ID: {p['id']}\nGame: {p['game_url']}\n"
-                f"Engine: {engine_name}\nVerification: {p['engine_verification']}\n"
+            posting = (
+                "POSTING GUIDANCE — IST\n"
+                "1. Publish puzzle_reel.mp4 with hooked_cover.png.\n"
+                "2. Keep the answer hidden for the first 3 hours.\n"
+                "3. During the first 3 hours, pin an engagement question, not the answer.\n"
+                "4. At +3 hours, publish animated_solution.mp4 to Instagram Stories.\n"
+                "5. Replace the initial pinned comment with the answer and solution_image.png.\n"
+                "6. Never publish answer.txt or stockfish_verification.json.\n"
             )
-            zf.writestr((base/"source.txt").as_posix(),source)
-        zf.writestr("00_DAILY_POSTING_GUIDE.txt",
-            "ONLINEMANIA CHESS ACADEMY — DAILY POSTING GUIDE\n"
-            f"Pack date: {day}\n\n"
-            "Suggested Instagram schedule (IST):\n"
-            "09:00 AM — Mate in 2\n"
-            "01:00 PM — Queen Sacrifice\n"
-            "05:00 PM — Endgame Puzzle\n"
-            "09:30 PM — Famous Full Game Reel (separate 09:00 PM generation)\n\n"
-            "For each category, use caption.txt, cover_title.txt and reveal_timing.txt.\n"
-            "Keep answer.txt private. Do not publish it.\n"
-            "Use puzzle_image.png and reel.mp4 for the public challenge; use solution_reveal.png only at reveal time.\n"
-            "Suggested reveal: 3 hours after each post, via Instagram Stories.\n"
-            "Every puzzle is selected from the Lichess database and checked by the configured Stockfish validation pipeline.\n"
-        )
+            files = {
+                "puzzle_reel.mp4": challenge,
+                "hooked_cover.png": cover,
+                "solution_image.png": solution,
+                "animated_solution.mp4": animation,
+            }
+            for name, path in files.items():
+                zf.write(path, (Path(pack_root) / base / name).as_posix())
+            zf.writestr((Path(pack_root) / base / "caption.txt").as_posix(), caption)
+            zf.writestr((Path(pack_root) / base / "answer.txt").as_posix(), answer)
+            zf.writestr((Path(pack_root) / base / "posting_guidance.txt").as_posix(), posting)
+            zf.writestr((Path(pack_root) / base / "stockfish_verification.json").as_posix(),
+                        json.dumps(evidence, indent=2) + "\n")
+            manifest["puzzles"].append({
+                "folder": puzzle_folder,
+                "category": group,
+                "section_id": section,
+                "puzzle_id": p["id"],
+                "stockfish_verified": True,
+                "assets": list(files) + ["caption.txt", "answer.txt",
+                                          "posting_guidance.txt", "stockfish_verification.json"],
+            })
+            for path in (tmp, cover, challenge, solution, animation):
+                path.unlink(missing_ok=True)
+
+        if [p["category"] for p in manifest["puzzles"]] != ["MATE", "TACTICAL", "ENDGAME"]:
+            raise RuntimeError("Daily manifest category order is invalid.")
+        if len({p["section_id"] for p in manifest["puzzles"]}) != 3:
+            raise RuntimeError("A subsection was selected more than once today.")
+        zf.writestr((Path(pack_root) / "DAILY_MANIFEST.json").as_posix(),
+                    json.dumps(manifest, indent=2) + "\n")
     return zip_path
 
 def main():
