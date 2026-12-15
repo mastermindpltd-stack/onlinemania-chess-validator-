@@ -509,7 +509,7 @@ def render_solution_reveal(p, puzzle_image, target):
     # Exact public poster geometry from render_board(): board frame starts at
     # (96,501), squares at (105,510), with 870px board size.
     # Keep arrows, highlights and restored piece sprites on the true square centres.
-    left, top, size = 75, 480, 930
+    left, top, size = 115, 480, 850
     cell = size / 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
@@ -665,12 +665,12 @@ def render_solution_reveal(p, puzzle_image, target):
     # No answer text is placed on the public challenge image.
     d = ImageDraw.Draw(im)
     # ONLINEMANIA brand palette only: cream canvas, chocolate panel, caramel/gold accents.
-    d.rectangle((0,1370,W,H), fill="#FFF1DF")
+    d.rectangle((0,1340,W,H), fill="#FFF1DF")
     # Repaint file coordinates above the reveal footer: the footer intentionally
     # covers the original public poster's coordinate strip.
     for file_idx, file_label in enumerate("abcdefgh"):
         coord_x = left + (file_idx + 0.5) * cell
-        d.text((coord_x, 1371), file_label, font=font(18, True),
+        d.text((coord_x, 1342), file_label, font=font(22, True),
                fill="#351B0D", anchor="mt")
     d.rounded_rectangle((48,1425,1032,1505), radius=20,
                         fill="#8E111B", outline="#F3B91B", width=3)
@@ -758,7 +758,7 @@ def render_cover(p, target):
     d.polygon([(arrow_x-18, 450), (arrow_x+18, 450), (arrow_x, 475)], fill=gold)
 
     board = chess.Board(p["fen"])
-    left, top, size = 70, 515, 940
+    left, top, size = 30, 490, 1020
     cell = size // 8
     d.rectangle((left-9, top-9, left+size+9, top+size+9), fill=chocolate)
     for rank in range(7, -1, -1):
@@ -780,8 +780,11 @@ def render_cover(p, target):
         d.text((left+(file+0.5)*cell, top+size+12), "abcdefgh"[file],
                font=font(25, True), fill=chocolate, anchor="mt")
     for row in range(8):
-        d.text((43, top+(row+0.5)*cell), str(8-row),
+        d.text((12, top+(row+0.5)*cell), str(8-row),
                font=font(25, True), fill=chocolate, anchor="mm")
+    d.rounded_rectangle((90, 1640, 990, 1790), radius=28, fill=chocolate)
+    d.text((W//2, 1665), "COMMENT YOUR MOVE", font=font(38, True), fill=gold, anchor="mt")
+    d.text((W//2, 1725), "FOLLOW @MANIACHESSINDIA", font=font(28, True), fill=cream, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 
@@ -821,7 +824,7 @@ def render_reel(p, puzzle_image, target, folder):
 
     source = Image.open(puzzle_image).convert("RGB")
     board = source.crop((25, 471, 1015, 1460))  # include a–h and 1–8 coordinate labels
-    board.thumbnail((1040, 1040), Image.Resampling.LANCZOS)
+    board.thumbnail((1080, 1080), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
     logo = load_brand_logo().convert("RGBA")
@@ -830,7 +833,7 @@ def render_reel(p, puzzle_image, target, folder):
 
     # Board is enlarged and centered; no solution-arrow geometry is needed on the challenge Reel.
     bw, bh = board.size
-    bx, by = (W-bw)//2, 340 + (1040-bh)//2
+    bx, by = (W-bw)//2, 315 + (1080-bh)//2
 
     for frame_no in range(FPS * DURATION):
         t = frame_no / FPS
@@ -884,10 +887,10 @@ def render_reel(p, puzzle_image, target, folder):
             d.polygon([(arrow_x-13, arrow_y+7), (arrow_x+13, arrow_y+7),
                        (arrow_x, arrow_y+23)], fill=gold)
 
-        d.text((W//2, 1570), "ONLINEMANIA CHESS ACADEMY",
+        d.text((W//2, 1450), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
         # Enquiry contact is intentionally limited to the public puzzle challenge Reel.
-        d.text((W//2, 1615), "ENQUIRIES: 9884772891",
+        d.text((W//2, 1495), "ENQUIRIES: 9884772891",
                font=font(25, True), fill=chocolate, anchor="mt")
         frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=91, optimize=True)
     # Puzzle challenge Reels are intentionally silent: no move/capture/check sounds.
@@ -1170,13 +1173,8 @@ def render_solution_animation(p, target, folder):
         light = (chess.square_file(move.from_square)+chess.square_rank(move.from_square)) % 2 == 0
         tile = "#FFEFD6" if light else "#B88B61"
         ImageDraw.Draw(base).rectangle(square_box(move.from_square),fill=tile)
-        if board.is_capture(move):
-            cap_sq = move.to_square
-            if board.is_en_passant(move):
-                cap_sq = move.to_square - 8 if board.turn == chess.WHITE else move.to_square + 8
-            cap_light = (chess.square_file(cap_sq)+chess.square_rank(cap_sq)) % 2 == 0
-            ImageDraw.Draw(base).rectangle(square_box(cap_sq),
-                                           fill="#FFEFD6" if cap_light else "#B88B61")
+        # Keep any captured piece visible during the travel animation.
+        # The post-move board removes it only after the moving piece reaches the target.
         sprite = render_piece(piece_code(mover),100).convert("RGBA")
         x1,y1=xy(move.from_square); x2,y2=xy(move.to_square)
         # A subtle arrow remains behind the moving piece throughout the travel.
