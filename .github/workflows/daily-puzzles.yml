@@ -9,6 +9,7 @@ on:
     paths:
       - "scripts/generate_daily.py"
       - "scripts/test_daily_validation.py"
+      - "scripts/test_22_section_rotation.py"
       - ".github/workflows/daily-puzzles.yml"
 
 permissions:
@@ -81,7 +82,9 @@ jobs:
           python --version
 
       - name: Run puzzle category regression tests
-        run: python scripts/test_daily_validation.py
+        run: |
+          python scripts/test_daily_validation.py
+          python scripts/test_22_section_rotation.py
 
       - name: Generate and verify today's three puzzles
         env:
