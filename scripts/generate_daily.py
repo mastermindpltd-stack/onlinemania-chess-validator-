@@ -509,7 +509,7 @@ def render_solution_reveal(p, puzzle_image, target):
     # Exact public poster geometry from render_board(): board frame starts at
     # (96,501), squares at (105,510), with 870px board size.
     # Keep arrows, highlights and restored piece sprites on the true square centres.
-    left, top, size = 105, 510, 870
+    left, top, size = 75, 480, 930
     cell = size / 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
@@ -672,33 +672,33 @@ def render_solution_reveal(p, puzzle_image, target):
         coord_x = left + (file_idx + 0.5) * cell
         d.text((coord_x, 1371), file_label, font=font(18, True),
                fill="#351B0D", anchor="mt")
-    d.rounded_rectangle((48,1390,1032,1470), radius=20,
+    d.rounded_rectangle((48,1425,1032,1505), radius=20,
                         fill="#8E111B", outline="#F3B91B", width=3)
-    d.text((82,1430),"KEY MOVE",font=font(25,True),fill="#FFFFFF",anchor="lm")
-    d.text((995,1430),san,font=font(38,True),fill="#FFE5A6",anchor="rm")
+    d.text((82,1465),"KEY MOVE",font=font(25,True),fill="#FFFFFF",anchor="lm")
+    d.text((995,1465),san,font=font(38,True),fill="#FFE5A6",anchor="rm")
 
-    d.rounded_rectangle((48,1484,1032,1878), radius=22,
+    d.rounded_rectangle((48,1518,1032,1878), radius=22,
                         fill="#351B0D", outline="#B88B61", width=3)
     import textwrap
-    d.text((78,1500),"WHY IT WORKS",font=font(21,True),fill="#F3B91B",anchor="lt")
+    d.text((78,1532),"WHY IT WORKS",font=font(21,True),fill="#F3B91B",anchor="lt")
     wrapped = textwrap.wrap(reason, width=92) or [reason]
     if len(wrapped) > 2:
         raise RuntimeError(f"Reveal explanation does not fit without truncation: {p['id']}")
-    yy = 1530
+    yy = 1560
     for line in wrapped:
         d.text((78,yy),line,font=font(16,True),fill="#FFF1DF",anchor="lt")
         yy += 21
 
-    d.text((78,1577),"COMPLETE VERIFIED LINE",font=font(18,True),fill="#F3B91B",anchor="lt")
+    d.text((78,1602),"COMPLETE VERIFIED LINE",font=font(18,True),fill="#F3B91B",anchor="lt")
     san_wrapped = textwrap.wrap(move_line, width=108) or [move_line]
     if len(san_wrapped) > 2:
         raise RuntimeError(f"Complete SAN line needs a second reveal page: {p['id']}")
-    san_y = 1602
+    san_y = 1626
     for line in san_wrapped:
         d.text((78,san_y),line,font=font(15,True),fill="#FFF1DF",anchor="lt")
         san_y += 19
 
-    d.text((78,1648),"MOVE-BY-MOVE SQUARE EXPLANATION",font=font(18,True),fill="#F3B91B",anchor="lt")
+    d.text((78,1668),"MOVE-BY-MOVE SQUARE EXPLANATION",font=font(18,True),fill="#F3B91B",anchor="lt")
     # Two balanced columns; never silently truncate or overlap an explanation.
     split = (len(move_details)+1)//2
     columns = [move_details[:split], move_details[split:]]
@@ -715,16 +715,69 @@ def render_solution_reveal(p, puzzle_image, target):
                     f"Move explanation cannot fit legibly without clipping: {p['id']} / {entry}"
                 )
             for line_idx, entry_line in enumerate(entry_lines):
-                d.text((x,1678+row_idx*row_gap+line_idx*line_height),entry_line,
+                d.text((x,1695+row_idx*row_gap+line_idx*line_height),entry_line,
                        font=font(row_font,True),fill="#FFF1DF",anchor="lt")
-    d.text((W//2, 1880), "FOR ENQUIRY: 9884772891", font=font(30, True),
-           fill="#351B0D", anchor="mt")
     im.save(target,format="PNG",optimize=True)
     # Fail QA if any of the former green panel colours remain in the reveal footer.
     footer = im.crop((0,1370,W,H)).convert("RGB")
     forbidden = {(2,36,24),(5,42,30)}
     if any(pixel in forbidden for pixel in footer.getdata()):
         raise RuntimeError(f"Green reveal panel colour detected in {p['id']}")
+
+def render_cover(p, target):
+    """Minimal curiosity-first cover: one hook, a large board, no CTA or enquiry clutter."""
+    W, H = 1080, 1920
+    cream, chocolate, caramel, pale, gold = "#FFF1DF", "#351B0D", "#B88B61", "#FFEFD6", "#F3B91B"
+    im = Image.new("RGB", (W, H), cream)
+    d = ImageDraw.Draw(im)
+    logo = load_brand_logo().convert("RGBA")
+    logo.thumbnail((175, 78), Image.Resampling.LANCZOS)
+    im.paste(logo, (58, 48), logo)
+    d.text((W-58, 82), "@MANIACHESSINDIA", font=font(24, True),
+           fill=chocolate, anchor="rt")
+    hook_style, (hook_title, hook_support) = hook_content(p)
+    d.rounded_rectangle((65, 165, W-65, 365), radius=26, fill=chocolate,
+                        outline=gold, width=3)
+    import textwrap
+    title_lines = textwrap.wrap(hook_title, width=34) or [hook_title]
+    if len(title_lines) > 2:
+        raise RuntimeError(f"Cover hook needs a shorter hook: {hook_title}")
+    for idx, line in enumerate(title_lines):
+        d.text((W//2, 195+idx*58), line, font=font(43 if len(line)<31 else 36, True),
+               fill=cream, anchor="mt")
+    support_lines = textwrap.wrap(hook_support, width=48) or [hook_support]
+    if len(support_lines) > 2:
+        raise RuntimeError(f"Cover hook support needs a shorter line: {hook_support}")
+    for idx, line in enumerate(support_lines):
+        d.text((W//2, 315+idx*30), line, font=font(23, True),
+               fill="#E7CBA9", anchor="mt")
+    board = chess.Board(p["fen"])
+    left, top, size = 70, 515, 940
+    cell = size // 8
+    d.rectangle((left-9, top-9, left+size+9, top+size+9), fill=chocolate)
+    for rank in range(7, -1, -1):
+        for file in range(8):
+            x, y = left+file*cell, top+(7-rank)*cell
+            light = (rank+file) % 2 == 0
+            im.paste(Image.new("RGB", (cell, cell), pale if light else caramel), (x,y))
+            piece = board.piece_at(chess.square(file, rank))
+            if piece:
+                code = ("w" if piece.color else "b") + {
+                    chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
+                    chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
+                }[piece.piece_type]
+                sprite = render_piece(code, 108).convert("RGBA")
+                px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2
+                im.paste(sprite, (px,py), sprite)
+    d = ImageDraw.Draw(im)
+    for file in range(8):
+        d.text((left+(file+0.5)*cell, top+size+12), "abcdefgh"[file],
+               font=font(25, True), fill=chocolate, anchor="mt")
+    for row in range(8):
+        d.text((43, top+(row+0.5)*cell), str(8-row),
+               font=font(25, True), fill=chocolate, anchor="mm")
+    im.save(target, format="PNG", optimize=True)
+
 
 def render_reel(p, puzzle_image, target, folder):
     """Render a standalone 1080x1920, 24fps beige ONLINEMANIA challenge Reel.
@@ -761,26 +814,17 @@ def render_reel(p, puzzle_image, target, folder):
         hint_text = "HINT: SEARCH FOR A FORCING IDEA"
 
     source = Image.open(puzzle_image).convert("RGB")
-    board = source.crop((45, 490, 1005, 1445))
-    board.thumbnail((930, 930), Image.Resampling.LANCZOS)
+    board = source.crop((66, 471, 1014, 1420))
+    board.thumbnail((1040, 1040), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
     logo = load_brand_logo().convert("RGBA")
     logo.thumbnail((190, 84), Image.Resampling.LANCZOS)
     cream, chocolate, caramel, gold = "#FFF1DF", "#351B0D", "#B88B61", "#F3B91B"
 
-    # Board geometry for the hint arrow, aligned to the board crop above.
+    # Board is enlarged and centered; no solution-arrow geometry is needed on the challenge Reel.
     bw, bh = board.size
-    bx, by = (W-bw)//2, 465 + (930-bh)//2
-    crop_x, crop_y, scale = 45, 490, 930 / 960
-    grid_left = bx + (105 - crop_x) * scale
-    grid_top = by + (510 - crop_y) * scale
-    grid_size = 870 * scale
-    cell_px = grid_size / 8
-    def square_center(square):
-        file_no, rank_no = chess.square_file(square), chess.square_rank(square)
-        return (grid_left + (file_no + 0.5) * cell_px,
-                grid_top + (7 - rank_no + 0.5) * cell_px)
+    bx, by = (W-bw)//2, 340 + (1040-bh)//2
 
     for frame_no in range(FPS * DURATION):
         t = frame_no / FPS
@@ -794,8 +838,7 @@ def render_reel(p, puzzle_image, target, folder):
         d.line((58, 154, W-58, 154), fill=caramel, width=3)
         frame.paste(board, (bx, by))
         d = ImageDraw.Draw(frame)
-        d.rounded_rectangle((72, 450, W-72, 1410), radius=22,
-                            outline=caramel, width=5)
+        # Let the enlarged chessboard fill the central frame without a second inner border.
 
         if 0 <= t < 2:
             card_text = f"{section_display} • {side_to_play} TO PLAY"
@@ -835,10 +878,8 @@ def render_reel(p, puzzle_image, target, folder):
             d.polygon([(arrow_x-13, arrow_y+7), (arrow_x+13, arrow_y+7),
                        (arrow_x, arrow_y+23)], fill=gold)
 
-        d.text((W//2, 1750), "ONLINEMANIA CHESS ACADEMY",
+        d.text((W//2, 1765), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
-        d.text((W//2, 1810), "FOR ENQUIRY: 9884772891",
-               font=font(33, True), fill=chocolate, anchor="mt")
         frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=91, optimize=True)
     # Puzzle challenge Reels are intentionally silent: no move/capture/check sounds.
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
@@ -960,9 +1001,9 @@ def render_board(p, title, target):
     d.text((W//2, 405), banner_label, font=font(43, True), fill=gold, anchor="mt")
 
     # Large centered 8x8 board with the same alternating cream/caramel palette.
-    board_left, board_top, board_size = 105, 510, 870
+    board_left, board_top, board_size = 75, 480, 930
     cell = board_size // 8
-    d.rectangle((96, 501, 984, 1390), fill=chocolate)
+    d.rectangle((66, 471, 1014, 1420), fill=chocolate)
     for rank in range(7, -1, -1):
         for file in range(8):
             x = board_left + file*cell
@@ -990,7 +1031,7 @@ def render_board(p, title, target):
                font=coord_font, fill=chocolate, anchor="mt")
     for row in range(8):
         yy = board_top + row*cell + cell//2
-        d.text((73, yy), str(8-row), font=coord_font,
+        d.text((43, yy), str(8-row), font=coord_font,
                fill=chocolate, anchor="mm")
 
     # Bottom dark panel, separator text, cream comment CTA, and follow footer.
@@ -1005,10 +1046,8 @@ def render_board(p, title, target):
     d.text((W//2, 1690),
            "FOLLOW @MANIACHESSINDIA FOR DAILY CHESS PUZZLES",
            font=font(26, True), fill=cream, anchor="mt")
-    d.text((W//2, 1740), "SOLUTION REVEAL IN STORIES",
+    d.text((W//2, 1750), "SOLUTION REVEAL IN STORIES",
            font=font(24, True), fill=cream, anchor="mt")
-    d.text((W//2, 1795), "FOR ENQUIRY: 9884772891",
-           font=font(33, True), fill=gold, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
@@ -1034,7 +1073,7 @@ def render_solution_animation(p, target, folder):
     W, H, FPS = 1080, 1920, 24
     FRAMES_PER_MOVE = 18
     HOLD_FRAMES = 12
-    LEFT, TOP, SIZE = 105, 510, 870
+    LEFT, TOP, SIZE = 75, 480, 930
     CELL = SIZE / 8
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -1184,8 +1223,8 @@ def render_solution_animation(p, target, folder):
                   font=font(26,True),fill="#FFF1DF",anchor="mt")
     end_draw.text((W//2,1680),"FOLLOW @MANIACHESSINDIA",
                   font=font(30,True),fill="#FFF1DF",anchor="mt")
-    end_draw.text((W//2,1770),"FOR ENQUIRY: 9884772891",
-                  font=font(32,True),fill="#F3B91B",anchor="mt")
+    end_draw.text((W//2,1770),"@MANIACHESSINDIA",
+                  font=font(30,True),fill="#F3B91B",anchor="mt")
     for _ in range(48):  # 2-second closing hold at 24 FPS
         save_frame(end_im)
     silent_video = frames_dir / "solution_silent.mp4"
@@ -1243,7 +1282,7 @@ def write_pack(selected, engine_name):
             tmp = OUT / (p["id"] + "_challenge.png")
             render_board(p, title, tmp)
             cover = OUT / (p["id"] + "_cover.png")
-            shutil.copyfile(tmp, cover)
+            render_cover(p, cover)
             challenge = OUT / (p["id"] + "_challenge.mp4")
             render_reel(p, tmp, challenge, folder)
             solution = OUT / (p["id"] + "_solution.png")
