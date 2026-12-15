@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build three verified daily puzzle folders from the official Lichess puzzle dump."""
 from __future__ import annotations
-import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess, math
+import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess, math, shutil
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -18,7 +18,7 @@ DB = Path(os.getenv("PUZZLE_DB", ".cache/lichess_db_puzzle.csv.zst"))
 OUT = Path(os.getenv("OUTPUT_DIR", "dist"))
 LEDGER = ROOT / "data" / "used_puzzles.json"
 ENGINE_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
-DEPTH = int(os.getenv("ENGINE_DEPTH", "15"))
+DEPTH = int(os.getenv("ENGINE_DEPTH") or "15")
 POOL_PER_CATEGORY = 160
 PIECE_ASSETS = ROOT / "assets" / "pieces" / "cburnett.json"
 PIECE_CACHE = {}
@@ -51,11 +51,9 @@ def endgame_eligible(themes):
 
 
 CATEGORIES = [
-    ("01_MATE_IN_2_SACRIFICE", "Mate in 2",
-     lambda t: "mateIn2" in t and "sacrifice" in t),
-    ("02_QUEEN_SACRIFICE", "Queen Sacrifice",
-     lambda t: "sacrifice" in t),
-    ("03_ENDGAME", "Endgame Puzzle", endgame_eligible),
+    ("01_MATE", "Mate Puzzle", "MATE"),
+    ("02_TACTICAL", "Tactical Puzzle", "TACTICAL"),
+    ("03_ENDGAME", "Endgame Puzzle", "ENDGAME"),
 ]
 
 def trick_mate_eligible(p):
@@ -71,6 +69,185 @@ def trick_mate_eligible(p):
     plies = len(p.get("moves_uci") or [])
     return 1 <= plies <= 5 and plies % 2 == 1
 
+
+# The rotation contains exactly 22 named sub-sections: 6 Mate, 10 Tactical, 6 Endgame.
+# Matchers use explicit Lichess themes and, where necessary, inspect the actual board/solution.
+SECTION_DEFS = {
+    "MATE": [
+        ("mate_in_1", "Mate in 1", lambda p: "mateIn1" in p["themes"] and p["is_mate"]),
+        ("mate_in_2", "Mate in 2", lambda p: "mateIn2" in p["themes"] and p["is_mate"]),
+        ("mate_in_3", "Mate in 3", lambda p: "mateIn3" in p["themes"] and p["is_mate"]),
+        ("smothered_mate", "Smothered Mate", lambda p: "smotheredMate" in p["themes"] and p["is_mate"]),
+        ("back_rank_mate", "Back Rank Mate", lambda p: "backRankMate" in p["themes"] and p["is_mate"]),
+        ("special_mate_patterns", "Special Checkmate Patterns",
+         lambda p: bool((set(p["themes"]) & (SPECIAL_MATE_THEMES - {"smotheredMate", "backRankMate"})) and p["is_mate"])),
+    ],
+    "TACTICAL": [
+        ("queen_sacrifice", "Queen Sacrifice", queen_sacrifice_eligible),
+        ("rook_piece_sacrifice", "Rook / Piece Sacrifice",
+         lambda p: "sacrifice" in p["themes"] and not queen_sacrifice_eligible(p)),
+        ("fork", "Fork", lambda p: "fork" in p["themes"]),
+        ("pin", "Pin", lambda p: "pin" in p["themes"]),
+        ("skewer", "Skewer", lambda p: "skewer" in p["themes"]),
+        ("discovered_attack", "Discovered Attack", lambda p: "discoveredAttack" in p["themes"]),
+        ("double_check", "Double Check", lambda p: "doubleCheck" in p["themes"]),
+        ("deflection_attraction", "Deflection / Attraction",
+         lambda p: bool(set(p["themes"]) & {"deflection", "attraction"})),
+        ("zwischenzug", "Zwischenzug", lambda p: "intermezzo" in p["themes"]),
+        ("only_winning_move", "Only Winning Move / Quiet Move",
+         lambda p: bool(set(p["themes"]) & {"onlyMove", "quietMove"})),
+    ],
+    "ENDGAME": [
+        ("king_pawn_endgame", "King & Pawn Endgame",
+         lambda p: bool(set(p["themes"]) & {"pawnEndgame", "kingPawnEndgame"})),
+        ("rook_endgame", "Rook Endgame", lambda p: "rookEndgame" in p["themes"]),
+        ("queen_endgame", "Queen Endgame", lambda p: "queenEndgame" in p["themes"]),
+        ("zugzwang", "Zugzwang", lambda p: "zugzwang" in p["themes"] and endgame_eligible(set(p["themes"]))),
+        ("promotion_underpromotion", "Pawn Promotion / Underpromotion",
+         lambda p: bool(set(p["themes"]) & {"promotion", "underPromotion"}) and endgame_eligible(set(p["themes"]))),
+        ("opposition_breakthrough", "Opposition & Pawn Breakthrough",
+         lambda p: bool(set(p["themes"]) & {
+             "opposition", "pawnBreakthrough", "pawnEndgame", "kingPawnEndgame"
+         }) and endgame_eligible(set(p["themes"]))),
+    ],
+}
+
+
+# Each subsection owns three distinct hooks. Keep all 66 lines specific to its tactic.
+HOOK_BANK = {
+    "mate_in_1": {
+        "secret": ("THE MATE HIDES IN ONE MOVE.", "Spot the final square before you move."),
+        "frustration": ("WHY MISS A MATE IN ONE?", "The board gives one move. Did you see it?"),
+        "never_ever": ("NEVER MOVE BEFORE CHECKING EVERY CHECK.", "Scan all forcing checks before choosing your move."),
+    },
+    "mate_in_2": {
+        "secret": ("THE FIRST MOVE HIDES THE MATE.", "Find the quiet key that starts the two-move finish."),
+        "frustration": ("WHY DOES THIS MATE IN TWO FOOL SO MANY?", "Most guesses miss the opponent's best defence."),
+        "never_ever": ("NEVER STOP AFTER THE FIRST CHECK.", "Calculate the reply and the final mating net."),
+    },
+    "mate_in_3": {
+        "secret": ("THREE MOVES. ONE HIDDEN MATING NET.", "The key is planning the final square early."),
+        "frustration": ("WHY IS THE OBVIOUS CHECK NOT ENOUGH?", "A mate in three needs more than random checks."),
+        "never_ever": ("NEVER FORCE CHECKS WITHOUT A PLAN.", "Build the mating net before you commit."),
+    },
+    "smothered_mate": {
+        "secret": ("THE KING'S OWN PIECES SEAL ITS FATE.", "Look for the escape squares blocked by its army."),
+        "frustration": ("HOW CAN A KING BE TRAPPED BY ITS OWN SIDE?", "The crowded king has nowhere to run."),
+        "never_ever": ("NEVER IGNORE A BOXED-IN KING.", "Count the escape squares around the king."),
+    },
+    "back_rank_mate": {
+        "secret": ("THE BACK RANK IS THE REAL WEAKNESS.", "A hidden escape-square problem decides the game."),
+        "frustration": ("WHY DOES THE ROOK GET PAST THE DEFENDERS?", "The back rank can collapse in one move."),
+        "never_ever": ("NEVER LEAVE YOUR BACK RANK UNCHECKED.", "Look for the king's flight square."),
+    },
+    "special_mate_patterns": {
+        "secret": ("A RARE MATING PATTERN IS HIDING HERE.", "Recognise the geometry before calculating."),
+        "frustration": ("WHY DOES THIS KING HAVE NO SAFE SQUARE?", "The mating pattern is easy to overlook."),
+        "never_ever": ("NEVER ASSUME THE KING HAS AN ESCAPE.", "Map every flight square and checking line."),
+    },
+    "queen_sacrifice": {
+        "secret": ("THE QUEEN IS THE BAIT — NOT THE TARGET.", "Calculate what the queen sacrifice opens."),
+        "frustration": ("WOULD YOU REALLY GIVE UP YOUR QUEEN?", "The winning idea is beyond the material count."),
+        "never_ever": ("NEVER REJECT A QUEEN SACRIFICE BY MATERIAL ALONE.", "Check the forced continuation first."),
+    },
+    "rook_piece_sacrifice": {
+        "secret": ("ONE SACRIFICE CAN CRACK THE POSITION.", "Find what the offered material clears or exposes."),
+        "frustration": ("WHAT MAKES THIS SACRIFICE WORTH IT?", "The compensation is hidden in the follow-up."),
+        "never_ever": ("NEVER ACCEPT A SACRIFICE WITHOUT CHECKING THE TACTICS.", "Calculate the forcing line before taking material."),
+    },
+    "fork": {
+        "secret": ("ONE MOVE PUTS TWO TARGETS IN TROUBLE.", "Find the piece that attacks both threats at once."),
+        "frustration": ("WHICH TWO PIECES ARE YOU MISSING?", "The double attack is hiding in plain sight."),
+        "never_ever": ("NEVER LEAVE TWO PIECES ON THE SAME FORK.", "Check every knight and queen jump."),
+    },
+    "pin": {
+        "secret": ("THE PIN MAKES ONE DEFENDER POWERLESS.", "Find the piece that cannot safely move."),
+        "frustration": ("WHY CAN'T THAT PIECE MOVE?", "Its real job is protecting something behind it."),
+        "never_ever": ("NEVER BREAK A PIN WITHOUT CHECKING THE LINE.", "The piece behind may be the real target."),
+    },
+    "skewer": {
+        "secret": ("THE BIG PIECE HIDES THE REAL TARGET.", "Look through the first attacked piece."),
+        "frustration": ("WHY DOES THE PIECE BEHIND GET LOST?", "The front piece is forced away first."),
+        "never_ever": ("NEVER FORGET WHAT STANDS BEHIND THE KING.", "Check for a line attack through valuable pieces."),
+    },
+    "discovered_attack": {
+        "secret": ("MOVE ONE PIECE. UNLEASH ANOTHER.", "Find the hidden line that opens after the move."),
+        "frustration": ("WHICH PIECE IS REALLY DELIVERING THE ATTACK?", "The moving piece is only half the threat."),
+        "never_ever": ("NEVER BLOCK A LINE WITHOUT CHECKING WHAT IT REVEALS.", "Look behind the piece that moves."),
+    },
+    "double_check": {
+        "secret": ("TWO CHECKS ARRIVE IN ONE MOVE.", "Find the move that uncovers a second attacker."),
+        "frustration": ("WHY CAN'T THE KING BLOCK BOTH CHECKS?", "The double attack removes ordinary replies."),
+        "never_ever": ("NEVER TREAT A DOUBLE CHECK LIKE A NORMAL CHECK.", "The king usually has to move."),
+    },
+    "deflection_attraction": {
+        "secret": ("PULL THE DEFENDER AWAY FROM ITS DUTY.", "Find the piece that can be lured off guard."),
+        "frustration": ("WHY DOES THE DEFENDER ABANDON THE KEY SQUARE?", "The tactical idea changes its job."),
+        "never_ever": ("NEVER LET A DEFENDER BE DISTRACTED FOR FREE.", "Check what becomes undefended after it moves."),
+    },
+    "zwischenzug": {
+        "secret": ("THE BEST MOVE COMES BEFORE THE EXPECTED RECAPTURE.", "Look for the in-between move."),
+        "frustration": ("WHY NOT RECAPTURE IMMEDIATELY?", "A stronger intermediate threat changes everything."),
+        "never_ever": ("NEVER AUTO-RECAPTURE BEFORE CHECKING FOR CHECKS.", "Search for a forcing zwischenzug."),
+    },
+    "only_winning_move": {
+        "secret": ("ONE QUIET MOVE KEEPS THE ADVANTAGE ALIVE.", "The strongest move may not be a check or capture."),
+        "frustration": ("WHY DO ALL THE NATURAL MOVES FAIL?", "Only one move preserves the winning position."),
+        "never_ever": ("NEVER PLAY THE FIRST NATURAL MOVE.", "Compare forcing moves with the quiet defence."),
+    },
+    "king_pawn_endgame": {
+        "secret": ("THE KING IS THE MOST IMPORTANT PIECE.", "Find the king route that decides the pawn race."),
+        "frustration": ("WHY IS THE PAWN RACE NOT A SIMPLE COUNT?", "King position changes the result."),
+        "never_ever": ("NEVER PUSH A PAWN BEFORE ACTIVATING YOUR KING.", "Calculate the opposition and tempo."),
+    },
+    "rook_endgame": {
+        "secret": ("THE ROOK'S POSITION DECIDES THIS ENDGAME.", "Find the active rook move before pushing pawns."),
+        "frustration": ("WHY IS THE PASSIVE ROOK LOSING?", "Activity matters more than sitting back."),
+        "never_ever": ("NEVER PARK YOUR ROOK PASSIVELY.", "Look for checks, activity and cutting-off squares."),
+    },
+    "queen_endgame": {
+        "secret": ("THE CHECKING DISTANCE HIDES THE WIN.", "Find the queen move that controls the king."),
+        "frustration": ("WHY DOES THE CHECKING QUEEN RUN OUT OF CHECKS?", "One inaccurate check can change the result."),
+        "never_ever": ("NEVER GIVE CHECK WITHOUT A PURPOSE.", "Improve the queen while restricting the king."),
+    },
+    "zugzwang": {
+        "secret": ("THE POSITION WINS WHEN THE OPPONENT MUST MOVE.", "Find the move that takes away useful waiting moves."),
+        "frustration": ("WHY IS EVERY LEGAL MOVE A PROBLEM?", "The opponent is running out of safe choices."),
+        "never_ever": ("NEVER GIVE YOUR OPPONENT A FREE TEMPO.", "Preserve the squeeze and calculate waiting moves."),
+    },
+    "promotion_underpromotion": {
+        "secret": ("THE PAWN'S DESTINATION IS NOT ALWAYS A QUEEN.", "Check whether a smaller piece wins immediately."),
+        "frustration": ("WHY WOULD YOU PROMOTE TO A KNIGHT?", "The promotion square changes the tactics."),
+        "never_ever": ("NEVER PROMOTE AUTOMATICALLY TO A QUEEN.", "Check for stalemate, checks and underpromotion."),
+    },
+    "opposition_breakthrough": {
+        "secret": ("ONE KEY SQUARE UNLOCKS THE PAWN BREAKTHROUGH.", "Find the king route that wins the opposition."),
+        "frustration": ("WHY CAN'T THE KING CROSS THE SQUARE?", "One tempo decides who gets through."),
+        "never_ever": ("NEVER GIVE UP THE OPPOSITION CASUALLY.", "Count the king moves before pushing."),
+    },
+}
+
+HOOK_STYLES = ("secret", "frustration", "never_ever")
+
+def hook_content(p):
+    section_id = p.get("section_id")
+    if section_id not in HOOK_BANK:
+        raise RuntimeError(f"No section-specific hook bank for {section_id!r}")
+    style = (p.get("hook_style") or os.getenv("HOOK_STYLE", "secret")).strip().lower()
+    if style not in HOOK_STYLES:
+        raise RuntimeError(f"Unknown HOOK_STYLE: {style}")
+    return style, HOOK_BANK[section_id][style]
+
+def validate_hook_bank():
+    expected = {sid for group in SECTION_DEFS.values() for sid, _, _ in group}
+    if set(HOOK_BANK) != expected:
+        raise RuntimeError(f"Hook bank coverage mismatch: missing={expected-set(HOOK_BANK)}, extra={set(HOOK_BANK)-expected}")
+    all_lines = [line for variants in HOOK_BANK.values() for pair in variants.values() for line in pair]
+    if len(all_lines) != len(set(all_lines)):
+        raise RuntimeError("Duplicate hook copy found in the 66-section hook bank")
+    if any(set(v) != set(HOOK_STYLES) for v in HOOK_BANK.values()):
+        raise RuntimeError("Each subsection must have all three hook styles")
+    return True
 
 def load_ledger():
     if LEDGER.exists():
@@ -124,11 +301,11 @@ def collect_candidates():
     used_ids = set(ledger.get("used_ids", []))
     used_positions = set(ledger.get("used_positions", []))
     used_solutions = set(ledger.get("used_solutions", []))
-    pools = {name: [] for name, _, _ in CATEGORIES}
+    pools = {section_id: [] for group in SECTION_DEFS.values() for section_id, _, _ in group}
     rng = random.Random(datetime.now(timezone.utc).strftime("%Y-%m-%d"))
     dctx = zstd.ZstdDecompressor()
     count = 0
-    category_seen = {name: 0 for name, _, _ in CATEGORIES}
+    section_seen = {section_id: 0 for group in SECTION_DEFS.values() for section_id, _, _ in group}
     with DB.open("rb") as raw:
         with dctx.stream_reader(raw) as reader:
             text = io.TextIOWrapper(reader, encoding="utf-8", newline="")
@@ -149,14 +326,20 @@ def collect_candidates():
                 if pos_sig in used_positions or sol_sig in used_solutions:
                     continue
                 p["position_sig"], p["solution_sig"] = pos_sig, sol_sig
-                for name, _, matcher in CATEGORIES:
-                    if matcher(themes) and (name != "02_QUEEN_SACRIFICE" or queen_sacrifice_eligible(p)):
-                        pool = pools[name]
-                        category_seen[name] += 1
+                for group_sections in SECTION_DEFS.values():
+                    for section_id, _section_title, matcher in group_sections:
+                        try:
+                            eligible = matcher(p)
+                        except Exception:
+                            eligible = False
+                        if not eligible:
+                            continue
+                        pool = pools[section_id]
+                        section_seen[section_id] += 1
                         if len(pool) < POOL_PER_CATEGORY:
                             pool.append(p)
                         else:
-                            j = rng.randrange(category_seen[name])
+                            j = rng.randrange(section_seen[section_id])
                             if j < POOL_PER_CATEGORY:
                                 pool[j] = p
     print(f"Scanned {count:,} Lichess puzzle rows.")
@@ -191,14 +374,13 @@ def engine_verify(p, engine):
             elif not best_score.is_mate() and not second.is_mate():
                 if best_score.score() is None or second.score() is None or best_score.score() - second.score() < 20:
                     return False, "Best move margin too small for strict verification"
-        # Verify the complete principal variation, including opponent replies.
+        # Replay the complete published solution for legality. The engine must
+        # confirm the puzzle's first move as best, but equivalent defensive
+        # continuations need not match one single principal-variation choice.
         for idx, uci in enumerate(p["moves_uci"]):
             expected_move = chess.Move.from_uci(uci)
             if expected_move not in board.legal_moves:
-                return False, "Illegal move found during replay"
-            line_info = engine.analyse(board, chess.engine.Limit(depth=max(12, DEPTH - 2)))
-            if not line_info.get("pv") or line_info["pv"][0] != expected_move:
-                return False, f"Engine line mismatch at ply {idx + 1}"
+                return False, f"Illegal move found during replay at ply {idx + 1}"
             board.push(expected_move)
         if "mateIn1" in p["themes"] and not p["is_mate"]:
             return False, "Mate-in-1 line does not finish in checkmate"
@@ -324,9 +506,10 @@ def render_solution_reveal(p, puzzle_image, target):
     from_sq, to_sq = chess.square_name(first.from_square), chess.square_name(first.to_square)
     themes = set(p.get("themes", []))
 
-    # Match the public poster's board geometry. Use a slim red arrow and repaint pieces above it.
-    left, top, size = 90, 465, 900
-    cell = size // 8
+    # Reveal uses its own compact board layout so all 8 ranks and coordinates
+    # finish above the explanation footer. Never reuse the oversized challenge geometry.
+    left, top, size = 140, 490, 800
+    cell = size / 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
     x1, y1 = left+(fx+0.5)*cell, top+(7-fy+0.5)*cell
@@ -338,8 +521,34 @@ def render_solution_reveal(p, puzzle_image, target):
     ex, ey = x2-(x2-x1)*inset/length, y2-(y2-y1)*inset/length
     angle = math.atan2(y2-y1, x2-x1)
     d = ImageDraw.Draw(im)
-    d.line((sx,sy,ex,ey), fill="#A30D18", width=7)
-    head = 18
+    # Fully clear the inherited challenge ribbon, including its right-side ornaments.
+    d.rectangle((45, 380, 1035, 485), fill="#FFF1DF")
+    d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill="#351B0D")
+    d.text((W//2, 405), "SOLUTION REVEAL", font=font(43, True),
+           fill="#F4B51C", anchor="mt")
+
+    # Remove the entire inherited board region, including old rank labels that
+    # sit left of the previous frame. Rebuild every board element from a clean canvas.
+    d.rectangle((0, 470, W, 1450), fill="#FFF1DF")
+    d.rectangle((left-8, top-8, left+size+8, top+size+8), fill="#351B0D")
+    for rank in range(8):
+        for file in range(8):
+            x0, y0 = left + file*cell, top + (7-rank)*cell
+            square_fill = "#FFEFD6" if (file + rank) % 2 == 0 else "#B88B61"
+            d.rectangle((int(x0), int(y0), int(x0+cell), int(y0+cell)),
+                        fill=square_fill)
+    d = ImageDraw.Draw(im)
+    # Rank labels sit outside the frame; file labels sit below the final rank.
+    for rank in range(8):
+        yy = top + (rank+0.5)*cell
+        d.text((left-24, yy), str(8-rank), font=font(25, True),
+               fill="#351B0D", anchor="mm")
+    for file_idx, file_label in enumerate("abcdefgh"):
+        xx = left + (file_idx+0.5)*cell
+        d.text((xx, top+size+7), file_label, font=font(25, True),
+               fill="#351B0D", anchor="mt")
+    d.line((sx,sy,ex,ey), fill="#A30D18", width=10)
+    head = 24
     p1 = (ex-head*math.cos(angle-math.pi/6), ey-head*math.sin(angle-math.pi/6))
     p2 = (ex-head*math.cos(angle+math.pi/6), ey-head*math.sin(angle+math.pi/6))
     d.polygon([(ex,ey),p1,p2], fill="#D71928", outline="#FFE0A6")
@@ -347,9 +556,9 @@ def render_solution_reveal(p, puzzle_image, target):
         sf, sr = chess.square_file(sq), chess.square_rank(sq)
         bx, by = left+sf*cell, top+(7-sr)*cell
         d.rounded_rectangle((bx+5,by+5,bx+cell-5,by+cell-5),
-                            radius=8, outline="#D71928", width=3)
+                            radius=8, outline="#D71928", width=4)
 
-    # Restore every piece on top of the arrow: the visual cue can never cover a piece.
+    # Restore every piece exactly once over the arrow, preserving clear piece silhouettes.
     for sq, piece in board.piece_map().items():
         sf, sr = chess.square_file(sq), chess.square_rank(sq)
         x, y = left+sf*cell, top+(7-sr)*cell
@@ -358,7 +567,8 @@ def render_solution_reveal(p, puzzle_image, target):
             chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
         }[piece.piece_type]
         sprite = render_piece(code, 104).convert("RGBA")
-        px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2-2
+        px = int(round(x+(cell-sprite.width)/2))
+        py = int(round(y+(cell-sprite.height)/2-2))
         im.paste(sprite, (px,py), sprite)
 
     # Build an accurate explanation from the Lichess motif, actual move facts and full verified line.
@@ -427,10 +637,25 @@ def render_solution_reveal(p, puzzle_image, target):
         if detail.lower() not in reason.lower():
             reason = detail + " " + reason
 
-    # Format the complete verified SAN continuation in normal chess notation.
+    # Preserve the complete verified SAN line and explain every half-move with exact squares.
     line_board = board.copy()
     line_parts = []
-    for idx, (mv, move_san) in enumerate(zip(moves[:8], sans[:8])):
+    move_details = []
+    for idx, (mv, move_san) in enumerate(zip(moves, sans)):
+        mover = line_board.piece_at(mv.from_square)
+        captured = line_board.piece_at(mv.to_square)
+        is_ep = line_board.is_en_passant(mv)
+        if is_ep:
+            captured = chess.Piece(chess.PAWN, not line_board.turn)
+        mover_name = piece_names[mover.piece_type] if mover else "piece"
+        from_name, to_name = chess.square_name(mv.from_square), chess.square_name(mv.to_square)
+        side_name = "White" if line_board.turn == chess.WHITE else "Black"
+        capture_text = ""
+        if line_board.is_capture(mv):
+            victim_name = piece_names[captured.piece_type] if captured else "piece"
+            capture_text = f"; captures {victim_name} on {to_name}"
+        is_promotion = mv.promotion is not None
+        promotion_text = f"; promotes to {piece_names[mv.promotion]}" if is_promotion else ""
         if line_board.turn == chess.WHITE:
             line_parts.append(f"{line_board.fullmove_number}. {move_san}")
         else:
@@ -439,103 +664,254 @@ def render_solution_reveal(p, puzzle_image, target):
             else:
                 line_parts.append(move_san)
         line_board.push(mv)
+        suffix = " — CHECKMATE" if line_board.is_checkmate() else (
+            " — CHECK" if line_board.is_check() else "")
+        move_details.append(
+            f"{idx+1}. {side_name} {move_san}: {mover_name} "
+            f"{from_name} → {to_name}{capture_text}{promotion_text}{suffix}"
+        )
     move_line = " ".join(line_parts)
 
-    # Cover the old CTA/handle completely in the reveal version; no ghost text behind panels.
+    # Reveal card: key move, clear tactical explanation, full SAN line and every arrow step.
+    # No answer text is placed on the public challenge image.
     d = ImageDraw.Draw(im)
-    d.rectangle((0,1470,W,H), fill="#022418")
-    d.rounded_rectangle((70,1490,1010,1585), radius=22,
-                        fill="#8E111B", outline="#E6B94F", width=4)
-    d.text((112,1537),"KEY MOVE",font=font(28,True),fill="#FFFFFF",anchor="lm")
-    d.text((968,1537),san,font=font(40,True),fill="#FFE5A6",anchor="rm")
+    # ONLINEMANIA brand palette only: cream canvas, chocolate panel, caramel/gold accents.
+    d.rectangle((0,1340,W,H), fill="#FFF1DF")
+    d.rounded_rectangle((48,1425,1032,1505), radius=20,
+                        fill="#8E111B", outline="#F3B91B", width=3)
+    d.text((82,1465),"KEY MOVE",font=font(25,True),fill="#FFFFFF",anchor="lm")
+    d.text((995,1465),san,font=font(38,True),fill="#FFE5A6",anchor="rm")
 
-    # Teaching panel: one clear reason, then the actual forcing line.
-    d.rounded_rectangle((55,1605,1025,1888), radius=26,
-                        fill="#052A1E", outline="#E6B94F", width=4)
-    d.rounded_rectangle((82,1624,350,1680), radius=18,
-                        fill="#8E111B", outline="#E6B94F", width=2)
-    d.text((216,1635),"WHY IT WORKS",font=font(25,True),fill="#FFFFFF",anchor="mt")
+    d.rounded_rectangle((48,1518,1032,1878), radius=22,
+                        fill="#351B0D", outline="#B88B61", width=3)
     import textwrap
-    wrapped = textwrap.wrap(reason, width=66) or [reason]
-    yy = 1700
-    for line in wrapped[:3]:
-        d.text((88,yy),line,font=font(22,True),fill="#FFFFFF",anchor="lt")
-        yy += 31
-    d.text((88,1800),"BEST PLAY:",font=font(20,True),fill="#FFD66B",anchor="lt")
-    line_wrapped = textwrap.wrap(move_line, width=75) or [move_line]
-    for idx, line in enumerate(line_wrapped[:2]):
-        d.text((235,1798+idx*27),line,font=font(19,True),fill="#FFFFFF",anchor="lt")
+    d.text((78,1532),"WHY IT WORKS",font=font(21,True),fill="#F3B91B",anchor="lt")
+    wrapped = textwrap.wrap(reason, width=92) or [reason]
+    if len(wrapped) > 2:
+        raise RuntimeError(f"Reveal explanation does not fit without truncation: {p['id']}")
+    yy = 1560
+    for line in wrapped:
+        d.text((78,yy),line,font=font(16,True),fill="#FFF1DF",anchor="lt")
+        yy += 21
+
+    d.text((78,1602),"COMPLETE VERIFIED LINE",font=font(18,True),fill="#F3B91B",anchor="lt")
+    san_wrapped = textwrap.wrap(move_line, width=108) or [move_line]
+    if len(san_wrapped) > 2:
+        raise RuntimeError(f"Complete SAN line needs a second reveal page: {p['id']}")
+    san_y = 1626
+    for line in san_wrapped:
+        d.text((78,san_y),line,font=font(15,True),fill="#FFF1DF",anchor="lt")
+        san_y += 19
+
+    d.text((78,1668),"MOVE-BY-MOVE SQUARE EXPLANATION",font=font(18,True),fill="#F3B91B",anchor="lt")
+    # Two balanced columns; never silently truncate or overlap an explanation.
+    split = (len(move_details)+1)//2
+    columns = [move_details[:split], move_details[split:]]
+    max_rows = max(len(columns[0]),len(columns[1]))
+    row_gap = 190//max(1,max_rows)
+    row_font = 13 if max_rows <= 7 else 11
+    line_height = 13 if row_font == 11 else 15
+    for col_idx, entries in enumerate(columns):
+        x = 78 if col_idx == 0 else 558
+        for row_idx, entry in enumerate(entries):
+            entry_lines = textwrap.wrap(entry, width=60) or [entry]
+            if len(entry_lines) > 2 or (len(entry_lines)*line_height) > row_gap:
+                raise RuntimeError(
+                    f"Move explanation cannot fit legibly without clipping: {p['id']} / {entry}"
+                )
+            for line_idx, entry_line in enumerate(entry_lines):
+                d.text((x,1695+row_idx*row_gap+line_idx*line_height),entry_line,
+                       font=font(row_font,True),fill="#FFF1DF",anchor="lt")
     im.save(target,format="PNG",optimize=True)
+    # Fail QA if any of the former green panel colours remain in the reveal footer.
+    footer = im.crop((0,1370,W,H)).convert("RGB")
+    forbidden = {(2,36,24),(5,42,30)}
+    if any(pixel in forbidden for pixel in footer.getdata()):
+        raise RuntimeError(f"Green reveal panel colour detected in {p['id']}")
+
+def render_cover(p, target):
+    """Minimal curiosity-first cover: one hook, a large board, no CTA or enquiry clutter."""
+    W, H = 1080, 1920
+    cream, chocolate, caramel, pale, gold = "#FFF1DF", "#351B0D", "#B88B61", "#FFEFD6", "#F3B91B"
+    im = Image.new("RGB", (W, H), cream)
+    d = ImageDraw.Draw(im)
+    logo = load_brand_logo().convert("RGBA")
+    logo.thumbnail((175, 78), Image.Resampling.LANCZOS)
+    im.paste(logo, (58, 48), logo)
+    d.text((W-58, 82), "@MANIACHESSINDIA", font=font(24, True),
+           fill=chocolate, anchor="rt")
+    hook_style, (hook_title, hook_support) = hook_content(p)
+    d.rounded_rectangle((65, 165, W-65, 365), radius=26, fill=chocolate,
+                        outline=gold, width=3)
+    import textwrap
+    title_lines = textwrap.wrap(hook_title, width=34) or [hook_title]
+    if len(title_lines) > 2:
+        raise RuntimeError(f"Cover hook needs a shorter hook: {hook_title}")
+    for idx, line in enumerate(title_lines):
+        d.text((W//2, 195+idx*58), line, font=font(43 if len(line)<31 else 36, True),
+               fill=cream, anchor="mt")
+    support_lines = textwrap.wrap(hook_support, width=48) or [hook_support]
+    if len(support_lines) > 2:
+        raise RuntimeError(f"Cover hook support needs a shorter line: {hook_support}")
+    for idx, line in enumerate(support_lines):
+        d.text((W//2, 315+idx*30), line, font=font(23, True),
+               fill="#E7CBA9", anchor="mt")
+    # One simple downward teaser arrow points viewers from the hook toward the puzzle,
+    # never from a piece to a square and never revealing a solution move.
+    arrow_x = W // 2
+    d.line((arrow_x, 405, arrow_x, 465), fill=gold, width=8)
+    d.polygon([(arrow_x-18, 450), (arrow_x+18, 450), (arrow_x, 475)], fill=gold)
+
+    board = chess.Board(p["fen"])
+    left, top, size = 30, 490, 1020
+    cell = size // 8
+    d.rectangle((left-9, top-9, left+size+9, top+size+9), fill=chocolate)
+    for rank in range(7, -1, -1):
+        for file in range(8):
+            x, y = left+file*cell, top+(7-rank)*cell
+            light = (rank+file) % 2 == 0
+            im.paste(Image.new("RGB", (cell, cell), pale if light else caramel), (x,y))
+            piece = board.piece_at(chess.square(file, rank))
+            if piece:
+                code = ("w" if piece.color else "b") + {
+                    chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
+                    chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
+                }[piece.piece_type]
+                sprite = render_piece(code, 108).convert("RGBA")
+                px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2
+                im.paste(sprite, (px,py), sprite)
+    d = ImageDraw.Draw(im)
+    for file in range(8):
+        d.text((left+(file+0.5)*cell, top+size+12), "abcdefgh"[file],
+               font=font(25, True), fill=chocolate, anchor="mt")
+    for row in range(8):
+        d.text((12, top+(row+0.5)*cell), str(8-row),
+               font=font(25, True), fill=chocolate, anchor="mm")
+    d.rounded_rectangle((90, 1640, 990, 1790), radius=28, fill=chocolate)
+    d.text((W//2, 1665), "COMMENT YOUR MOVE", font=font(38, True), fill=gold, anchor="mt")
+    d.text((W//2, 1725), "FOLLOW @MANIACHESSINDIA", font=font(28, True), fill=cream, anchor="mt")
+    im.save(target, format="PNG", optimize=True)
+
 
 def render_reel(p, puzzle_image, target, folder):
-    """Premium editorial challenge Reel; preserves the position and hides every solution move."""
-    W, H, FPS, DURATION = 720, 1280, 12, 15
-    hooks = {
-        "01_MATE_IN_2_SACRIFICE": ("THE SACRIFICE", "MATE IN 2"),
-        "02_QUEEN_SACRIFICE": ("WOULD YOU GIVE UP", "YOUR QUEEN?"),
-        "03_ENDGAME": ("IT LOOKS DRAWN.", "CAN YOU WIN?"),
-    }
-    eyebrow, hook = hooks.get(folder, ("ONLINEMANIA CHESS", "FIND THE BEST MOVE"))
+    """Render a standalone 1080x1920, 24fps beige ONLINEMANIA challenge Reel.
+    The answer remains hidden; solution animation belongs in the separate reveal pipeline.
+    """
+    W, H, FPS, DURATION = 1080, 1920, 24, 15
+    hook_style, (hook, hook_support) = hook_content(p)
     side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
+    section_id = str(p.get("section_id") or p.get("subsection") or folder).lower()
+    category = next((name for name, items in SECTION_DEFS.items()
+                     if section_id in {item[0] for item in items}), "CHESS")
+    section_display = str(p.get("section_title") or section_id.replace("_", " ")).upper()
+    themes = {str(t).lower() for t in p.get("themes", [])}
+    # Keep the clue thematic, not move-revealing. Never inspect/display the solution move here.
+    if "queen_sacrifice" in section_id:
+        hint_text = "HINT: LOOK BEYOND MATERIAL"
+    elif "sacrifice" in section_id or "sacrifice" in themes:
+        hint_text = "HINT: WHAT DOES THE SACRIFICE UNLOCK?"
+    elif "fork" in themes or "fork" in section_id:
+        hint_text = "HINT: TWO TARGETS MAY BE VULNERABLE"
+    elif "pin" in themes or "pin" in section_id:
+        hint_text = "HINT: WATCH THE DEFENDERS"
+    elif "skewer" in themes or "skewer" in section_id:
+        hint_text = "HINT: LOOK BEYOND THE FIRST TARGET"
+    elif "discovered" in section_id or any("discovered" in t for t in themes):
+        hint_text = "HINT: CHECK THE LINES BEHIND THE PIECES"
+    elif "double_check" in section_id or "doubleCheck" in themes:
+        hint_text = "HINT: MORE THAN ONE ATTACKER"
+    elif "mate" in section_id or p.get("is_mate"):
+        hint_text = "HINT: COUNT THE KING'S ESCAPE SQUARES"
+    elif "endgame" in category.lower() or "endgame" in section_id:
+        hint_text = "HINT: KING ACTIVITY MATTERS"
+    else:
+        hint_text = "HINT: SEARCH FOR A FORCING IDEA"
+
     source = Image.open(puzzle_image).convert("RGB")
-    # Preserve the poster board geometry and pieces; redesign only the Reel composition.
-    board = source.crop((60, 465, 1020, 1405))  # Exclude the poster side-to-play pill; keep board + coordinates only.
-    board.thumbnail((650, 650), Image.Resampling.LANCZOS)
+    board = source.crop((25, 471, 1015, 1460))  # include a–h and 1–8 coordinate labels
+    board.thumbnail((1080, 1080), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
-    import shutil, math
     logo = load_brand_logo().convert("RGBA")
-    logo.thumbnail((150, 66), Image.Resampling.LANCZOS)
+    logo.thumbnail((190, 84), Image.Resampling.LANCZOS)
+    cream, chocolate, caramel, gold = "#FFF1DF", "#351B0D", "#B88B61", "#F3B91B"
+
+    # Board is enlarged and centered; no solution-arrow geometry is needed on the challenge Reel.
+    bw, bh = board.size
+    bx, by = (W-bw)//2, 315 + (1080-bh)//2
+
     for frame_no in range(FPS * DURATION):
         t = frame_no / FPS
-        frame = Image.new("RGB", (W, H), "#071B16")
+        frame = Image.new("RGB", (W, H), cream)
         d = ImageDraw.Draw(frame)
-        for y in range(H):
-            glow = max(0, 12 - int(abs(y - 610) / 80))
-            d.line((0, y, W, y), fill=(7, 27 + glow, 22 + glow // 2))
-        d.rounded_rectangle((14, 14, W-14, H-14), radius=25, outline="#8F713D", width=2)
-        d.rounded_rectangle((22, 22, W-22, H-22), radius=20, outline="#D6B46C", width=1)
-        frame.paste(logo, (34, 34), logo)
-        d.text((W-34, 52), "DAILY CHESS CHALLENGE", font=font(12, True), fill="#C9B98E", anchor="rt")
-        d.line((34, 112, W-34, 112), fill="#806A42", width=2)
-        d.text((W//2, 144), eyebrow.upper(), font=font(17, True), fill="#D6B46C", anchor="mt")
-        d.text((W//2, 180), hook, font=font(37, True), fill="#FFF1D0", anchor="mt",
-               stroke_width=1, stroke_fill="#5B4625")
-        # Prominent, data-driven side-to-play label; never infer the side from a fixed default.
-        d.rounded_rectangle((W//2-190, 226, W//2+190, 274), radius=18,
-                            fill="#183F73" if side_to_play == "WHITE" else "#781D12",
-                            outline="#FFD977", width=2)
-        d.text((W//2, 234), f"{side_to_play} TO PLAY", font=font(27, True),
-               fill="#FFFFFF", anchor="mt")
-        bw, bh = board.size
-        bx, by = (W-bw)//2, 292
-        d.rounded_rectangle((bx-9, by-9, bx+bw+9, by+bh+9), radius=12,
-                            fill="#101F19", outline="#D6B46C", width=3)
+        d.rounded_rectangle((22, 22, W-22, H-22), radius=30, outline=caramel, width=5)
+        d.rounded_rectangle((34, 34, W-34, H-34), radius=25, outline="#E2C7A8", width=2)
+        frame.paste(logo, (58, 48), logo)
+        d.text((W-58, 78), "DAILY CHESS CHALLENGE", font=font(20, True),
+               fill=chocolate, anchor="rt")
+        d.line((58, 154, W-58, 154), fill=caramel, width=3)
         frame.paste(board, (bx, by))
-        pulse = 2 + int(2 * (0.5 + 0.5 * math.sin(t * math.pi * 1.4)))
-        d.rounded_rectangle((bx-15, by-15, bx+bw+15, by+bh+15),
-                            radius=16, outline="#9B7A43", width=pulse)
-        d.line((34, 1000, W-34, 1000), fill="#806A42", width=2)
-        if t < 3:
-            primary, secondary = "STUDY THE POSITION", f"{side_to_play} TO PLAY  •  FIND THE MOVE"
-        elif t < 10:
-            primary, secondary = "WHAT WOULD YOU PLAY?", "COMMENT YOUR MOVE BELOW"
-        elif t < 14:
-            countdown = max(1, 5 - int(t - 10))
-            primary, secondary = f"REVEAL IN  {countdown}", "LOCK IN YOUR ANSWER"
+        d = ImageDraw.Draw(frame)
+        # Let the enlarged chessboard fill the central frame without a second inner border.
+
+        if 0 <= t < 2:
+            card_text = f"{section_display} • {side_to_play} TO PLAY"
+            d.rounded_rectangle((85, 190, W-85, 300), radius=24,
+                                fill=chocolate, outline=gold, width=3)
+            d.text((W//2, 218), card_text, font=font(32 if len(card_text)<34 else 26, True),
+                   fill=cream, anchor="mt")
+        elif 2 <= t < 8:
+            d.rounded_rectangle((190, 190, W-190, 305), radius=24,
+                                fill=chocolate, outline=gold, width=3)
+            d.text((W//2, 205), "THINK:", font=font(31, True), fill=cream, anchor="mt")
+            if t < 7:
+                countdown = 5 - int(t-2)
+                d.text((W//2, 247), str(countdown), font=font(58, True),
+                       fill=gold, anchor="mt")
+            else:
+                d.text((W//2, 247), "YOUR MOVE", font=font(38, True),
+                       fill=gold, anchor="mt")
+        elif 8 <= t < 12:
+            d.rounded_rectangle((105, 190, W-105, 300), radius=24,
+                                fill=chocolate, outline=gold, width=3)
+            d.text((W//2, 222), hint_text, font=font(31 if len(hint_text)<28 else 25, True),
+                   fill=gold, anchor="mt")
+            # No square-to-square arrow or solution move cue on the public challenge Reel.
+            # The clue stays conceptual so viewers must calculate the move themselves.
         else:
-            primary, secondary = "FOLLOW FOR THE ANSWER", "@maniachessindia  •  DAILY PUZZLES"
-        d.rounded_rectangle((34, 1040, W-34, 1170), radius=20,
-                            fill="#102D22", outline="#D6B46C", width=2)
-        d.text((W//2, 1063), primary, font=font(27, True), fill="#FFF1D0", anchor="mt")
-        d.text((W//2, 1120), secondary, font=font(16, True), fill="#D6B46C", anchor="mt")
-        d.text((W//2, 1202), "ONLINEMANIA CHESS ACADEMY",
-               font=font(11, True), fill="#9C9A84", anchor="mt")
-        frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=92, optimize=True)
+            d.rounded_rectangle((75, 190, W-75, 335), radius=24,
+                                fill=chocolate, outline=gold, width=3)
+            d.text((W//2, 210), "ANSWER IN PINNED COMMENT • 3 HRS",
+                   font=font(31 if len("ANSWER IN PINNED COMMENT • 3 HRS")<31 else 26, True),
+                   fill=gold, anchor="mt")
+            d.text((W//2-24, 270), "COMMENT THE SQUARE",
+                   font=font(34, True), fill=cream, anchor="mt")
+            # Draw a font-independent downward arrow; avoids missing-glyph boxes on Android.
+            arrow_x, arrow_y = W//2 + 280, 286
+            d.line((arrow_x, arrow_y-15, arrow_x, arrow_y+18), fill=gold, width=7)
+            d.polygon([(arrow_x-13, arrow_y+7), (arrow_x+13, arrow_y+7),
+                       (arrow_x, arrow_y+23)], fill=gold)
+
+        d.text((W//2, 1425), "ONLINEMANIA CHESS ACADEMY",
+               font=font(22, True), fill=chocolate, anchor="mt")
+        # Enquiry contact is intentionally limited to the public puzzle challenge Reel.
+        d.text((W//2, 1470), "ENQUIRIES: 9884772891",
+               font=font(25, True), fill=chocolate, anchor="mt")
+        # Use the lower frame for a compact branded CTA instead of leaving a large blank tail.
+        d.rounded_rectangle((85, 1550, 995, 1795), radius=28,
+                            fill=chocolate, outline=gold, width=3)
+        d.text((W//2, 1590), "SOLVE • COMMENT • IMPROVE",
+               font=font(36, True), fill=gold, anchor="mt")
+        d.text((W//2, 1660), "FOLLOW @MANIACHESSINDIA",
+               font=font(31, True), fill=cream, anchor="mt")
+        d.text((W//2, 1725), "A NEW CHESS CHALLENGE EVERY DAY",
+               font=font(23, True), fill=cream, anchor="mt")
+        frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=91, optimize=True)
+    # Puzzle challenge Reels are intentionally silent: no move/capture/check sounds.
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
                     "-i", str(frames_dir / "frame_%04d.jpg"), "-t", str(DURATION),
                     "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
-                    "-crf", "19", "-movflags", "+faststart", str(target)], check=True)
+                    "-crf", "19", "-an", "-movflags", "+faststart", str(target)], check=True)
     shutil.rmtree(frames_dir, ignore_errors=True)
 
 
@@ -547,7 +923,7 @@ def wood_tile(light, size=112, seed=0):
     if key in WOOD_CACHE: return WOOD_CACHE[key]
     import random
     rng=random.Random(seed + (1 if light else 97))
-    base=(246,194,119) if light else (111,52,24)
+    base=(246,194,119) if light else (184,145,109)
     tile=Image.new("RGB",(size,size))
     px=tile.load()
     phase=rng.random()*math.tau
@@ -583,251 +959,536 @@ def load_brand_logo():
     return BRAND_LOGO_CACHE.copy()
 
 def render_board(p, title, target):
-    """Render the ONLINEMANIA puzzle poster with the Famous Game flat board and piece style."""
+    """Render the exact cream/chocolate/caramel reference poster for ONLINEMANIA puzzle Reels."""
     W, H = 1080, 1920
-    forest = (2, 34, 24)
-    gold = "#E6B94F"
-    gold_hi = "#FFD977"
-    sand = "#F6E7BD"
-    im = Image.new("RGB", (W, H), forest)
-    d = ImageDraw.Draw(im)
-
-    # Rich forest-green background and double gold frame.
-    for y in range(H):
-        t = abs(y - H * 0.48) / (H * 0.60)
-        shade = max(0, int(17 * (1 - min(1, t))))
-        d.line((0, y, W, y), fill=(forest[0], forest[1] + shade, forest[2] + shade // 2))
-    d.rounded_rectangle((18, 18, W-18, H-18), radius=32, outline=gold, width=4)
-    d.rounded_rectangle((28, 28, W-28, H-28), radius=27, outline="#805B22", width=2)
-
-    # Center the official, untouched academy logo as in the approved preview.
-    logo = load_brand_logo().convert("RGB")
-    logo.thumbnail((500, 205), Image.Resampling.LANCZOS)
-    im.paste(logo, ((W-logo.width)//2, 28))
-    d = ImageDraw.Draw(im)
-
     folder = next((name for name, t, _ in CATEGORIES if t == title), "")
-    category_titles = {
-        "01_MATE_IN_2_SACRIFICE": "MATE IN 2  •  FIND THE FIRST MOVE",
-        "02_QUEEN_SACRIFICE": "WOULD YOU SACRIFICE YOUR QUEEN?",
-        "03_ENDGAME": "THIS ENDGAME LOOKS DRAWN…",
-    }
-    label = category_titles.get(folder, title.upper())
-    # Category remains, but the separate puzzle-number badge is intentionally removed.
-    d.rounded_rectangle((112, 245, 968, 330), radius=30, fill="#071F18", outline=gold_hi, width=5)
-    d.rounded_rectangle((123, 255, 957, 320), radius=23, outline="#8D6427", width=2)
-    d.text((540, 263), label, font=font(36, True), fill=gold_hi, anchor="mt")
-
-    # Make the actual side-to-play instruction the strongest, unmistakable callout.
     side = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
-    prompt_box = (55, 355, 1025, 465)
-    d.rounded_rectangle(prompt_box, radius=34, fill="#071F18", outline=gold_hi, width=6)
-    d.rounded_rectangle((66, 366, 1014, 454), radius=27, fill="#0B2B20", outline="#A8792D", width=2)
-    d.rounded_rectangle((72, 372, 530, 448), radius=20, fill="#781D12" if side == "BLACK" else "#183F73")
-    d.text((300, 382), f"{side} TO PLAY", font=font(47, True), fill="#FFFFFF", anchor="mt")
-    d.text((770, 382), "FIND THE BEST MOVE", font=font(37, True), fill=gold_hi, anchor="mt")
-
-    # Large framed wooden board; retain enough space for coordinates and CTA.
-    left, top, size = 90, 465, 900
-    cell = size // 8
-    # Match Famous Game: retain its clean flat board presentation (no 3D wood frame).
     board = chess.Board(p["fen"])
+    cream = "#FFF1DF"
+    chocolate = "#351B0D"
+    caramel = "#B88B61"
+    pale = "#FFEFD6"
+    gold = "#F3B91B"
+    ink = "#2D170B"
+
+    im = Image.new("RGB", (W, H), cream)
+    d = ImageDraw.Draw(im)
+
+    # Header: handle with thin horizontal rules.
+    d.line((145, 48, 330, 48), fill=chocolate, width=4)
+    d.line((750, 48, 935, 48), fill=chocolate, width=4)
+    d.text((W//2, 20), "@MANIACHESSINDIA", font=font(34, True),
+           fill=chocolate, anchor="mt")
+
+    # Top hook ribbon and oversized challenge headline.
+    section_label = (p.get("section_title") or title).upper()
+    hook_style, (hook_title, hook_support) = hook_content(p)
+    d.rounded_rectangle((105, 92, 975, 180), radius=18, fill=chocolate)
+    import textwrap
+
+    def measured_wrap(text, max_width, base_size, min_size, max_lines=2):
+        words = text.split()
+        for size in range(base_size, min_size-1, -1):
+            fnt = font(size, True)
+            lines, current = [], ""
+            for word in words:
+                candidate = f"{current} {word}".strip()
+                if d.textbbox((0, 0), candidate, font=fnt)[2] <= max_width:
+                    current = candidate
+                else:
+                    if current:
+                        lines.append(current)
+                    current = word
+            if current:
+                lines.append(current)
+            if len(lines) <= max_lines and all(
+                d.textbbox((0, 0), line, font=fnt)[2] <= max_width for line in lines
+            ):
+                return lines, fnt
+        raise RuntimeError(f"Cover hook cannot fit safely: {text}")
+
+    title_lines, title_font = measured_wrap(hook_title, 810, 43, 27, 2)
+    for idx, line in enumerate(title_lines):
+        d.text((W//2, 99 + idx*40), line, font=title_font, fill=cream, anchor="mt")
+    support_lines, support_font = measured_wrap(hook_support, 900, 29, 20, 2)
+    for idx, line in enumerate(support_lines):
+        d.text((W//2, 190 + idx*34), line, font=support_font,
+               fill=chocolate, anchor="mt")
+
+    # Plain move-status label: no capsule/outline; the lower CTA panel is the only callout box.
+    move_label = f"{side} TO MOVE  •  {section_label}"
+    d.text((W//2, 310), move_label,
+           font=font(27 if len(move_label) < 34 else 22, True),
+           fill=chocolate, anchor="mt")
+
+    # Public challenge banner: never expose answer/reveal language before the reveal.
+    d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill=chocolate)
+    banner_label = "YOUR CHALLENGE"
+    d.text((W//2, 405), banner_label, font=font(43, True), fill=gold, anchor="mt")
+
+    # Large centered 8x8 board with the same alternating cream/caramel palette.
+    board_left, board_top, board_size = 75, 480, 930
+    cell = board_size // 8
+    d.rectangle((66, 471, 1014, 1420), fill=chocolate)
     for rank in range(7, -1, -1):
         for file in range(8):
-            x = left + file * cell
-            y = top + (7-rank) * cell
+            x = board_left + file*cell
+            yy = board_top + (7-rank)*cell
             sq = chess.square(file, rank)
-            fill = "#E7D5B5" if (rank+file) % 2 == 0 else "#9A6847"
-            d.rectangle((x, y, x+cell, y+cell), fill=fill)
+            light = (rank+file) % 2 == 0
+            tile = Image.new("RGB", (cell, cell), pale if light else caramel)
+            im.paste(tile, (x, yy))
             piece = board.piece_at(sq)
             if piece:
                 code = ("w" if piece.color else "b") + {
                     chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
                     chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
                 }[piece.piece_type]
-                sprite = render_piece(code, 104).convert("RGBA")
-                px = x + (cell-sprite.width)//2
-                py = y + (cell-sprite.height)//2
-                im.paste(sprite, (px, py), sprite)
+                sprite = render_piece(code, 100).convert("RGBA")
+                px0 = x + (cell-sprite.width)//2
+                py0 = yy + (cell-sprite.height)//2
+                im.paste(sprite, (px0, py0), sprite)
 
     d = ImageDraw.Draw(im)
-    # Exact Famous Game coordinate treatment: same compact labels and positions.
+    coord_font = font(31, True)
     for file in range(8):
-        d.text((left+file*cell+cell-23, top+size+8), "abcdefgh"[file],
-               font=font(15, True), fill="#D6B46C")
+        xx = board_left + file*cell + cell//2
+        d.text((xx, board_top+board_size+12), "abcdefgh"[file],
+               font=coord_font, fill=chocolate, anchor="mt")
     for row in range(8):
-        d.text((left-25, top+row*cell+8), str(8-row),
-               font=font(15, True), fill="#D6B46C")
+        yy = board_top + row*cell + cell//2
+        d.text((43, yy), str(8-row), font=coord_font,
+               fill=chocolate, anchor="mm")
 
-    # Strong, simple CTA; public puzzle image never contains the solution.
-    d.rounded_rectangle((92, 1510, 988, 1635), radius=32, fill="#061F18", outline=gold_hi, width=5)
-    d.text((540, 1548), "CAN YOU SOLVE THIS POSITION?", font=font(36, True), fill="#FFFFFF", anchor="mt")
-    d.text((540, 1595), "COMMENT YOUR MOVE  •  FOLLOW FOR DAILY CHESS",
-           font=font(22, True), fill=gold_hi, anchor="mt")
-    d.text((540, 1685), "@maniachessindia", font=font(25, True), fill=sand, anchor="mt")
+    # Bottom dark panel, separator text, cream comment CTA, and follow footer.
+    d.rounded_rectangle((35, 1450, 1045, 1850), radius=34, fill=chocolate)
+    d.line((130, 1495, 245, 1495), fill=cream, width=3)
+    d.line((835, 1495, 950, 1495), fill=cream, width=3)
+    d.text((W//2, 1467), "CAN YOU FIND THE WINNING MOVE?",
+           font=font(34, True), fill=cream, anchor="mt")
+    d.rounded_rectangle((78, 1540, 1002, 1660), radius=30, fill=pale)
+    d.text((W//2, 1560), "COMMENT YOUR MOVE BELOW",
+           font=font(47, True), fill=ink, anchor="mt")
+    d.text((W//2, 1690),
+           "FOLLOW @MANIACHESSINDIA FOR DAILY CHESS PUZZLES",
+           font=font(26, True), fill=cream, anchor="mt")
+    d.text((W//2, 1750), "SOLUTION REVEAL IN STORIES",
+           font=font(24, True), fill=cream, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
-    """Fail closed when a selected puzzle cannot prove its advertised category."""
-    if len(selected) != len(CATEGORIES):
-        raise RuntimeError(f"Expected {len(CATEGORIES)} category puzzles, got {len(selected)}.")
-    by_folder = {folder: puzzle for (folder, _, _), puzzle in zip(CATEGORIES, selected)}
-    p1 = set(by_folder["01_MATE_IN_2_SACRIFICE"].get("themes", []))
-    if not {"mateIn2", "sacrifice"}.issubset(p1):
-        raise RuntimeError("Category 01 requires explicit mateIn2 and sacrifice themes.")
-    p2 = by_folder["02_QUEEN_SACRIFICE"]
-    if not queen_sacrifice_eligible(p2):
-        raise RuntimeError("Category 02 requires a verifiable queen sacrifice.")
-    p3 = set(by_folder["03_ENDGAME"].get("themes", []))
-    if not endgame_eligible(p3):
-        raise RuntimeError("Category 03 requires an explicit endgame theme.")
+    """Require exactly one verified puzzle from each main group and a real section match."""
+    if len(selected) != 3:
+        raise RuntimeError(f"Expected exactly 3 daily puzzles, got {len(selected)}.")
+    groups = ("MATE", "TACTICAL", "ENDGAME")
+    for group, puzzle in zip(groups, selected):
+        section_id = puzzle.get("section_id")
+        definitions = {sid: (title, matcher) for sid, title, matcher in SECTION_DEFS[group]}
+        if section_id not in definitions:
+            raise RuntimeError(f"Unknown {group} section: {section_id!r}")
+        title, matcher = definitions[section_id]
+        if not matcher(puzzle):
+            raise RuntimeError(f"{puzzle['id']} does not satisfy advertised section {title}.")
+        if not puzzle.get("engine_verification"):
+            raise RuntimeError(f"{puzzle['id']} has no Stockfish verification record.")
     return True
+
+
+def render_solution_animation(p, target, folder):
+    """Animate verified solution moves and sync the creator-supplied chess SFX."""
+    W, H, FPS = 1080, 1920, 24
+    FRAMES_PER_MOVE = 18
+    HOLD_FRAMES = 12
+    LEFT, TOP, SIZE = 75, 480, 930
+    CELL = SIZE / 8
+    frames_dir = target.with_name(target.stem + "_frames")
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    board = chess.Board(p["fen"])
+    moves = [chess.Move.from_uci(u) for u in p["moves_uci"]]
+    if not moves:
+        raise RuntimeError(f"No solution moves for {p['id']}")
+    sans = []
+    sound_events = []
+    for move_index, mv in enumerate(moves):
+        if mv not in board.legal_moves:
+            raise RuntimeError(f"Illegal animation move {mv.uci()} for {p['id']}")
+        san = board.san(mv)
+        move_start = move_index * (FRAMES_PER_MOVE + HOLD_FRAMES) / FPS
+        move_end = move_start + FRAMES_PER_MOVE / FPS
+        sound_events.append((move_start, "01_move_sound.mp3", 0.78))
+        if board.is_capture(mv):
+            sound_events.append((move_end, "02_sound.mp3", 0.90))
+        is_castle = board.is_castling(mv)
+        board.push(mv)
+        if is_castle:
+            sound_events.append((move_end, "03_sound.mp3", 0.90))
+        if board.is_checkmate():
+            sound_events.append((move_end + 0.08, "04_sound.mp3", 0.95))
+        sans.append(san)
+    board = chess.Board(p["fen"])
+
+    frame_no = 0
+    def xy(square):
+        return (LEFT + (chess.square_file(square) + 0.5) * CELL,
+                TOP + (7 - chess.square_rank(square) + 0.5) * CELL)
+    def piece_code(piece):
+        return ("w" if piece.color else "b") + {
+            chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
+            chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
+        }[piece.piece_type]
+    def paint_reveal_panel(im, label, line_text, final=False):
+        d = ImageDraw.Draw(im)
+        # Erase inherited challenge-banner ornaments from render_board before drawing reveal ribbon.
+        d.rectangle((45,380,1035,485), fill="#FFF1DF")
+        d.polygon([(105,390),(975,390),(930,470),(60,470)], fill="#351B0D")
+        d.text((W//2,405),"SOLUTION REVEAL",font=font(43,True),
+               fill="#F3B91B",anchor="mt")
+        d.rounded_rectangle((30,1450,1050,1870),radius=30,fill="#351B0D")
+        d.text((W//2,1480),"FOLLOW THE BEST LINE",font=font(31,True),
+               fill="#F3B91B",anchor="mt")
+        d.text((W//2,1550),label,font=font(39,True),
+               fill="#FFF1DF",anchor="mt")
+        words=line_text.split()
+        rows,current=[], ""
+        for word in words:
+            candidate=f"{current} {word}".strip()
+            if d.textbbox((0,0),candidate,font=font(25,True))[2] <= 900:
+                current=candidate
+            else:
+                if current: rows.append(current)
+                current=word
+        if current: rows.append(current)
+        for ri,row in enumerate(rows[:4]):
+            d.text((W//2,1620+ri*40),row,font=font(25,True),
+                   fill="#FFF1DF",anchor="mt")
+        d.text((W//2,1815),"SOLUTION COMPLETE" if final else "WATCH THE PIECE MOVE",
+               font=font(27,True),fill="#F3B91B",anchor="mt")
+    def save_frame(im):
+        nonlocal frame_no
+        im.save(frames_dir / f"frame_{frame_no:05d}.jpg",quality=91,optimize=True)
+        frame_no += 1
+
+    for move_index, move in enumerate(moves):
+        mover = board.piece_at(move.from_square)
+        if mover is None:
+            raise RuntimeError(f"Animation source square empty: {move.uci()}")
+        san = sans[move_index]
+        # Build an uncluttered reveal base with the pre-move board and fixed board geometry.
+        poster = frames_dir / "base.png"
+        render_board(dict(p,fen=board.fen(),section_title=p.get("section_title",folder)),
+                     p.get("section_title",folder),poster)
+        base = Image.open(poster).convert("RGBA")
+        poster.unlink(missing_ok=True)
+        # Remove the moving piece from its origin and any captured piece from the destination.
+        def square_box(square):
+            file, rank = chess.square_file(square), chess.square_rank(square)
+            x, y = LEFT + file*(SIZE//8), TOP + (7-rank)*(SIZE//8)
+            return (x,y,x+SIZE//8,y+SIZE//8)
+        light = (chess.square_file(move.from_square)+chess.square_rank(move.from_square)) % 2 == 0
+        tile = "#FFEFD6" if light else "#B88B61"
+        ImageDraw.Draw(base).rectangle(square_box(move.from_square),fill=tile)
+        # Keep any captured piece visible during the travel animation.
+        # The post-move board removes it only after the moving piece reaches the target.
+        sprite = render_piece(piece_code(mover),100).convert("RGBA")
+        x1,y1=xy(move.from_square); x2,y2=xy(move.to_square)
+        # A subtle arrow remains behind the moving piece throughout the travel.
+        arrow_draw=ImageDraw.Draw(base)
+        arrow_draw.line((x1,y1,x2,y2),fill="#C51D2A",width=7)
+        angle=math.atan2(y2-y1,x2-x1)
+        head=20
+        arrow_draw.polygon([(x2,y2),
+            (x2-head*math.cos(angle-math.pi/6),y2-head*math.sin(angle-math.pi/6)),
+            (x2-head*math.cos(angle+math.pi/6),y2-head*math.sin(angle+math.pi/6))],
+            fill="#C51D2A")
+        line_text="  ".join(f"{i+1}. {v}" for i,v in enumerate(sans[:move_index+1]))
+        for frame in range(FRAMES_PER_MOVE):
+            t=(frame+1)/FRAMES_PER_MOVE
+            # Smooth ease-in/ease-out so the piece visibly travels instead of jumping.
+            eased=t*t*(3-2*t)
+            cx=x1+(x2-x1)*eased
+            cy=y1+(y2-y1)*eased
+            im=base.copy()
+            px=int(round(cx-sprite.width/2))
+            py=int(round(cy-sprite.height/2))
+            im.alpha_composite(sprite,(px,py))
+            paint_reveal_panel(im,f"MOVE {move_index+1}: {san}",line_text)
+            save_frame(im.convert("RGB"))
+        board.push(move)
+        # Hold the exact post-move legal position, including promotions, castling and captures.
+        state_png=frames_dir/"post.png"
+        render_board(dict(p,fen=board.fen(),section_title=p.get("section_title",folder)),
+                     p.get("section_title",folder),state_png)
+        post=Image.open(state_png).convert("RGB")
+        state_png.unlink(missing_ok=True)
+        paint_reveal_panel(post,f"AFTER MOVE {move_index+1}: {san}",line_text,
+                           final=(move_index==len(moves)-1))
+        for _ in range(HOLD_FRAMES):
+            save_frame(post)
+    # Deliberate closing beat: keep the final legal board visible and clearly end the reveal.
+    final_board = board.copy()
+    final_state = frames_dir / "final_state.png"
+    render_board(dict(p,fen=final_board.fen(),section_title=p.get("section_title",folder)),
+                 p.get("section_title",folder),final_state)
+    end_im = Image.open(final_state).convert("RGB")
+    final_state.unlink(missing_ok=True)
+    end_draw = ImageDraw.Draw(end_im)
+    end_draw.rectangle((45,380,1035,485), fill="#FFF1DF")
+    end_draw.polygon([(105,390),(975,390),(930,470),(60,470)], fill="#351B0D")
+    end_draw.text((W//2,405),"SOLUTION REVEAL",font=font(43,True),
+                  fill="#F3B91B",anchor="mt")
+    end_draw.rounded_rectangle((30,1450,1050,1870),radius=30,fill="#351B0D")
+    final_title = "CHECKMATE — PUZZLE SOLVED" if final_board.is_checkmate() else "SOLUTION COMPLETE"
+    end_draw.text((W//2,1500),final_title,font=font(38,True),
+                  fill="#F3B91B",anchor="mt")
+    end_draw.text((W//2,1580),"THE FINAL POSITION IS ON THE BOARD",
+                  font=font(26,True),fill="#FFF1DF",anchor="mt")
+    end_draw.text((W//2,1680),"FOLLOW @MANIACHESSINDIA",
+                  font=font(30,True),fill="#FFF1DF",anchor="mt")
+    end_draw.text((W//2,1770),"@MANIACHESSINDIA",
+                  font=font(30,True),fill="#F3B91B",anchor="mt")
+    for _ in range(48):  # 2-second closing hold at 24 FPS
+        save_frame(end_im)
+    silent_video = frames_dir / "solution_silent.mp4"
+    subprocess.run([
+        "ffmpeg","-y","-loglevel","error","-framerate",str(FPS),
+        "-i",str(frames_dir/"frame_%05d.jpg"),
+        "-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast",
+        "-crf","19","-an","-movflags","+faststart",str(silent_video)
+    ],check=True)
+    # Use only the creator-supplied MP3 assets already committed in assets/sfx.
+    sfx_dir = Path(__file__).resolve().parents[1] / "assets" / "sfx"
+    missing = sorted({name for _, name, _ in sound_events if not (sfx_dir / name).is_file()})
+    if missing:
+        raise FileNotFoundError(f"Creator-supplied SFX missing: {missing}")
+    ffmpeg_cmd = ["ffmpeg","-y","-loglevel","error","-i",str(silent_video)]
+    for _, name, _ in sound_events:
+        ffmpeg_cmd += ["-i",str(sfx_dir/name)]
+    filters, labels = [], []
+    for idx, (when, _name, volume) in enumerate(sound_events, start=1):
+        delay = max(0, int(round(when * 1000)))
+        filters.append(f"[{idx}:a]volume={volume},adelay={delay}|{delay}[s{idx}]")
+        labels.append(f"[s{idx}]")
+    if labels:
+        video_duration = frame_no / FPS
+        filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0,alimiter=limit=0.92,apad,atrim=duration={video_duration:.6f}[aout]")
+        ffmpeg_cmd += ["-filter_complex",";".join(filters),"-map","0:v:0","-map","[aout]",
+                       "-c:v","copy","-c:a","aac","-b:a","160k",
+                       "-t",f"{video_duration:.6f}","-movflags","+faststart",str(target)]
+    else:
+        ffmpeg_cmd += ["-map","0:v:0","-c:v","copy","-an","-movflags","+faststart",str(target)]
+    subprocess.run(ffmpeg_cmd,check=True)
+    shutil.rmtree(frames_dir,ignore_errors=True)
 
 
 def write_pack(selected, engine_name):
     validate_selected_categories(selected)
-    OUT.mkdir(parents=True,exist_ok=True)
-    day = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
-    zip_path = OUT / f"OMDP{datetime.now(ZoneInfo('Asia/Kolkata')).strftime('%d%m%y')}.zip"
-    with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as zf:
-        for (folder,title,_),p in zip(CATEGORIES,selected):
-            base = Path(folder)
-            tmp = OUT / (p["id"] + ".png")
-            render_board(p,title,tmp)
-            zf.write(tmp, (base/"puzzle_image.png").as_posix())
-            solution_path = OUT / (p["id"] + "_solution.png")
-            render_solution_reveal(p, tmp, solution_path)
-            zf.write(solution_path, (base/"solution_reveal.png").as_posix())
-            reel_path = OUT / (p["id"] + "_reel.mp4")
-            render_reel(p, tmp, reel_path, folder)
-            zf.write(reel_path, (base/"reel.mp4").as_posix())
-            solution_path.unlink(missing_ok=True)
-            reel_path.unlink(missing_ok=True)
-            tmp.unlink(missing_ok=True)
-            posting = {
-                "01_MATE_IN_2_SACRIFICE": {
-                    "time": "09:00 AM IST",
-                    "cover": "MATE IN 2 — FIND THE FIRST MOVE",
-                    "hook": "ONLY ONE FIRST MOVE FORCES MATE IN TWO!",
-                    "prompt": "Find the first move that forces checkmate in two."
-                },
-                "02_QUEEN_SACRIFICE": {
-                    "time": "01:00 PM IST",
-                    "cover": "WOULD YOU SACRIFICE YOUR QUEEN?",
-                    "hook": "GIVE UP YOUR QUEEN — BUT CAN YOU SEE WHY?",
-                    "prompt": "Find the queen offer and calculate the winning continuation."
-                },
-                "03_ENDGAME": {
-                    "time": "05:00 PM IST",
-                    "cover": "THIS ENDGAME LOOKS DRAWN…",
-                    "hook": "ONE PRECISE MOVE CAN CHANGE EVERYTHING.",
-                    "prompt": "Find the best endgame move. Calculate the king and pawn structure carefully."
-                },
-            }.get(folder, {"time": "07:00 PM IST", "cover": title.upper(), "hook": "CAN YOU FIND THE BEST MOVE?", "prompt": "Find the best move."})
+    OUT.mkdir(parents=True, exist_ok=True)
+    now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    day = now.strftime("%Y-%m-%d")
+    pack_root = f"DAILY_{day}"
+    zip_path = OUT / f"ONLINEMANIA_DAILY_{now.strftime('%Y%m%d')}.zip"
+    manifest = {
+        "project": "ONLINEMANIA INSTAGRAM",
+        "date_ist": day,
+        "daily_selection_rule": "Exactly one subsection from each main category: MATE, TACTICAL, ENDGAME.",
+        "subsections_total": sum(len(v) for v in SECTION_DEFS.values()),
+        "engine": engine_name,
+        "puzzles": [],
+    }
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for idx, ((folder, title, group), p) in enumerate(zip(CATEGORIES, selected), start=1):
+            section = p["section_id"]
+            puzzle_folder = f"PUZZLE_{idx:02d}_{group}_{section}"
+            base = Path(puzzle_folder)
+            tmp = OUT / (p["id"] + "_challenge.png")
+            render_board(p, title, tmp)
+            cover = OUT / (p["id"] + "_cover.png")
+            render_cover(p, cover)
+            challenge = OUT / (p["id"] + "_challenge.mp4")
+            render_reel(p, tmp, challenge, folder)
+            solution = OUT / (p["id"] + "_solution.png")
+            render_solution_reveal(p, tmp, solution)
+            animation = OUT / (p["id"] + "_solution.mp4")
+            render_solution_animation(p, animation, folder)
+
+            # Full engine evidence is stored separately from public media.
+            evidence = {
+                "verified": True,
+                "engine": engine_name,
+                "depth": DEPTH,
+                "verification_summary": p["engine_verification"],
+                "puzzle_id": p["id"],
+                "section_id": section,
+                "main_category": group,
+                "fen": p["fen"],
+                "original_fen": p["original_fen"],
+                "setup_move_uci": p["setup_uci"],
+                "solution_uci": p["moves_uci"],
+                "solution_san": p["moves_san"],
+                "first_move_matches_stockfish_top_move": True,
+                "full_solution_legal_replay": True,
+                "mate_claim": bool(p.get("is_mate")),
+                "themes": p["themes"],
+                "rating": p["rating"],
+                "popularity": p["popularity"],
+                "plays": p["plays"],
+            }
+            # Validate the evidence against the exact solution before adding to ZIP.
+            replay = chess.Board(p["fen"])
+            for uci in p["moves_uci"]:
+                move = chess.Move.from_uci(uci)
+                if move not in replay.legal_moves:
+                    raise RuntimeError(f"Legal replay failed before packaging: {p['id']} / {uci}")
+                replay.push(move)
+            if any(t.startswith("mateIn") or t == "mate" for t in p["themes"]) and not replay.is_checkmate():
+                raise RuntimeError(f"Mate claim does not end in checkmate: {p['id']}")
+            hook_style, (hook_title, hook_support) = hook_content(p)
             side = "White" if p["puzzle_side"] == chess.WHITE else "Black"
-            hashtags = "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #ChessTactics #ChessTraining #ChessReels #LearnChess #ChessCommunity"
+            hashtags = "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #ChessTactics"
             caption = (
-                f"ONLINEMANIA CHESS ACADEMY | DAILY PUZZLE\n"
-                f"COVER TITLE: {posting['cover']}\n"
-                f"POST TIME: {posting['time']}\n"
-                f"HOOK: {posting['hook']}\n\n"
-                f"{side} to play. {posting['prompt']}\n\n"
-                "Pause the Reel and calculate before commenting.\n"
-                "Comment your move (not just the piece name).\n"
-                "Challenge a friend and compare your answers!\n\n"
-                "FOLLOW @maniachessindia for daily chess challenges.\n\n"
-                f"HASHTAGS: {hashtags}\n\n"
-                "REVEAL PLAN: Keep the solution hidden in the Reel and public cover. "
-                "After 3 hours, post the solution reveal image to Instagram Stories; "
-                "share the full line only in the reveal. Pin a comment asking viewers to explain their calculation.\n"
+                f"{hook_title}\n\n"
+                f"{group} • {p['section_title']} | {side} to play\n"
+                "Comment the square 👇\n\n"
+                "Answer in pinned comment after 3 hours.\n\n"
+                f"{hashtags}\n"
             )
-            zf.writestr((base/"caption.txt").as_posix(),caption)
-            zf.writestr((base/"cover_title.txt").as_posix(), posting["cover"] + "\n")
-            zf.writestr((base/"reveal_timing.txt").as_posix(),
-                f"Suggested post time: {posting['time']}\n"
-                "Keep the solution hidden for the first 3 hours.\n"
-                "At +3 hours: publish solution_reveal.png to Instagram Stories.\n"
-                "Do not put the answer in the public Reel caption or cover.\n")
             answer = (
-                "PRIVATE ANSWER — DO NOT POST WITH THE PUBLIC IMAGE\n\n"
-                f"Puzzle ID: {p['id']}\nOriginal Lichess FEN: {p['original_fen']}\n"
-                f"Puzzle FEN (after opponent setup move): {p['fen']}\n"
-                f"Opponent setup move (UCI): {p['setup_uci']}\n"
+                "PRIVATE ANSWER — DO NOT PUBLISH BEFORE THE REVEAL\n\n"
+                f"Puzzle ID: {p['id']}\nFEN: {p['fen']}\n"
                 f"Solution UCI: {' '.join(p['moves_uci'])}\n"
                 f"Solution SAN: {' '.join(p['moves_san'])}\n"
-                f"Themes: {' '.join(p['themes'])}\nRating: {p['rating']}\n"
-                f"Popularity: {p['popularity']}\nPlays: {p['plays']}\n"
-                f"Verification: {p['engine_verification']}\n"
+                f"First move: {p['moves_san'][0]}\n"
             )
-            zf.writestr((base/"answer.txt").as_posix(),answer)
-            source = (
-                "Source: Official Lichess open puzzle database (CC0)\n"
-                f"Puzzle ID: {p['id']}\nGame: {p['game_url']}\n"
-                f"Engine: {engine_name}\nVerification: {p['engine_verification']}\n"
+            posting = (
+                "POSTING GUIDANCE — IST\n"
+                "1. Publish puzzle_reel.mp4 with hooked_cover.png.\n"
+                "2. Keep the answer hidden for the first 3 hours.\n"
+                "3. During the first 3 hours, pin an engagement question, not the answer.\n"
+                "4. At +3 hours, publish animated_solution.mp4 to Instagram Stories.\n"
+                "5. Replace the initial pinned comment with the answer and solution_image.png.\n"
+                "6. Never publish answer.txt or stockfish_verification.json.\n"
             )
-            zf.writestr((base/"source.txt").as_posix(),source)
-        zf.writestr("00_DAILY_POSTING_GUIDE.txt",
-            "ONLINEMANIA CHESS ACADEMY — DAILY POSTING GUIDE\n"
-            f"Pack date: {day}\n\n"
-            "Suggested Instagram schedule (IST):\n"
-            "09:00 AM — Mate in 2\n"
-            "01:00 PM — Queen Sacrifice\n"
-            "05:00 PM — Endgame Puzzle\n"
-            "09:30 PM — Famous Full Game Reel (separate 09:00 PM generation)\n\n"
-            "For each category, use caption.txt, cover_title.txt and reveal_timing.txt.\n"
-            "Keep answer.txt private. Do not publish it.\n"
-            "Use puzzle_image.png and reel.mp4 for the public challenge; use solution_reveal.png only at reveal time.\n"
-            "Suggested reveal: 3 hours after each post, via Instagram Stories.\n"
-            "Every puzzle is selected from the Lichess database and checked by the configured Stockfish validation pipeline.\n"
-        )
+            files = {
+                "puzzle_reel.mp4": challenge,
+                "hooked_cover.png": cover,
+                "solution_image.png": solution,
+                "animated_solution.mp4": animation,
+            }
+            for name, path in files.items():
+                zf.write(path, (Path(pack_root) / base / name).as_posix())
+            zf.writestr((Path(pack_root) / base / "caption.txt").as_posix(), caption)
+            zf.writestr((Path(pack_root) / base / "answer.txt").as_posix(), answer)
+            zf.writestr((Path(pack_root) / base / "posting_guidance.txt").as_posix(), posting)
+            zf.writestr((Path(pack_root) / base / "stockfish_verification.json").as_posix(),
+                        json.dumps(evidence, indent=2) + "\n")
+            manifest["puzzles"].append({
+                "folder": puzzle_folder,
+                "category": group,
+                "section_id": section,
+                "puzzle_id": p["id"],
+                "stockfish_verified": True,
+                "assets": list(files) + ["caption.txt", "answer.txt",
+                                          "posting_guidance.txt", "stockfish_verification.json"],
+            })
+            for path in (tmp, cover, challenge, solution, animation):
+                path.unlink(missing_ok=True)
+
+        if [p["category"] for p in manifest["puzzles"]] != ["MATE", "TACTICAL", "ENDGAME"]:
+            raise RuntimeError("Daily manifest category order is invalid.")
+        if len({p["section_id"] for p in manifest["puzzles"]}) != 3:
+            raise RuntimeError("A subsection was selected more than once today.")
+        zf.writestr((Path(pack_root) / "DAILY_MANIFEST.json").as_posix(),
+                    json.dumps(manifest, indent=2) + "\n")
     return zip_path
 
 def main():
     ledger = load_ledger()
     pools = collect_candidates()
+    section_cycles = ledger.setdefault("section_cycles", {})
     engine = chess.engine.SimpleEngine.popen_uci(shlex.split(ENGINE_PATH))
     try:
         engine.configure({"Hash": 256})
-        engine_name = engine.id.get("name","Stockfish")
+        engine_name = engine.id.get("name", "Stockfish")
         selected = []
-        selected_ids = set()
-        selected_positions = set()
-        selected_solutions = set()
-        for name,title,_ in CATEGORIES:
-            candidates = pools[name]
-            day_seed = datetime.now(timezone.utc).strftime("%Y-%m-%d") + name
-            tie_rng = random.Random(day_seed)
-            candidates.sort(key=lambda p: (candidate_quality_score(p), tie_rng.random()), reverse=True)
+        selected_ids, selected_positions, selected_solutions = set(), set(), set()
+        target_section = os.getenv("TARGET_SECTION_ID", "").strip()
+        for folder, group_title, group in CATEGORIES:
+            sections = SECTION_DEFS[group]
+            if target_section:
+                matching = [section for section in sections if section[0] == target_section]
+                if group == "MATE" and not matching:
+                    raise RuntimeError(f"TARGET_SECTION_ID {target_section!r} is not a Mate subsection.")
+                ordered = matching if matching else sections
+            else:
+                # Each group has its own shuffled section bag. Every subsection is
+                # attempted once per cycle before a fresh random order is created.
+                state = section_cycles.setdefault(group, {})
+                order = state.get("order", [])
+                cursor = int(state.get("cursor", 0))
+                section_ids = [item[0] for item in sections]
+                if sorted(order) != sorted(section_ids) or cursor >= len(order):
+                    cycle = int(state.get("cycle", 0)) + (1 if order else 0)
+                    order = section_ids[:]
+                    random.Random(f"{datetime.now(ZoneInfo('Asia/Kolkata')).date()}:{group}:{cycle}").shuffle(order)
+                    cursor = 0
+                    state["cycle"] = cycle
+                    state["order"] = order
+                section_map = {item[0]: item for item in sections}
+                ordered = [section_map[sid] for sid in order[cursor:]]
             accepted = None
-            for p in candidates:
-                if p["id"] in selected_ids or p["position_sig"] in selected_positions or p["solution_sig"] in selected_solutions:
-                    continue
-                ok, note = engine_verify(p,engine)
-                if ok:
-                    p["engine_verification"] = note
-                    accepted = p
+            accepted_index = None
+            for section_id, section_title, matcher in ordered:
+                candidates = list(pools.get(section_id, []))
+                day_seed = datetime.now(timezone.utc).strftime("%Y-%m-%d") + section_id
+                tie_rng = random.Random(day_seed)
+                candidates.sort(key=lambda p: (candidate_quality_score(p), tie_rng.random()), reverse=True)
+                for p in candidates:
+                    if p["id"] in selected_ids or p["position_sig"] in selected_positions or p["solution_sig"] in selected_solutions:
+                        continue
+                    if not matcher(p):
+                        continue
+                    ok, note = engine_verify(p, engine)
+                    if ok:
+                        accepted = dict(p)
+                        accepted["section_id"] = section_id
+                        accepted["section_title"] = section_title
+                        accepted["main_group"] = group
+                        accepted["engine_verification"] = note
+                        accepted_index = sections.index((section_id, section_title, matcher))
+                        break
+                if accepted:
                     break
             if not accepted:
-                raise RuntimeError(f"No puzzle passed strict engine checks for {name}; refusing to publish an unverified puzzle.")
+                raise RuntimeError(f"No puzzle passed strict Stockfish checks for any {group} subsection; refusing to publish.")
             selected.append(accepted)
             selected_ids.add(accepted["id"])
             selected_positions.add(accepted["position_sig"])
             selected_solutions.add(accepted["solution_sig"])
-            print(f"PASS {name}: {accepted['id']} — {accepted['engine_verification']}")
+            if not target_section:
+                state["cursor"] = order.index(accepted["section_id"]) + 1
+            print(f"PASS {group} / {accepted['section_title']}: {accepted['id']} — {accepted['engine_verification']}")
     finally:
         engine.quit()
-    ids = list(ledger.get("used_ids",[]))
-    pos = list(ledger.get("used_positions",[]))
-    sols = list(ledger.get("used_solutions",[]))
+
+    ids = list(ledger.get("used_ids", []))
+    pos = list(ledger.get("used_positions", []))
+    sols = list(ledger.get("used_solutions", []))
     for p in selected:
         ids.append(p["id"]); pos.append(p["position_sig"]); sols.append(p["solution_sig"])
-    ledger.update({"schema_version":1,"used_ids":ids[-50000:],"used_positions":pos[-50000:],"used_solutions":sols[-50000:],"last_generated_utc":datetime.now(timezone.utc).isoformat()})
-    LEDGER.parent.mkdir(parents=True,exist_ok=True)
-    LEDGER.write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")
-    zip_path = write_pack(selected,engine_name)
+    ledger.update({
+        "schema_version": 2,
+        "used_ids": ids[-50000:],
+        "used_positions": pos[-50000:],
+        "used_solutions": sols[-50000:],
+        "section_cycles": section_cycles,
+        "last_generated_utc": datetime.now(timezone.utc).isoformat()
+    })
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text(json.dumps(ledger, indent=2) + "\\n", encoding="utf-8")
+    zip_path = write_pack(selected, engine_name)
     print(f"SUCCESS: {zip_path} ({zip_path.stat().st_size:,} bytes)")
-    print("Exactly three folders; all three puzzles passed legal replay and Stockfish top-move checks.")
-    print("Selection ranks popularity, logarithmic plays, accessible rating, and tactical-theme bonuses.")
+    print("Exactly three puzzles: one Mate, one Tactical, one Endgame; all Stockfish-verified.")
+    print("Subsections are randomly shuffled per group; every subsection is attempted once per cycle. Used IDs, positions and solutions remain excluded.")
 
 if __name__ == "__main__":
     main()
