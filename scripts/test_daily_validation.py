@@ -61,7 +61,7 @@ class CategoryValidationTests(unittest.TestCase):
             validate_selected_categories(selected)
 
     def test_wrong_number_of_categories_fails(self):
-        with self.assertRaisesRegex(RuntimeError, "Expected 3"):
+        with self.assertRaisesRegex(RuntimeError, "Expected exactly 3"):
             validate_selected_categories(self.selected()[:2])
 
     def test_king_pawn_zugzwang_explains_the_actual_pawn_win(self):
