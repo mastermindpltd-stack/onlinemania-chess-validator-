@@ -51,7 +51,9 @@ jobs:
       - name: Compile Famous Game package validator
         run: python -m py_compile scripts/validate_famous_package.py
       - name: Run semantic category regression tests
-        run: python scripts/test_daily_validation.py
+        run: |
+          python scripts/test_daily_validation.py
+          python scripts/test_22_section_rotation.py
       - name: Check website JavaScript syntax
         run: node --check app.js
       - name: Verify three-puzzle and date-locked publishing contract
