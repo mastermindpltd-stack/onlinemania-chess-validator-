@@ -728,7 +728,8 @@ def render_reel(p, puzzle_image, target, folder):
     eyebrow = (p.get("section_title") or folder).upper()
     side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     source = Image.open(puzzle_image).convert("RGB")
-    board = source.crop((18, 310, 1062, 1390))
+    # Include all coordinate labels: a-h below the board and 8-1 at the left.
+    board = source.crop((45, 490, 1005, 1445))
     board.thumbnail((930, 930), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -783,33 +784,11 @@ def render_reel(p, puzzle_image, target, folder):
         d.text((W//2, 1810), "FOR ENQUIRY: 9884772891",
                font=font(27, True), fill=chocolate, anchor="mt")
         frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=91, optimize=True)
-    silent_target = target.with_name(target.stem + "_silent.mp4")
+    # Puzzle challenge Reels are intentionally silent: no move/capture/check sounds.
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
                     "-i", str(frames_dir / "frame_%04d.jpg"), "-t", str(DURATION),
                     "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
-                    "-crf", "19", "-movflags", "+faststart", str(silent_target)], check=True)
-    # Add short, restrained sound cues; missing optional files never break video generation.
-    sfx_dir = ROOT / "assets" / "sfx"
-    cue_files = [sfx_dir / "01_move_sound.mp3", sfx_dir / "02_sound.mp3"]
-    cue_files = [path for path in cue_files if path.exists()]
-    if cue_files:
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent_target)]
-        for path in cue_files:
-            cmd += ["-i", str(path)]
-        filters = []
-        labels = []
-        for idx, _ in enumerate(cue_files, start=1):
-            delay = 900 if idx == 1 else 8200
-            filters.append(f"[{idx}:a]atrim=0:2,adelay={delay}|{delay},volume=0.55[a{idx}]")
-            labels.append(f"[a{idx}]")
-        filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0[aout]")
-        cmd += ["-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[aout]",
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-t", str(DURATION),
-                "-movflags", "+faststart", str(target)]
-        subprocess.run(cmd, check=True)
-        silent_target.unlink(missing_ok=True)
-    else:
-        silent_target.replace(target)
+                    "-crf", "19", "-an", "-movflags", "+faststart", str(target)], check=True)
     shutil.rmtree(frames_dir, ignore_errors=True)
 
 
