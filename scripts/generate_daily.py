@@ -844,10 +844,9 @@ def render_reel(p, puzzle_image, target, folder):
             d.text((cx, cy-38), str(countdown), font=font(58, True),
                    fill=gold, anchor="mt")
 
-        d.rounded_rectangle((100, 1450, W-100, 1595), radius=26,
-                            fill="#E9D4BC", outline=caramel, width=4)
-        d.text((W//2, 1490), "SQUARE COMMENT PANNUNGA",
-               font=font(43, True), fill=chocolate, anchor="mt")
+        # Single CTA sits above the board, safely outside the lower 25% of the Reel.
+        d.text((W//2, 430), "SQUARE COMMENT PANNUNGA",
+               font=font(28, True), fill=chocolate, anchor="mt")
         d.text((W//2, 1750), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
         d.text((W//2, 1810), "FOR ENQUIRY: 9884772891",
