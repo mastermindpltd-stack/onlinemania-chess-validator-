@@ -1042,10 +1042,10 @@ def render_solution_animation(p, target, folder):
         sound_events.append((move_start, "01_move_sound.mp3", 0.78))
         if board.is_capture(mv):
             sound_events.append((move_end, "02_sound.mp3", 0.90))
-        gives_check = board.gives_check(mv)
+        is_castle = board.is_castling(mv)
         board.push(mv)
-        if gives_check and not board.is_checkmate():
-            sound_events.append((move_end + 0.025, "03_sound.mp3", 0.82))
+        if is_castle:
+            sound_events.append((move_end, "03_sound.mp3", 0.90))
         if board.is_checkmate():
             sound_events.append((move_end + 0.08, "04_sound.mp3", 0.95))
         sans.append(san)
@@ -1062,6 +1062,8 @@ def render_solution_animation(p, target, folder):
         }[piece.piece_type]
     def paint_reveal_panel(im, label, line_text, final=False):
         d = ImageDraw.Draw(im)
+        # Erase inherited challenge-banner ornaments from render_board before drawing reveal ribbon.
+        d.rectangle((45,380,1035,485), fill="#FFF1DF")
         d.polygon([(105,390),(975,390),(930,470),(60,470)], fill="#351B0D")
         d.text((W//2,405),"SOLUTION REVEAL",font=font(43,True),
                fill="#F3B91B",anchor="mt")
