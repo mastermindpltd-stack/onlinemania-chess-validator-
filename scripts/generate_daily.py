@@ -522,13 +522,11 @@ def render_solution_reveal(p, puzzle_image, target):
     ex, ey = x2-(x2-x1)*inset/length, y2-(y2-y1)*inset/length
     angle = math.atan2(y2-y1, x2-x1)
     d = ImageDraw.Draw(im)
-    # Replace the inherited public challenge banner on the private reveal artwork.
+    # Fully clear the inherited challenge ribbon, including its right-side slash ornaments.
+    d.rectangle((45, 380, 1035, 485), fill="#FFF1DF")
     d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill="#351B0D")
     d.text((W//2, 405), "SOLUTION REVEAL", font=font(43, True),
            fill="#F4B51C", anchor="mt")
-    d.line((82, 465, 112, 395), fill="#351B0D", width=10)
-    d.line((105, 468, 135, 398), fill="#351B0D", width=10)
-    d.line((128, 470, 158, 400), fill="#351B0D", width=10)
     d.line((sx,sy,ex,ey), fill="#A30D18", width=7)
     head = 18
     p1 = (ex-head*math.cos(angle-math.pi/6), ey-head*math.sin(angle-math.pi/6))
@@ -540,7 +538,16 @@ def render_solution_reveal(p, puzzle_image, target):
         d.rounded_rectangle((bx+5,by+5,bx+cell-5,by+cell-5),
                             radius=8, outline="#D71928", width=3)
 
-    # Restore every piece on top of the arrow: the visual cue can never cover a piece.
+    # Clear all 64 squares before redrawing pieces once; otherwise the inherited
+    # poster sprites and restored sprites stack and create a doubled shadow/outline.
+    for rank in range(8):
+        for file in range(8):
+            x0, y0 = left + file*cell, top + (7-rank)*cell
+            square_fill = "#B88B61" if (file + rank) % 2 == 0 else "#FFEFD6"
+            d.rectangle((int(x0), int(y0), int(x0+cell+1), int(y0+cell+1)),
+                        fill=square_fill)
+    d = ImageDraw.Draw(im)
+    # Restore every piece exactly once on top of the arrow.
     for sq, piece in board.piece_map().items():
         sf, sr = chess.square_file(sq), chess.square_rank(sq)
         x, y = left+sf*cell, top+(7-sr)*cell
