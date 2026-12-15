@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "used_ids": [
     "005Bm",
     "005yO",
@@ -141,7 +141,10 @@
     "LWu7Y",
     "Mn2FE",
     "zNmda",
-    "lcV7A"
+    "lcV7A",
+    "SkdS8",
+    "gC1me",
+    "0vYtn"
   ],
   "used_positions": [
     "7b795a0de52540b507b0d4d4b701e9ebe92abb5491e03420b41b2b33d6b4592d",
@@ -277,7 +280,10 @@
     "932ed4d5c07a1360ed8d3c2aa94e5135460f7bccb48ae16ff82dd82065306822",
     "3911b8646bf3502f77752cbb2842cd89a81e61390e12e00cc2862a8afb10c4a9",
     "07137a7ff5e4bb0a5f9d775bc251d1d0c1c6e5f549dfe25cad4db157c22bc360",
-    "58d6540bcbaaa21617b7670453b55bb8efeecc7bed42a398e1df81554f564a23"
+    "58d6540bcbaaa21617b7670453b55bb8efeecc7bed42a398e1df81554f564a23",
+    "e05216640a70f2a27a91df300de169744558f464c45179ca3399793e178d520c",
+    "49025ef2898f6af5c2eaf18585e89a8fb1db57b621ed681f5227817f7496d2b2",
+    "918b44c6c3088eaeb7b00d25aef10f931faa5e56960d98071d569fb70e8676c1"
   ],
   "used_solutions": [
     "bb607758b44e502edcd0ddc7e1b6756342f7c42aa24a554b389f05a9cdad359e",
@@ -413,7 +419,52 @@
     "7769b75bd220e1d73bc115f6d7ca2e97b4562c368bb1f7888ed6d5511cc0bc4f",
     "af48ecd8c5ba94d92cc3b50d94844e485365d47204ba8a0d8558dd84605bde9c",
     "7af26b3b2241868bab30751bf7241c202df8dd2f300de64135c97af200bf08a3",
-    "b329c566c2d2c89c55043660294ef2026d3382eda2c5d5a0d1a9e1fa66e35a19"
+    "b329c566c2d2c89c55043660294ef2026d3382eda2c5d5a0d1a9e1fa66e35a19",
+    "d629b62c01869695b36d858bfb3a1c8013c58f8476b6a0cca13f9c29015ae530",
+    "954b366ac3938ebc7c6096fc80b2c4d9bf7ce6e3ab1dbaaab3cb2eddefd67b87",
+    "d7f7cc5e6de0db37336197ca9332fb7cf9d6b02c6de9066b47f4448cef355327"
   ],
-  "last_generated_utc": "2026-12-15T03:10:20.310069+00:00"
-}
+  "last_generated_utc": "2026-12-15T19:17:36.006666+00:00",
+  "section_cycles": {
+    "MATE": {
+      "cycle": 0,
+      "order": [
+        "smothered_mate",
+        "mate_in_1",
+        "mate_in_3",
+        "mate_in_2",
+        "special_mate_patterns",
+        "back_rank_mate"
+      ],
+      "cursor": 1
+    },
+    "TACTICAL": {
+      "cycle": 0,
+      "order": [
+        "only_winning_move",
+        "rook_piece_sacrifice",
+        "deflection_attraction",
+        "queen_sacrifice",
+        "zwischenzug",
+        "discovered_attack",
+        "skewer",
+        "fork",
+        "pin",
+        "double_check"
+      ],
+      "cursor": 1
+    },
+    "ENDGAME": {
+      "cycle": 0,
+      "order": [
+        "rook_endgame",
+        "queen_endgame",
+        "promotion_underpromotion",
+        "opposition_breakthrough",
+        "king_pawn_endgame",
+        "zugzwang"
+      ],
+      "cursor": 1
+    }
+  }
+}\n
