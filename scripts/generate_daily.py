@@ -506,9 +506,11 @@ def render_solution_reveal(p, puzzle_image, target):
     from_sq, to_sq = chess.square_name(first.from_square), chess.square_name(first.to_square)
     themes = set(p.get("themes", []))
 
-    # Match the public poster's board geometry. Use a slim red arrow and repaint pieces above it.
-    left, top, size = 28, 320, 1024
-    cell = size // 8
+    # Exact public poster geometry from render_board(): board frame starts at
+    # (96,501), squares at (105,510), with 870px board size.
+    # Keep arrows, highlights and restored piece sprites on the true square centres.
+    left, top, size = 105, 510, 870
+    cell = size / 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
     x1, y1 = left+(fx+0.5)*cell, top+(7-fy+0.5)*cell
@@ -849,9 +851,9 @@ def render_board(p, title, target):
            font=font(27 if len(move_label) < 34 else 22, True),
            fill=chocolate, anchor="mt")
 
-    # Dark winning-idea banner with gold emphasis and angled end slashes.
+    # Reveal-only banner replaces the public challenge label.
     d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill=chocolate)
-    banner_label = "YOUR CHALLENGE"
+    banner_label = "SOLUTION REVEAL"
     d.text((W//2, 405), banner_label, font=font(43, True), fill=gold, anchor="mt")
     d.line((82, 465, 112, 395), fill=chocolate, width=10)
     d.line((105, 468, 135, 398), fill=chocolate, width=10)
