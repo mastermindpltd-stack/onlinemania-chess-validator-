@@ -2,7 +2,7 @@ name: Daily Verified Chess Puzzle Pack (3 Categories)
 
 on:
   schedule:
-    - cron: "30 1 * * *" # 07:00 Asia/Kolkata
+    - cron: "30 22 * * *" # 04:00 Asia/Kolkata (previous UTC day)
   workflow_dispatch:
   push:
     branches: [feature/daily-puzzle-beige-board-style]
@@ -105,12 +105,12 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p downloads
-          ZIP_PATH="$(find dist -maxdepth 1 -type f -name 'OMDP*.zip' -print -quit)"
+          ZIP_PATH="$(find dist -maxdepth 1 -type f -name 'ONLINEMANIA_DAILY_*.zip' -print -quit)"
           test -n "$ZIP_PATH"
           ZIP_FILE="$(basename "$ZIP_PATH")"
-          TODAY_CODE="$(TZ=Asia/Kolkata date +%d%m%y)"
+          TODAY_CODE="$(TZ=Asia/Kolkata date +%Y%m%d)"
           TODAY_ISO="$(TZ=Asia/Kolkata date +%Y-%m-%d)"
-          case "$ZIP_FILE" in "OMDP${TODAY_CODE}.zip") ;; *) echo "ZIP date does not match today's Asia/Kolkata date." >&2; exit 1 ;; esac
+          case "$ZIP_FILE" in "ONLINEMANIA_DAILY_${TODAY_CODE}.zip") ;; *) echo "ZIP date does not match today's Asia/Kolkata date." >&2; exit 1 ;; esac
           cp "$ZIP_PATH" "downloads/$ZIP_FILE"
           printf '{"run_id":"%s","run_number":%s,"date":"%s","generated_at":"%s","file":"%s","categories":3}\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$TODAY_ISO" "$(TZ=Asia/Kolkata date +%Y-%m-%dT%H:%M:%S%:z)" "$ZIP_FILE" > downloads/latest.json
 
