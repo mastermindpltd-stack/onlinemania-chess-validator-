@@ -865,9 +865,9 @@ def render_board(p, title, target):
            font=font(27 if len(move_label) < 34 else 22, True),
            fill=chocolate, anchor="mt")
 
-    # Reveal-only banner replaces the public challenge label.
+    # Public challenge banner: never expose answer/reveal language before the reveal.
     d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill=chocolate)
-    banner_label = "SOLUTION REVEAL"
+    banner_label = "YOUR CHALLENGE"
     d.text((W//2, 405), banner_label, font=font(43, True), fill=gold, anchor="mt")
     d.line((82, 465, 112, 395), fill=chocolate, width=10)
     d.line((105, 468, 135, 398), fill=chocolate, width=10)
