@@ -27,30 +27,4 @@ jobs:
       - name: Verify all 22 sections and selection contract
         env:
           PYTHONPATH: scripts
-        run: |
-          python - <<'PY'
-          from generate_daily import SECTION_DEFS, validate_selected_categories
-          expected = {"MATE": 6, "TACTICAL": 10, "ENDGAME": 6}
-          assert {group: len(items) for group, items in SECTION_DEFS.items()} == expected
-          ids = [sid for items in SECTION_DEFS.values() for sid, _, _ in items]
-          assert len(ids) == 22 and len(set(ids)) == 22
-          assert all(callable(matcher) for items in SECTION_DEFS.values() for _, _, matcher in items)
-          samples = [
-              {"id":"mate-test","section_id":"mate_in_2","themes":["mateIn2"],"is_mate":True,"engine_verification":{"engine":"Stockfish"}},
-              {"id":"fork-test","section_id":"fork","themes":["fork"],"is_mate":False,"engine_verification":{"engine":"Stockfish"}},
-              {"id":"rook-endgame-test","section_id":"rook_endgame","themes":["rookEndgame"],"is_mate":False,"engine_verification":{"engine":"Stockfish"}},
-          ]
-          assert validate_selected_categories(samples)
-          invalid = [dict(p) for p in samples]
-          invalid[1]["section_id"] = "pin"
-          try:
-              validate_selected_categories(invalid)
-          except RuntimeError:
-              pass
-          else:
-              raise AssertionError("Mismatched subsection must be rejected")
-          print("22 subsection definitions: PASS (6 Mate / 10 Tactical / 6 Endgame)")
-          print("Unique IDs and matcher registration: PASS")
-          print("Three-group selection and subsection matcher validation: PASS")
-          print("Mismatched subsection rejection: PASS")
-          PY
+        run: python scripts/test_22_section_rotation.py
