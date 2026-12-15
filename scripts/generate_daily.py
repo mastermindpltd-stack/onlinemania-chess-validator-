@@ -522,6 +522,13 @@ def render_solution_reveal(p, puzzle_image, target):
     ex, ey = x2-(x2-x1)*inset/length, y2-(y2-y1)*inset/length
     angle = math.atan2(y2-y1, x2-x1)
     d = ImageDraw.Draw(im)
+    # Replace the inherited public challenge banner on the private reveal artwork.
+    d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill="#351B0D")
+    d.text((W//2, 405), "SOLUTION REVEAL", font=font(43, True),
+           fill="#F4B51C", anchor="mt")
+    d.line((82, 465, 112, 395), fill="#351B0D", width=10)
+    d.line((105, 468, 135, 398), fill="#351B0D", width=10)
+    d.line((128, 470, 158, 400), fill="#351B0D", width=10)
     d.line((sx,sy,ex,ey), fill="#A30D18", width=7)
     head = 18
     p1 = (ex-head*math.cos(angle-math.pi/6), ey-head*math.sin(angle-math.pi/6))
