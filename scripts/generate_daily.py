@@ -733,8 +733,10 @@ def render_reel(p, puzzle_image, target, folder):
     W, H, FPS, DURATION = 1080, 1920, 24, 15
     hook_style, (hook, hook_support) = hook_content(p)
     side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
-    category = str(p.get("main_category") or p.get("category") or "CHESS").upper()
-    section_id = str(p.get("section_id") or p.get("subsection") or "").lower()
+    section_id = str(p.get("section_id") or p.get("subsection") or folder).lower()
+    category = next((name for name, items in SECTION_DEFS.items()
+                     if section_id in {item[0] for item in items}), "CHESS")
+    section_display = str(p.get("section_title") or section_id.replace("_", " ")).upper()
     themes = {str(t).lower() for t in p.get("themes", [])}
     first_move = chess.Move.from_uci(p["moves_uci"][0])
     initial_board = chess.Board(p["fen"])
@@ -798,7 +800,7 @@ def render_reel(p, puzzle_image, target, folder):
                             outline=caramel, width=5)
 
         if 0 <= t < 2:
-            card_text = f"{category} • {section_id.replace('_', ' ').upper()} • {side_to_play} TO PLAY"
+            card_text = f"{section_display} • {side_to_play} TO PLAY"
             d.rounded_rectangle((85, 190, W-85, 300), radius=24,
                                 fill=chocolate, outline=gold, width=3)
             d.text((W//2, 218), card_text, font=font(32 if len(card_text)<34 else 26, True),
