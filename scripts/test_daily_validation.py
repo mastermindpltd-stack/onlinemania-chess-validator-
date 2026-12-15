@@ -42,7 +42,7 @@ class CategoryValidationTests(unittest.TestCase):
 
     def test_invalid_mate_subsection_is_rejected(self):
         with self.assertRaisesRegex(RuntimeError, "does not satisfy advertised section"):
-            validate_selected_categories(self.selected(mate={"mateIn2"}))
+            validate_selected_categories(self.selected(mate={"mateIn1"}))
 
     def test_missing_endgame_category_fails(self):
         with self.assertRaisesRegex(RuntimeError, "does not satisfy advertised section"):
