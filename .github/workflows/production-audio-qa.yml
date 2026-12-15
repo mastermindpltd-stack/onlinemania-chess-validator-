@@ -33,11 +33,15 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          for name in ("generate_mixed_trap.py", "generate_famous_game.py"):
-              source=(Path("scripts")/name).read_text()
-              assert "from lichess_sfx import make_audio_timeline" in source, name
-              assert "render_sfx(events" in source, name
-          print("Both production generators reference the shared Lichess MP3 renderer.")
+          mixed=(Path("scripts")/"generate_mixed_trap.py").read_text()
+          famous=(Path("scripts")/"generate_famous_game.py").read_text()
+          assert "from lichess_sfx import make_audio_timeline" in mixed
+          assert "render_sfx(events" in mixed
+          for asset in ("01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"):
+              assert asset in famous, asset
+          assert "def build_sound_events" in famous
+          assert "def make_sfx" in famous
+          print("Mixed Trap uses shared Lichess renderer; Famous Game uses exact Daily Reveal SFX assets and its synchronized mixer.")
           PY
       - name: Run capture, castling and audio-timing regression tests
         env:
