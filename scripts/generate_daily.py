@@ -720,73 +720,96 @@ def render_solution_reveal(p, puzzle_image, target):
         raise RuntimeError(f"Green reveal panel colour detected in {p['id']}")
 
 def render_reel(p, puzzle_image, target, folder):
-    """Premium editorial challenge Reel; preserves the position and hides every solution move."""
-    W, H, FPS, DURATION = 720, 1280, 12, 15
+    """Render a standalone 1080x1920, 24fps beige ONLINEMANIA challenge Reel.
+    The answer remains hidden; solution animation belongs in the separate reveal pipeline.
+    """
+    W, H, FPS, DURATION = 1080, 1920, 24, 15
     hook_style, (hook, hook_support) = hook_content(p)
     eyebrow = (p.get("section_title") or folder).upper()
     side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
     source = Image.open(puzzle_image).convert("RGB")
-    # Preserve the poster board geometry and pieces; redesign only the Reel composition.
-    board = source.crop((18, 310, 1062, 1390))  # Board frame and coordinates only; excludes hook and CTA.
-    board.thumbnail((650, 650), Image.Resampling.LANCZOS)
+    board = source.crop((18, 310, 1062, 1390))
+    board.thumbnail((930, 930), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
-    import shutil, math
     logo = load_brand_logo().convert("RGBA")
-    logo.thumbnail((150, 66), Image.Resampling.LANCZOS)
+    logo.thumbnail((190, 84), Image.Resampling.LANCZOS)
+    cream, chocolate, caramel, gold = "#FFF1DF", "#351B0D", "#B88B61", "#F3B91B"
     for frame_no in range(FPS * DURATION):
         t = frame_no / FPS
-        frame = Image.new("RGB", (W, H), "#071B16")
+        frame = Image.new("RGB", (W, H), cream)
         d = ImageDraw.Draw(frame)
-        for y in range(H):
-            glow = max(0, 12 - int(abs(y - 610) / 80))
-            d.line((0, y, W, y), fill=(7, 27 + glow, 22 + glow // 2))
-        d.rounded_rectangle((14, 14, W-14, H-14), radius=25, outline="#8F713D", width=2)
-        d.rounded_rectangle((22, 22, W-22, H-22), radius=20, outline="#D6B46C", width=1)
-        frame.paste(logo, (34, 34), logo)
-        d.text((W-34, 52), "DAILY CHESS CHALLENGE", font=font(12, True), fill="#C9B98E", anchor="rt")
-        d.line((34, 112, W-34, 112), fill="#806A42", width=2)
-        d.text((W//2, 144), eyebrow.upper(), font=font(17, True), fill="#D6B46C", anchor="mt")
-        d.text((W//2, 180), hook, font=font(30 if len(hook) > 26 else 37, True), fill="#FFF1D0", anchor="mt",
-               stroke_width=1, stroke_fill="#5B4625")
-        d.text((W//2, 214), hook_support, font=font(17, True), fill="#D6B46C", anchor="mt")
-        # Prominent, data-driven side-to-play label; never infer the side from a fixed default.
-        d.rounded_rectangle((W//2-190, 226, W//2+190, 274), radius=18,
-                            fill="#183F73" if side_to_play == "WHITE" else "#781D12",
-                            outline="#FFD977", width=2)
-        d.text((W//2, 234), f"{side_to_play} TO PLAY", font=font(27, True),
-               fill="#FFFFFF", anchor="mt")
-        bw, bh = board.size
-        bx, by = (W-bw)//2, 292
-        d.rounded_rectangle((bx-9, by-9, bx+bw+9, by+bh+9), radius=12,
-                            fill="#101F19", outline="#D6B46C", width=3)
-        frame.paste(board, (bx, by))
-        pulse = 2 + int(2 * (0.5 + 0.5 * math.sin(t * math.pi * 1.4)))
-        d.rounded_rectangle((bx-15, by-15, bx+bw+15, by+bh+15),
-                            radius=16, outline="#9B7A43", width=pulse)
-        d.line((34, 1000, W-34, 1000), fill="#806A42", width=2)
+        d.rounded_rectangle((22, 22, W-22, H-22), radius=30, outline=caramel, width=5)
+        d.rounded_rectangle((34, 34, W-34, H-34), radius=25, outline="#E2C7A8", width=2)
+        frame.paste(logo, (58, 48), logo)
+        d.text((W-58, 78), "DAILY CHESS CHALLENGE", font=font(20, True),
+               fill=chocolate, anchor="rt")
+        d.line((58, 154, W-58, 154), fill=caramel, width=3)
+        d.text((W//2, 190), eyebrow, font=font(27, True), fill=chocolate, anchor="mt")
+        hook_font = 43 if len(hook) < 30 else 35
+        d.text((W//2, 245), hook, font=font(hook_font, True), fill=chocolate,
+               anchor="mt", align="center")
+        d.text((W//2, 310), hook_support, font=font(23, True), fill=caramel,
+               anchor="mt")
+        d.rounded_rectangle((W//2-230, 365, W//2+230, 430), radius=24,
+                            fill=chocolate, outline=gold, width=3)
+        d.text((W//2, 378), f"{side_to_play} TO PLAY", font=font(34, True),
+               fill=cream, anchor="mt")
+        # Gentle editorial push-in keeps the board alive without exposing solution moves.
+        progress = min(1.0, max(0.0, t / DURATION))
+        scale = 1.0 + 0.035 * progress
+        bw, bh = int(board.width*scale), int(board.height*scale)
+        animated_board = board.resize((bw,bh), Image.Resampling.LANCZOS)
+        bx, by = (W-bw)//2, 465 + (930-bh)//2
+        frame.paste(animated_board, (bx, by))
+        d.rounded_rectangle((72, 450, W-72, 1410), radius=22,
+                            outline=caramel, width=5)
+        d.line((58, 1450, W-58, 1450), fill=caramel, width=3)
         if t < 3:
             primary, secondary = "STUDY THE POSITION", f"{side_to_play} TO PLAY  •  FIND THE MOVE"
-        elif t < 10:
+        elif t < 9:
             primary, secondary = "WHAT WOULD YOU PLAY?", "COMMENT YOUR MOVE BELOW"
         elif t < 14:
-            countdown = max(1, 5 - int(t - 10))
+            countdown = max(1, 5 - int(t - 9))
             primary, secondary = f"REVEAL IN  {countdown}", "LOCK IN YOUR ANSWER"
         else:
             primary, secondary = "FOLLOW FOR THE ANSWER", "@maniachessindia  •  DAILY PUZZLES"
-        d.rounded_rectangle((34, 1040, W-34, 1170), radius=20,
-                            fill="#102D22", outline="#D6B46C", width=2)
-        d.text((W//2, 1063), primary, font=font(27, True), fill="#FFF1D0", anchor="mt")
-        d.text((W//2, 1120), secondary, font=font(16, True), fill="#D6B46C", anchor="mt")
-        d.text((W//2, 1202), "ONLINEMANIA CHESS ACADEMY",
-               font=font(11, True), fill="#9C9A84", anchor="mt")
-        d.text((W//2, 1240), "FOR ENQUIRY: 9884772891",
-               font=font(17, True), fill="#D6B46C", anchor="mt")
-        frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=92, optimize=True)
+        d.rounded_rectangle((72, 1500, W-72, 1690), radius=28,
+                            fill="#E9D4BC", outline=caramel, width=4)
+        d.text((W//2, 1540), primary, font=font(42, True), fill=chocolate, anchor="mt")
+        d.text((W//2, 1615), secondary, font=font(25, True), fill=chocolate, anchor="mt")
+        d.text((W//2, 1750), "ONLINEMANIA CHESS ACADEMY",
+               font=font(22, True), fill=chocolate, anchor="mt")
+        d.text((W//2, 1810), "FOR ENQUIRY: 9884772891",
+               font=font(27, True), fill=chocolate, anchor="mt")
+        frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=91, optimize=True)
+    silent_target = target.with_name(target.stem + "_silent.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
                     "-i", str(frames_dir / "frame_%04d.jpg"), "-t", str(DURATION),
                     "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
-                    "-crf", "19", "-movflags", "+faststart", str(target)], check=True)
+                    "-crf", "19", "-movflags", "+faststart", str(silent_target)], check=True)
+    # Add short, restrained sound cues; missing optional files never break video generation.
+    sfx_dir = ROOT / "assets" / "sfx"
+    cue_files = [sfx_dir / "01_move_sound.mp3", sfx_dir / "02_sound.mp3"]
+    cue_files = [path for path in cue_files if path.exists()]
+    if cue_files:
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent_target)]
+        for path in cue_files:
+            cmd += ["-i", str(path)]
+        filters = []
+        labels = []
+        for idx, _ in enumerate(cue_files, start=1):
+            delay = 900 if idx == 1 else 8200
+            filters.append(f"[{idx}:a]atrim=0:2,adelay={delay}|{delay},volume=0.55[a{idx}]")
+            labels.append(f"[a{idx}]")
+        filters.append("[0:a]" + "".join(labels) + f"amix=inputs={len(labels)+1}:duration=longest:normalize=0[aout]")
+        cmd += ["-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[aout]",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest",
+                "-movflags", "+faststart", str(target)]
+        subprocess.run(cmd, check=True)
+        silent_target.unlink(missing_ok=True)
+    else:
+        silent_target.replace(target)
     shutil.rmtree(frames_dir, ignore_errors=True)
 
 
