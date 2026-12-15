@@ -65,23 +65,20 @@ jobs:
           node --version
           npm install --no-save --no-package-lock stockfish@19.0.1
 
-      - name: Validate 22 subsection definitions and hook rotation
+      - name: Validate 22 subsection definitions, hooks, and category selection
         env:
           PYTHONPATH: scripts
         run: |
+          python scripts/test_22_section_rotation.py
           python - <<'PY'
-          from generate_daily import SECTION_DEFS, validate_hook_bank, HOOK_BANK, HOOK_STYLES
-          expected = {"MATE": 6, "TACTICAL": 10, "ENDGAME": 6}
-          assert {group: len(items) for group, items in SECTION_DEFS.items()} == expected
-          ids = [sid for items in SECTION_DEFS.values() for sid, _, _ in items]
-          assert len(ids) == 22 and len(set(ids)) == 22
+          from generate_daily import validate_hook_bank, HOOK_BANK, HOOK_STYLES, SECTION_DEFS
+          ids = [sid for group in SECTION_DEFS.values() for sid, _, _ in group]
           assert validate_hook_bank()
           assert set(HOOK_BANK) == set(ids)
-          assert all(set(HOOK_BANK[sid]) == {"secret", "frustration", "never_ever"} for sid in ids)
+          assert all(set(HOOK_BANK[sid]) == set(HOOK_STYLES) for sid in ids)
           lines = [line for variants in HOOK_BANK.values() for pair in variants.values() for line in pair]
           assert len(lines) == 132 and len(set(lines)) == 132
-          print("22 sections × 3 hook styles / 132 unique hook lines: PASS")
-          print("MATE 6 + TACTICAL 10 + ENDGAME 6 structure: PASS")
+          print("PASS: 22 sections × 3 hook styles / 132 unique hook lines")
           PY
 
       - name: Generate 66 unique Stockfish-verified visual previews
