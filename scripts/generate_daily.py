@@ -1012,7 +1012,7 @@ def validate_selected_categories(selected):
 
 
 def render_solution_animation(p, target, folder):
-    """Animate every legal solution move across the fixed wooden board; silent 1080x1920 at 24fps."""
+    """Animate verified solution moves and sync the creator-supplied chess SFX."""
     W, H, FPS = 1080, 1920, 24
     FRAMES_PER_MOVE = 18
     HOLD_FRAMES = 12
@@ -1025,10 +1025,24 @@ def render_solution_animation(p, target, folder):
     if not moves:
         raise RuntimeError(f"No solution moves for {p['id']}")
     sans = []
-    for mv in moves:
+    sound_events = []
+    for move_index, mv in enumerate(moves):
         if mv not in board.legal_moves:
             raise RuntimeError(f"Illegal animation move {mv.uci()} for {p['id']}")
-        sans.append(board.san(mv))
+        san = board.san(mv)
+        move_start = move_index * (FRAMES_PER_MOVE + HOLD_FRAMES) / FPS
+        move_end = move_start + FRAMES_PER_MOVE / FPS
+        sound_events.append((move_start, "01_move_sound.mp3", 0.78))
+        if board.is_capture(mv):
+            sound_events.append((move_end, "02_sound.mp3", 0.90))
+        gives_check = board.gives_check(mv)
+        board.push(mv)
+        if gives_check and not board.is_checkmate():
+            sound_events.append((move_end + 0.025, "03_sound.mp3", 0.82))
+        if board.is_checkmate():
+            sound_events.append((move_end + 0.08, "04_sound.mp3", 0.95))
+        sans.append(san)
+    board = chess.Board(p["fen"])
 
     frame_no = 0
     def xy(square):
@@ -1130,12 +1144,34 @@ def render_solution_animation(p, target, folder):
                            final=(move_index==len(moves)-1))
         for _ in range(HOLD_FRAMES):
             save_frame(post)
+    silent_video = frames_dir / "solution_silent.mp4"
     subprocess.run([
         "ffmpeg","-y","-loglevel","error","-framerate",str(FPS),
         "-i",str(frames_dir/"frame_%05d.jpg"),
         "-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast",
-        "-crf","19","-an","-movflags","+faststart",str(target)
+        "-crf","19","-an","-movflags","+faststart",str(silent_video)
     ],check=True)
+    # Use only the creator-supplied MP3 assets already committed in assets/sfx.
+    sfx_dir = Path(__file__).resolve().parents[1] / "assets" / "sfx"
+    missing = sorted({name for _, name, _ in sound_events if not (sfx_dir / name).is_file()})
+    if missing:
+        raise FileNotFoundError(f"Creator-supplied SFX missing: {missing}")
+    ffmpeg_cmd = ["ffmpeg","-y","-loglevel","error","-i",str(silent_video)]
+    for _, name, _ in sound_events:
+        ffmpeg_cmd += ["-i",str(sfx_dir/name)]
+    filters, labels = [], []
+    for idx, (when, _name, volume) in enumerate(sound_events, start=1):
+        delay = max(0, int(round(when * 1000)))
+        filters.append(f"[{idx}:a]volume={volume},adelay={delay}|{delay}[s{idx}]")
+        labels.append(f"[s{idx}]")
+    if labels:
+        filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0,alimiter=limit=0.92[aout]")
+        ffmpeg_cmd += ["-filter_complex",";".join(filters),"-map","0:v:0","-map","[aout]",
+                       "-c:v","copy","-c:a","aac","-b:a","160k","-shortest",
+                       "-movflags","+faststart",str(target)]
+    else:
+        ffmpeg_cmd += ["-map","0:v:0","-c:v","copy","-an","-movflags","+faststart",str(target)]
+    subprocess.run(ffmpeg_cmd,check=True)
     shutil.rmtree(frames_dir,ignore_errors=True)
 
 
