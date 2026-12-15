@@ -21,7 +21,7 @@
     title.textContent=kind==="GENERATING"?"Today's pack is being prepared":"Today's verified pack is not ready";
     info.textContent="The download unlocks only after today's three puzzles pass verification and the website publish step completes.";
     date.textContent="Today · "+todayIso;
-    meta.textContent=run?"Run #"+run.run_number+" · "+run.status+" · "+(run.conclusion||""):"Daily schedule · 07:00 IST";
+    meta.textContent=run?"Run #"+run.run_number+" · "+run.status+" · "+(run.conclusion||""):"Daily schedule · 04:00 IST";
     bar.style.width=kind==="GENERATING"?"58%":"0%";
   }
 
@@ -103,7 +103,7 @@
     fetch(root+"/actions/workflows/daily-puzzles.yml/runs?per_page=8").then(r=>{if(!r.ok)throw Error("Workflow status unavailable");return r.json()})
   ]).then(([pack,data])=>{
     const latest=(data.workflow_runs||[]).find(run=>run.head_branch==="main")||(data.workflow_runs||[])[0];
-    const expected="OMDP"+todayCode+".zip";
+    const expected="ONLINEMANIA_DAILY_"+todayIso.replaceAll("-","")+".zip";
     if(latest&&latest.status!=="completed"){unavailable("GENERATING",latest);return;}
     if(latest&&latest.conclusion!=="success"){unavailable("LATEST RUN FAILED",latest);return;}
     if(pack.date!==todayIso||pack.file!==expected||pack.categories!==3){unavailable("NO VERIFIED PACK",latest);return;}
