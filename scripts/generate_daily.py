@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build three verified daily puzzle folders from the official Lichess puzzle dump."""
 from __future__ import annotations
-import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess, math
+import csv, io, json, os, random, sys, hashlib, zipfile, shlex, subprocess, math, shutil
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -802,7 +802,7 @@ def render_reel(p, puzzle_image, target, folder):
             delay = 900 if idx == 1 else 8200
             filters.append(f"[{idx}:a]atrim=0:2,adelay={delay}|{delay},volume=0.55[a{idx}]")
             labels.append(f"[a{idx}]")
-        filters.append("[0:a]" + "".join(labels) + f"amix=inputs={len(labels)+1}:duration=longest:normalize=0[aout]")
+        filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0[aout]")
         cmd += ["-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[aout]",
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest",
                 "-movflags", "+faststart", str(target)]
