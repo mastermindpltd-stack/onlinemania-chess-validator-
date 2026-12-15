@@ -884,8 +884,11 @@ def render_reel(p, puzzle_image, target, folder):
             d.polygon([(arrow_x-13, arrow_y+7), (arrow_x+13, arrow_y+7),
                        (arrow_x, arrow_y+23)], fill=gold)
 
-        d.text((W//2, 1585), "ONLINEMANIA CHESS ACADEMY",
+        d.text((W//2, 1570), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
+        # Enquiry contact is intentionally limited to the public puzzle challenge Reel.
+        d.text((W//2, 1615), "ENQUIRIES: 9884772891",
+               font=font(25, True), fill=chocolate, anchor="mt")
         frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=91, optimize=True)
     # Puzzle challenge Reels are intentionally silent: no move/capture/check sounds.
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
