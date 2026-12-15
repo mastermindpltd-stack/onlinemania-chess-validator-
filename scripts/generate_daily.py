@@ -894,20 +894,34 @@ def render_board(p, title, target):
     hook_style, (hook_title, hook_support) = hook_content(p)
     d.rounded_rectangle((105, 92, 975, 180), radius=18, fill=chocolate)
     import textwrap
-    title_font = font(48 if len(hook_title) < 27 else 39, True)
-    title_lines = textwrap.wrap(hook_title, width=31)
-    if len(title_lines) > 2:
-        title_font = font(34, True)
-        title_lines = textwrap.wrap(hook_title, width=38)[:2]
+
+    def measured_wrap(text, max_width, base_size, min_size, max_lines=2):
+        words = text.split()
+        for size in range(base_size, min_size-1, -1):
+            fnt = font(size, True)
+            lines, current = [], ""
+            for word in words:
+                candidate = f"{current} {word}".strip()
+                if d.textbbox((0, 0), candidate, font=fnt)[2] <= max_width:
+                    current = candidate
+                else:
+                    if current:
+                        lines.append(current)
+                    current = word
+            if current:
+                lines.append(current)
+            if len(lines) <= max_lines and all(
+                d.textbbox((0, 0), line, font=fnt)[2] <= max_width for line in lines
+            ):
+                return lines, fnt
+        raise RuntimeError(f"Cover hook cannot fit safely: {text}")
+
+    title_lines, title_font = measured_wrap(hook_title, 810, 43, 27, 2)
     for idx, line in enumerate(title_lines):
-        d.text((W//2, 99 + idx*42), line, font=title_font, fill=cream, anchor="mt")
-    support_font = font(35 if len(hook_support) < 48 else 29, True)
-    support_lines = textwrap.wrap(hook_support, width=43)
-    if len(support_lines) > 2:
-        support_font = font(27, True)
-        support_lines = textwrap.wrap(hook_support, width=52)[:2]
+        d.text((W//2, 99 + idx*40), line, font=title_font, fill=cream, anchor="mt")
+    support_lines, support_font = measured_wrap(hook_support, 900, 29, 20, 2)
     for idx, line in enumerate(support_lines):
-        d.text((W//2, 190 + idx*36), line, font=support_font,
+        d.text((W//2, 190 + idx*34), line, font=support_font,
                fill=chocolate, anchor="mt")
 
     # Plain move-status label: no capsule/outline; the lower CTA panel is the only callout box.
@@ -970,11 +984,13 @@ def render_board(p, title, target):
     d.rounded_rectangle((78, 1540, 1002, 1660), radius=30, fill=pale)
     d.text((W//2, 1560), "COMMENT YOUR MOVE BELOW",
            font=font(47, True), fill=ink, anchor="mt")
-    d.text((W//2, 1700),
-           "FOLLOW @MANIACHESSINDIA FOR DAILY CHESS CHALLENGES",
-           font=font(28, True), fill=cream, anchor="mt")
-    d.text((W//2, 1785), "FOR ENQUIRY: 9884772891",
-           font=font(27, True), fill=gold, anchor="mt")
+    d.text((W//2, 1690),
+           "FOLLOW @MANIACHESSINDIA FOR DAILY CHESS PUZZLES",
+           font=font(26, True), fill=cream, anchor="mt")
+    d.text((W//2, 1740), "SOLUTION REVEAL IN STORIES",
+           font=font(24, True), fill=cream, anchor="mt")
+    d.text((W//2, 1795), "FOR ENQUIRY: 9884772891",
+           font=font(25, True), fill=gold, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
