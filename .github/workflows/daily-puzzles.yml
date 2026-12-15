@@ -1,13 +1,15 @@
-name: Daily Verified Chess Puzzle Pack
+name: Daily Verified Chess Puzzle Pack (3 Categories)
 
 on:
   schedule:
     - cron: "30 1 * * *" # 07:00 Asia/Kolkata
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [feature/daily-puzzle-beige-board-style]
     paths:
-      - "automation/run-daily-pack.txt"
+      - "scripts/generate_daily.py"
+      - "scripts/test_daily_validation.py"
+      - ".github/workflows/daily-puzzles.yml"
 
 permissions:
   contents: write
@@ -91,8 +93,8 @@ jobs:
       - name: Upload daily ZIP artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OMDP_${{ github.run_id }}
-          path: dist/OMDP*.zip
+          name: ONLINEMANIA_DAILY_3_CATEGORY_${{ github.run_id }}
+          path: dist/ONLINEMANIA_DAILY_*.zip
           if-no-files-found: error
           retention-days: 14
 
