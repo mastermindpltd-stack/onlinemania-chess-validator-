@@ -649,46 +649,59 @@ def render_solution_reveal(p, puzzle_image, target):
     # Reveal card: key move, clear tactical explanation, full SAN line and every arrow step.
     # No answer text is placed on the public challenge image.
     d = ImageDraw.Draw(im)
-    d.rectangle((0,1370,W,H), fill="#022418")
+    # ONLINEMANIA brand palette only: cream canvas, chocolate panel, caramel/gold accents.
+    d.rectangle((0,1370,W,H), fill="#FFF1DF")
     d.rounded_rectangle((48,1390,1032,1470), radius=20,
-                        fill="#8E111B", outline="#E6B94F", width=3)
+                        fill="#8E111B", outline="#F3B91B", width=3)
     d.text((82,1430),"KEY MOVE",font=font(25,True),fill="#FFFFFF",anchor="lm")
     d.text((995,1430),san,font=font(38,True),fill="#FFE5A6",anchor="rm")
 
     d.rounded_rectangle((48,1484,1032,1878), radius=22,
-                        fill="#052A1E", outline="#E6B94F", width=3)
-    d.text((78,1500),"WHY IT WORKS",font=font(21,True),fill="#FFD66B",anchor="lt")
+                        fill="#351B0D", outline="#B88B61", width=3)
     import textwrap
-    wrapped = textwrap.wrap(reason, width=88) or [reason]
+    d.text((78,1500),"WHY IT WORKS",font=font(21,True),fill="#F3B91B",anchor="lt")
+    wrapped = textwrap.wrap(reason, width=92) or [reason]
+    if len(wrapped) > 2:
+        raise RuntimeError(f"Reveal explanation does not fit without truncation: {p['id']}")
     yy = 1530
-    for line in wrapped[:2]:
-        d.text((78,yy),line,font=font(17,True),fill="#FFFFFF",anchor="lt")
-        yy += 23
+    for line in wrapped:
+        d.text((78,yy),line,font=font(16,True),fill="#FFF1DF",anchor="lt")
+        yy += 21
 
-    d.text((78,1580),"COMPLETE VERIFIED LINE",font=font(18,True),fill="#FFD66B",anchor="lt")
-    san_wrapped = textwrap.wrap(move_line, width=104) or [move_line]
-    san_y = 1606
-    for line in san_wrapped[:2]:
-        d.text((78,san_y),line,font=font(16,True),fill="#FFFFFF",anchor="lt")
-        san_y += 21
+    d.text((78,1577),"COMPLETE VERIFIED LINE",font=font(18,True),fill="#F3B91B",anchor="lt")
+    san_wrapped = textwrap.wrap(move_line, width=108) or [move_line]
+    if len(san_wrapped) > 2:
+        raise RuntimeError(f"Complete SAN line needs a second reveal page: {p['id']}")
+    san_y = 1602
+    for line in san_wrapped:
+        d.text((78,san_y),line,font=font(15,True),fill="#FFF1DF",anchor="lt")
+        san_y += 19
 
-    d.text((78,1655),"MOVE-BY-MOVE ARROW EXPLANATION",font=font(18,True),fill="#FFD66B",anchor="lt")
-    # Two columns keep the full continuation readable on a single 1080x1920 Story image.
+    d.text((78,1648),"MOVE-BY-MOVE SQUARE EXPLANATION",font=font(18,True),fill="#F3B91B",anchor="lt")
+    # Two balanced columns; never silently truncate or overlap an explanation.
     split = (len(move_details)+1)//2
     columns = [move_details[:split], move_details[split:]]
     max_rows = max(len(columns[0]),len(columns[1]))
-    row_font = 13 if max_rows > 7 else 15
-    row_gap = min(27, 190//max(1,max_rows))
+    row_gap = 190//max(1,max_rows)
+    row_font = 13 if max_rows <= 7 else 11
+    line_height = 13 if row_font == 11 else 15
     for col_idx, entries in enumerate(columns):
         x = 78 if col_idx == 0 else 558
         for row_idx, entry in enumerate(entries):
-            # Wrap rather than truncate: every verified move and square remains visible.
-            entry_lines = textwrap.wrap(entry, width=59) or [entry]
-            line_height = 13 if row_font <= 13 else 16
-            for line_idx, entry_line in enumerate(entry_lines[:2]):
-                d.text((x,1684+row_idx*row_gap+line_idx*line_height),entry_line,
-                       font=font(row_font,True),fill="#FFFFFF",anchor="lt")
+            entry_lines = textwrap.wrap(entry, width=60) or [entry]
+            if len(entry_lines) > 2 or (len(entry_lines)*line_height) > row_gap:
+                raise RuntimeError(
+                    f"Move explanation cannot fit legibly without clipping: {p['id']} / {entry}"
+                )
+            for line_idx, entry_line in enumerate(entry_lines):
+                d.text((x,1678+row_idx*row_gap+line_idx*line_height),entry_line,
+                       font=font(row_font,True),fill="#FFF1DF",anchor="lt")
     im.save(target,format="PNG",optimize=True)
+    # Fail QA if any of the former green panel colours remain in the reveal footer.
+    footer = im.crop((0,1370,W,H)).convert("RGB")
+    forbidden = {(2,36,24),(5,42,30)}
+    if any(pixel in forbidden for pixel in footer.getdata()):
+        raise RuntimeError(f"Green reveal panel colour detected in {p['id']}")
 
 def render_reel(p, puzzle_image, target, folder):
     """Premium editorial challenge Reel; preserves the position and hides every solution move."""
