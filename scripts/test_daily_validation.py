@@ -40,12 +40,12 @@ class CategoryValidationTests(unittest.TestCase):
         self.assertFalse(endgame_eligible({"fork", "pin"}))
         self.assertTrue(endgame_eligible({"rookEndgame"}))
 
-    def test_mate_in_two_sacrifice_requires_both_tags(self):
-        with self.assertRaisesRegex(RuntimeError, "mateIn2 and sacrifice"):
+    def test_invalid_mate_subsection_is_rejected(self):
+        with self.assertRaisesRegex(RuntimeError, "does not satisfy advertised section"):
             validate_selected_categories(self.selected(mate={"mateIn2"}))
 
     def test_missing_endgame_category_fails(self):
-        with self.assertRaisesRegex(RuntimeError, "endgame theme"):
+        with self.assertRaisesRegex(RuntimeError, "does not satisfy advertised section"):
             validate_selected_categories(self.selected(endgame={"fork"}))
 
     def test_duplicate_subsection_fails(self):
