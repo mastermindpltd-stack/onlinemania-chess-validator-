@@ -77,7 +77,7 @@ jobs:
           assert '"categories":3' in workflow
           assert "queen_sacrifice_eligible" in generator and "endgame_eligible" in generator
           assert "section_cycles" in generator and "random.Random(f" in generator
-          assert "6, 10, 6" in Path("scripts/test_22_section_rotation.py").read_text()
+          assert 'expected = {"MATE": 6, "TACTICAL": 10, "ENDGAME": 6}' in Path("scripts/test_22_section_rotation.py").read_text()
           assert "30 22 * * *" in workflow, "Daily production must run at 04:00 IST"
           assert "Daily generation · 04:00 AM IST" in html and "Daily schedule · 04:00 IST" in app
           assert "@media(max-width:620px)" in css
