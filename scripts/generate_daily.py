@@ -1012,84 +1012,131 @@ def validate_selected_categories(selected):
 
 
 def render_solution_animation(p, target, folder):
-    """Render a silent, clearly labelled move-by-move solution reveal from legal board states."""
+    """Animate every legal solution move across the fixed wooden board; silent 1080x1920 at 24fps."""
     W, H, FPS = 1080, 1920, 24
+    FRAMES_PER_MOVE = 18
+    HOLD_FRAMES = 12
+    LEFT, TOP, SIZE = 105, 510, 870
+    CELL = SIZE / 8
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
     board = chess.Board(p["fen"])
     moves = [chess.Move.from_uci(u) for u in p["moves_uci"]]
     if not moves:
         raise RuntimeError(f"No solution moves for {p['id']}")
-    states = [board.fen()]
     sans = []
-    movers = []
     for mv in moves:
         if mv not in board.legal_moves:
             raise RuntimeError(f"Illegal animation move {mv.uci()} for {p['id']}")
-        movers.append("WHITE" if board.turn == chess.WHITE else "BLACK")
         sans.append(board.san(mv))
-        board.push(mv)
-        states.append(board.fen())
 
     frame_no = 0
-    for ply, fen in enumerate(states):
-        state = dict(p, fen=fen, section_title=p.get("section_title", folder))
-        poster = frames_dir / f"state_{ply:02d}.png"
-        render_board(state, p.get("section_title", folder), poster)
-        with Image.open(poster).convert("RGB") as still:
-            draw = ImageDraw.Draw(still)
-            # Replace challenge-only ribbon and CTA so this can never be mistaken for the puzzle Reel.
-            draw.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill="#351B0D")
-            draw.text((W//2, 405), "SOLUTION REVEAL", font=font(43, True),
-                      fill="#F3B91B", anchor="mt")
-            draw.rounded_rectangle((30, 1495, 1050, 1870), radius=28, fill="#351B0D")
-            draw.text((W//2, 1520), "VERIFIED MOVE-BY-MOVE LINE",
-                      font=font(30, True), fill="#F3B91B", anchor="mt")
-            if ply == 0:
-                headline = "INITIAL POSITION"
-                detail = "Follow the forcing line carefully."
+    def xy(square):
+        return (LEFT + (chess.square_file(square) + 0.5) * CELL,
+                TOP + (7 - chess.square_rank(square) + 0.5) * CELL)
+    def piece_code(piece):
+        return ("w" if piece.color else "b") + {
+            chess.KING:"K", chess.QUEEN:"Q", chess.ROOK:"R",
+            chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
+        }[piece.piece_type]
+    def paint_reveal_panel(im, label, line_text, final=False):
+        d = ImageDraw.Draw(im)
+        d.polygon([(105,390),(975,390),(930,470),(60,470)], fill="#351B0D")
+        d.text((W//2,405),"SOLUTION REVEAL",font=font(43,True),
+               fill="#F3B91B",anchor="mt")
+        d.rounded_rectangle((30,1450,1050,1870),radius=30,fill="#351B0D")
+        d.text((W//2,1480),"FOLLOW THE BEST LINE",font=font(31,True),
+               fill="#F3B91B",anchor="mt")
+        d.text((W//2,1550),label,font=font(39,True),
+               fill="#FFF1DF",anchor="mt")
+        words=line_text.split()
+        rows,current=[], ""
+        for word in words:
+            candidate=f"{current} {word}".strip()
+            if d.textbbox((0,0),candidate,font=font(25,True))[2] <= 900:
+                current=candidate
             else:
-                headline = f"MOVE {ply}: {movers[ply-1]}  {sans[ply-1]}"
-                detail = "Position after this legal move."
-            draw.text((W//2, 1590), headline, font=font(38, True),
-                      fill="#FFF1DF", anchor="mt")
-            line = "  ".join(f"{i+1}. {m}" for i, m in enumerate(sans[:ply]))
-            if line:
-                # Wrap the verified SAN line into readable rows.
-                words = line.split()
-                rows, current = [], ""
-                for word in words:
-                    candidate = f"{current} {word}".strip()
-                    if draw.textbbox((0, 0), candidate, font=font(25, True))[2] <= 900:
-                        current = candidate
-                    else:
-                        if current:
-                            rows.append(current)
-                        current = word
-                if current:
-                    rows.append(current)
-                for row_idx, row in enumerate(rows[:3]):
-                    draw.text((W//2, 1660 + row_idx*42), row,
-                              font=font(25, True), fill="#FFF1DF", anchor="mt")
-            if ply == len(moves):
-                draw.text((W//2, 1815), "SOLUTION COMPLETE",
-                          font=font(28, True), fill="#F3B91B", anchor="mt")
-            else:
-                draw.text((W//2, 1815), "NEXT: CALCULATE THE OPPONENT'S BEST REPLY",
-                          font=font(22, True), fill="#F3B91B", anchor="mt")
-            # Each verified position is held for one second; no challenge prompt or answer leak remains.
-            for _ in range(FPS):
-                still.save(frames_dir / f"frame_{frame_no:04d}.jpg",
-                           quality=90, optimize=True)
-                frame_no += 1
+                if current: rows.append(current)
+                current=word
+        if current: rows.append(current)
+        for ri,row in enumerate(rows[:4]):
+            d.text((W//2,1620+ri*40),row,font=font(25,True),
+                   fill="#FFF1DF",anchor="mt")
+        d.text((W//2,1815),"SOLUTION COMPLETE" if final else "WATCH THE PIECE MOVE",
+               font=font(27,True),fill="#F3B91B",anchor="mt")
+    def save_frame(im):
+        nonlocal frame_no
+        im.save(frames_dir / f"frame_{frame_no:05d}.jpg",quality=91,optimize=True)
+        frame_no += 1
+
+    for move_index, move in enumerate(moves):
+        mover = board.piece_at(move.from_square)
+        if mover is None:
+            raise RuntimeError(f"Animation source square empty: {move.uci()}")
+        san = sans[move_index]
+        # Build an uncluttered reveal base with the pre-move board and fixed board geometry.
+        poster = frames_dir / "base.png"
+        render_board(dict(p,fen=board.fen(),section_title=p.get("section_title",folder)),
+                     p.get("section_title",folder),poster)
+        base = Image.open(poster).convert("RGBA")
         poster.unlink(missing_ok=True)
+        # Remove the moving piece from its origin and any captured piece from the destination.
+        def square_box(square):
+            file, rank = chess.square_file(square), chess.square_rank(square)
+            x, y = LEFT + file*(SIZE//8), TOP + (7-rank)*(SIZE//8)
+            return (x,y,x+SIZE//8,y+SIZE//8)
+        light = (chess.square_file(move.from_square)+chess.square_rank(move.from_square)) % 2 == 0
+        tile = "#FFEFD6" if light else "#B88B61"
+        ImageDraw.Draw(base).rectangle(square_box(move.from_square),fill=tile)
+        if board.is_capture(move):
+            cap_sq = move.to_square
+            if board.is_en_passant(move):
+                cap_sq = move.to_square - 8 if board.turn == chess.WHITE else move.to_square + 8
+            cap_light = (chess.square_file(cap_sq)+chess.square_rank(cap_sq)) % 2 == 0
+            ImageDraw.Draw(base).rectangle(square_box(cap_sq),
+                                           fill="#FFEFD6" if cap_light else "#B88B61")
+        sprite = render_piece(piece_code(mover),100).convert("RGBA")
+        x1,y1=xy(move.from_square); x2,y2=xy(move.to_square)
+        # A subtle arrow remains behind the moving piece throughout the travel.
+        arrow_draw=ImageDraw.Draw(base)
+        arrow_draw.line((x1,y1,x2,y2),fill="#C51D2A",width=7)
+        angle=math.atan2(y2-y1,x2-x1)
+        head=20
+        arrow_draw.polygon([(x2,y2),
+            (x2-head*math.cos(angle-math.pi/6),y2-head*math.sin(angle-math.pi/6)),
+            (x2-head*math.cos(angle+math.pi/6),y2-head*math.sin(angle+math.pi/6))],
+            fill="#C51D2A")
+        line_text="  ".join(f"{i+1}. {v}" for i,v in enumerate(sans[:move_index+1]))
+        for frame in range(FRAMES_PER_MOVE):
+            t=(frame+1)/FRAMES_PER_MOVE
+            # Smooth ease-in/ease-out so the piece visibly travels instead of jumping.
+            eased=t*t*(3-2*t)
+            cx=x1+(x2-x1)*eased
+            cy=y1+(y2-y1)*eased
+            im=base.copy()
+            px=int(round(cx-sprite.width/2))
+            py=int(round(cy-sprite.height/2))
+            im.alpha_composite(sprite,(px,py))
+            paint_reveal_panel(im,f"MOVE {move_index+1}: {san}",line_text)
+            save_frame(im.convert("RGB"))
+        board.push(move)
+        # Hold the exact post-move legal position, including promotions, castling and captures.
+        state_png=frames_dir/"post.png"
+        render_board(dict(p,fen=board.fen(),section_title=p.get("section_title",folder)),
+                     p.get("section_title",folder),state_png)
+        post=Image.open(state_png).convert("RGB")
+        state_png.unlink(missing_ok=True)
+        paint_reveal_panel(post,f"AFTER MOVE {move_index+1}: {san}",line_text,
+                           final=(move_index==len(moves)-1))
+        for _ in range(HOLD_FRAMES):
+            save_frame(post)
     subprocess.run([
-        "ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
-        "-i", str(frames_dir / "frame_%04d.jpg"),
-        "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
-        "-crf", "19", "-an", "-movflags", "+faststart", str(target)
-    ], check=True)
-    shutil.rmtree(frames_dir, ignore_errors=True)
+        "ffmpeg","-y","-loglevel","error","-framerate",str(FPS),
+        "-i",str(frames_dir/"frame_%05d.jpg"),
+        "-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast",
+        "-crf","19","-an","-movflags","+faststart",str(target)
+    ],check=True)
+    shutil.rmtree(frames_dir,ignore_errors=True)
 
 
 def write_pack(selected, engine_name):
