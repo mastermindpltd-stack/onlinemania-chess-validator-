@@ -506,9 +506,9 @@ def render_solution_reveal(p, puzzle_image, target):
     from_sq, to_sq = chess.square_name(first.from_square), chess.square_name(first.to_square)
     themes = set(p.get("themes", []))
 
-    # Match render_board() exactly: board squares start at (75,480), size 930px.
-    # The previous 850px geometry shifted the overlay off the real squares.
-    left, top, size = 75, 480, 930
+    # Reveal uses its own compact board layout so all 8 ranks and coordinates
+    # finish above the explanation footer. Never reuse the oversized challenge geometry.
+    left, top, size = 140, 490, 800
     cell = size / 8
     fx, fy = chess.square_file(first.from_square), chess.square_rank(first.from_square)
     tx, ty = chess.square_file(first.to_square), chess.square_rank(first.to_square)
@@ -527,14 +527,26 @@ def render_solution_reveal(p, puzzle_image, target):
     d.text((W//2, 405), "SOLUTION REVEAL", font=font(43, True),
            fill="#F4B51C", anchor="mt")
 
-    # Clear the exact 930px board area first; draw the arrow afterwards so it remains visible.
+    # Remove the complete inherited oversized board, its old border and labels.
+    # Then draw a compact 800px board with its own frame and coordinate labels.
+    d.rectangle((55, 470, 1025, 1430), fill="#FFF1DF")
+    d.rectangle((left-8, top-8, left+size+8, top+size+8), fill="#351B0D")
     for rank in range(8):
         for file in range(8):
             x0, y0 = left + file*cell, top + (7-rank)*cell
             square_fill = "#FFEFD6" if (file + rank) % 2 == 0 else "#B88B61"
-            d.rectangle((int(x0), int(y0), int(x0+cell+1), int(y0+cell+1)),
+            d.rectangle((int(x0), int(y0), int(x0+cell), int(y0+cell)),
                         fill=square_fill)
     d = ImageDraw.Draw(im)
+    # Rank labels sit outside the frame; file labels sit below the final rank.
+    for rank in range(8):
+        yy = top + (rank+0.5)*cell
+        d.text((left-24, yy), str(8-rank), font=font(25, True),
+               fill="#351B0D", anchor="mm")
+    for file_idx, file_label in enumerate("abcdefgh"):
+        xx = left + (file_idx+0.5)*cell
+        d.text((xx, top+size+7), file_label, font=font(25, True),
+               fill="#351B0D", anchor="mt")
     d.line((sx,sy,ex,ey), fill="#A30D18", width=10)
     head = 24
     p1 = (ex-head*math.cos(angle-math.pi/6), ey-head*math.sin(angle-math.pi/6))
@@ -665,12 +677,6 @@ def render_solution_reveal(p, puzzle_image, target):
     d = ImageDraw.Draw(im)
     # ONLINEMANIA brand palette only: cream canvas, chocolate panel, caramel/gold accents.
     d.rectangle((0,1340,W,H), fill="#FFF1DF")
-    # Repaint file coordinates above the reveal footer: the footer intentionally
-    # covers the original public poster's coordinate strip.
-    for file_idx, file_label in enumerate("abcdefgh"):
-        coord_x = left + (file_idx + 0.5) * cell
-        d.text((coord_x, 1342), file_label, font=font(22, True),
-               fill="#351B0D", anchor="mt")
     d.rounded_rectangle((48,1425,1032,1505), radius=20,
                         fill="#8E111B", outline="#F3B91B", width=3)
     d.text((82,1465),"KEY MOVE",font=font(25,True),fill="#FFFFFF",anchor="lm")
