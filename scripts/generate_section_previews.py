@@ -15,11 +15,12 @@ from PIL import Image
 
 from generate_daily import (
     SECTION_DEFS, HOOK_BANK, HOOK_STYLES, collect_candidates,
-    candidate_quality_score, engine_verify, render_board, render_solution_reveal, validate_hook_bank,
+    candidate_quality_score, engine_verify, render_board, render_solution_reveal, render_reel, validate_hook_bank,
     ENGINE_PATH, DEPTH,
 )
 
 OUT = Path(os.getenv("PREVIEW_OUTPUT_DIR", "preview-public"))
+REEL_OUT = Path(os.getenv("REEL_OUTPUT_DIR", "reels-22"))
 EXPECTED_SECTIONS = 22
 
 
@@ -90,7 +91,10 @@ def main():
         raise RuntimeError("Hook bank does not cover every subsection.")
 
     OUT.mkdir(parents=True, exist_ok=True)
+    REEL_OUT.mkdir(parents=True, exist_ok=True)
     for old_file in OUT.glob("*.png"):
+        old_file.unlink()
+    for old_file in REEL_OUT.glob("*.mp4"):
         old_file.unlink()
 
     engine = chess.engine.SimpleEngine.popen_uci(os.getenv("STOCKFISH_PATH", ENGINE_PATH).split())
@@ -151,6 +155,19 @@ def main():
                 )
             reveal.verify()
         section_entry["solution_reveal_qa"] = "PASS · private reveal image rendered and integrity checked"
+
+        # One standalone public challenge Reel per subsection; no solution moves are shown.
+        reel_path = REEL_OUT / f'{puzzle["section_id"]}__challenge.mp4'
+        render_reel(puzzle, first_preview, reel_path, puzzle["section_title"])
+        probe = __import__("subprocess").run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream=width,height,r_frame_rate", "-of", "json", str(reel_path)],
+            check=True, capture_output=True, text=True,
+        )
+        video_stream = json.loads(probe.stdout)["streams"][0]
+        if (video_stream["width"], video_stream["height"], video_stream["r_frame_rate"]) != (1080, 1920, "24/1"):
+            raise RuntimeError(f"Reel format QA failed for {reel_path.name}: {video_stream}")
+        section_entry["challenge_reel"] = reel_path.name
         manifest["sections"].append(section_entry)
 
     images = sorted(OUT.glob("*.png"))
@@ -159,6 +176,9 @@ def main():
         raise RuntimeError(f"Expected {expected_images} PNGs, found {len(images)}")
     if len(manifest["sections"]) != EXPECTED_SECTIONS:
         raise RuntimeError("Manifest does not contain all 22 sections.")
+    reels = sorted(REEL_OUT.glob("*.mp4"))
+    if len(reels) != EXPECTED_SECTIONS:
+        raise RuntimeError(f"Expected {EXPECTED_SECTIONS} challenge Reels, found {len(reels)}")
     manifest_path = OUT / "PREVIEW_QA_MANIFEST.json"
     manifest_json = json.dumps(manifest, indent=2) + "\n"
     # Validate the exact bytes before packaging; malformed JSON must fail the preview job.
