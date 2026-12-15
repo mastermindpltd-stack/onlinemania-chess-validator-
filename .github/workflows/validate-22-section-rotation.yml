@@ -6,6 +6,7 @@ on:
       - "feature/daily-puzzle-beige-board-style"
     paths:
       - "scripts/generate_daily.py"
+      - "scripts/test_22_section_rotation.py"
       - ".github/workflows/validate-22-section-rotation.yml"
   workflow_dispatch:
 
