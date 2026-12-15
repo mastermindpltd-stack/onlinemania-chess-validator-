@@ -1,0 +1,31 @@
+name: Validate 22-Section Daily Puzzle Rotation
+
+on:
+  push:
+    branches:
+      - "feature/daily-puzzle-beige-board-style"
+    paths:
+      - "scripts/generate_daily.py"
+      - "scripts/test_22_section_rotation.py"
+      - ".github/workflows/validate-22-section-rotation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rotation-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install generator dependencies
+        run: python -m pip install --only-binary=:all: -r requirements.txt
+      - name: Compile daily generator
+        run: python -m py_compile scripts/generate_daily.py
+      - name: Verify all 22 sections and selection contract
+        env:
+          PYTHONPATH: scripts
+        run: python scripts/test_22_section_rotation.py
