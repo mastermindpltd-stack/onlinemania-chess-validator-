@@ -1012,7 +1012,7 @@ def validate_selected_categories(selected):
 
 
 def render_solution_animation(p, target, folder):
-    """Render a silent, move-by-move solution video from legal board states."""
+    """Render a silent, clearly labelled move-by-move solution reveal from legal board states."""
     W, H, FPS = 1080, 1920, 24
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -1022,25 +1022,62 @@ def render_solution_animation(p, target, folder):
         raise RuntimeError(f"No solution moves for {p['id']}")
     states = [board.fen()]
     sans = []
+    movers = []
     for mv in moves:
         if mv not in board.legal_moves:
             raise RuntimeError(f"Illegal animation move {mv.uci()} for {p['id']}")
+        movers.append("WHITE" if board.turn == chess.WHITE else "BLACK")
         sans.append(board.san(mv))
         board.push(mv)
         states.append(board.fen())
 
-    # Each verified position is held for one second; the board advances in solution order.
     frame_no = 0
     for ply, fen in enumerate(states):
         state = dict(p, fen=fen, section_title=p.get("section_title", folder))
         poster = frames_dir / f"state_{ply:02d}.png"
         render_board(state, p.get("section_title", folder), poster)
         with Image.open(poster).convert("RGB") as still:
-            label = "INITIAL POSITION" if ply == 0 else f"MOVE {ply}: {sans[ply-1]}"
             draw = ImageDraw.Draw(still)
-            draw.rounded_rectangle((180, 1840, 900, 1905), radius=18, fill="#351B0D")
-            draw.text((W//2, 1852), label, font=font(25, True),
+            # Replace challenge-only ribbon and CTA so this can never be mistaken for the puzzle Reel.
+            draw.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill="#351B0D")
+            draw.text((W//2, 405), "SOLUTION REVEAL", font=font(43, True),
+                      fill="#F3B91B", anchor="mt")
+            draw.rounded_rectangle((30, 1495, 1050, 1870), radius=28, fill="#351B0D")
+            draw.text((W//2, 1520), "VERIFIED MOVE-BY-MOVE LINE",
+                      font=font(30, True), fill="#F3B91B", anchor="mt")
+            if ply == 0:
+                headline = "INITIAL POSITION"
+                detail = "Follow the forcing line carefully."
+            else:
+                headline = f"MOVE {ply}: {movers[ply-1]}  {sans[ply-1]}"
+                detail = "Position after this legal move."
+            draw.text((W//2, 1590), headline, font=font(38, True),
                       fill="#FFF1DF", anchor="mt")
+            line = "  ".join(f"{i+1}. {m}" for i, m in enumerate(sans[:ply]))
+            if line:
+                # Wrap the verified SAN line into readable rows.
+                words = line.split()
+                rows, current = [], ""
+                for word in words:
+                    candidate = f"{current} {word}".strip()
+                    if draw.textbbox((0, 0), candidate, font=font(25, True))[2] <= 900:
+                        current = candidate
+                    else:
+                        if current:
+                            rows.append(current)
+                        current = word
+                if current:
+                    rows.append(current)
+                for row_idx, row in enumerate(rows[:3]):
+                    draw.text((W//2, 1660 + row_idx*42), row,
+                              font=font(25, True), fill="#FFF1DF", anchor="mt")
+            if ply == len(moves):
+                draw.text((W//2, 1815), "SOLUTION COMPLETE",
+                          font=font(28, True), fill="#F3B91B", anchor="mt")
+            else:
+                draw.text((W//2, 1815), "NEXT: CALCULATE THE OPPONENT'S BEST REPLY",
+                          font=font(22, True), fill="#F3B91B", anchor="mt")
+            # Each verified position is held for one second; no challenge prompt or answer leak remains.
             for _ in range(FPS):
                 still.save(frames_dir / f"frame_{frame_no:04d}.jpg",
                            quality=90, optimize=True)
