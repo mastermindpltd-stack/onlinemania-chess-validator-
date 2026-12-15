@@ -1,6 +1,9 @@
 name: Daily Puzzle Beige Board Style Preview
 
 on:
+  push:
+    branches:
+      - feature/daily-puzzle-beige-board-style
   workflow_dispatch:
     inputs:
       engine_depth:
@@ -62,38 +65,57 @@ jobs:
           node --version
           npm install --no-save --no-package-lock stockfish@19.0.1
 
-      - name: Generate three fresh verified puzzle previews
+      - name: Validate 22 subsection definitions, hooks, and category selection
         env:
+          PYTHONPATH: scripts
+        run: |
+          python scripts/test_22_section_rotation.py
+          python - <<'PY'
+          from generate_daily import validate_hook_bank, HOOK_BANK, HOOK_STYLES, SECTION_DEFS
+          ids = [sid for group in SECTION_DEFS.values() for sid, _, _ in group]
+          assert validate_hook_bank()
+          assert set(HOOK_BANK) == set(ids)
+          assert all(set(HOOK_BANK[sid]) == set(HOOK_STYLES) for sid in ids)
+          lines = [line for variants in HOOK_BANK.values() for pair in variants.values() for line in pair]
+          assert len(lines) == 132 and len(set(lines)) == 132
+          print("PASS: 22 sections × 3 hook styles / 132 unique hook lines")
+          PY
+
+      - name: Generate 66 unique Stockfish-verified visual previews
+        env:
+          PYTHONPATH: scripts
           PUZZLE_DB: .cache/lichess_db_puzzle.csv.zst
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
-          ENGINE_DEPTH: ${{ inputs.engine_depth }}
-          OUTPUT_DIR: dist
+          ENGINE_DEPTH: ${{ inputs.engine_depth || '15' }}
+          PREVIEW_OUTPUT_DIR: preview-public
+          SOLUTION_REVEAL_OUTPUT_DIR: solution-reveals-22
+          REEL_OUTPUT_DIR: reels-22
         run: |
-          python -m py_compile scripts/generate_daily.py
-          python scripts/generate_daily.py
-          mkdir -p preview-public
-          python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          import glob
-          zips = glob.glob("dist/OMDP*.zip")
-          if len(zips) != 1:
-              raise SystemExit(f"Expected exactly one generated pack, found {len(zips)}")
-          with ZipFile(zips[0]) as z:
-              images = [n for n in z.namelist() if n.endswith("/puzzle_image.png")]
-              if len(images) != 3:
-                  raise SystemExit(f"Expected 3 public puzzle images, found {len(images)}")
-              for name in images:
-                  out = Path("preview-public") / (Path(name).parts[0] + ".png")
-                  out.write_bytes(z.read(name))
-          print("Public preview images extracted; private answer files excluded.")
-          PY
-          test "$(find preview-public -maxdepth 1 -name '*.png' | wc -l)" -eq 3
+          python -m py_compile scripts/generate_daily.py scripts/generate_section_previews.py
+          python scripts/generate_section_previews.py
+          test "$(find preview-public -maxdepth 1 -name '*.png' | wc -l)" -eq 66
+          test -f preview-public/PREVIEW_QA_MANIFEST.json
 
-      - name: Upload public image previews only
+      - name: Upload standalone 22-section challenge Reels
         uses: actions/upload-artifact@v4
         with:
-          name: ONLINEMANIA_BEIGE_PUZZLE_STYLE_PREVIEW
-          path: preview-public/*.png
+          name: ONLINEMANIA_22_SECTION_CHALLENGE_REELS_1080x1920_24FPS
+          path: reels-22/*.mp4
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload public visual previews and safe QA manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_22_SECTIONS_66_HOOK_PREVIEWS
+          path: preview-public/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload private solution reveal QA images
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_22_SECTION_SOLUTION_REVEALS
+          path: solution-reveals-22/*.png
           if-no-files-found: error
           retention-days: 7

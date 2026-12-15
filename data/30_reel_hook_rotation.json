@@ -1,0 +1,173 @@
+{
+  "name": "ONLINEMANIA 30-Reel Hook Rotation",
+  "version": 1,
+  "scope": "feature branch preview only",
+  "rules": {
+    "total_reels": 30,
+    "hook_styles": [
+      "secret",
+      "frustration",
+      "never_ever"
+    ],
+    "style_distribution": {
+      "secret": 10,
+      "frustration": 10,
+      "never_ever": 10
+    },
+    "all_22_sections_must_appear": true,
+    "duplicate_hook_lines_forbidden": true,
+    "answers_hidden_until_reveal": true
+  },
+  "reels": [
+    {
+      "reel": 1,
+      "section_id": "mate_in_2",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 2,
+      "section_id": "fork",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 3,
+      "section_id": "rook_endgame",
+      "hook_style": "never_ever"
+    },
+    {
+      "reel": 4,
+      "section_id": "queen_sacrifice",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 5,
+      "section_id": "smothered_mate",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 6,
+      "section_id": "pin",
+      "hook_style": "never_ever"
+    },
+    {
+      "reel": 7,
+      "section_id": "zugzwang",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 8,
+      "section_id": "skewer",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 9,
+      "section_id": "mate_in_1",
+      "hook_style": "never_ever"
+    },
+    {
+      "reel": 10,
+      "section_id": "discovered_attack",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 11,
+      "section_id": "opposition_breakthrough",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 12,
+      "section_id": "rook_piece_sacrifice",
+      "hook_style": "never_ever"
+    },
+    {
+      "reel": 13,
+      "section_id": "mate_in_3",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 14,
+      "section_id": "double_check",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 15,
+      "section_id": "promotion_underpromotion",
+      "hook_style": "never_ever"
+    },
+    {
+      "reel": 16,
+      "section_id": "zwischenzug",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 17,
+      "section_id": "back_rank_mate",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 18,
+      "section_id": "king_pawn_endgame",
+      "hook_style": "never_ever"
+    },
+    {
+      "reel": 19,
+      "section_id": "deflection_attraction",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 20,
+      "section_id": "queen_endgame",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 21,
+      "section_id": "only_winning_move",
+      "hook_style": "never_ever"
+    },
+    {
+      "reel": 22,
+      "section_id": "special_mate_patterns",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 23,
+      "section_id": "fork",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 24,
+      "section_id": "queen_sacrifice",
+      "hook_style": "never_ever"
+    },
+    {
+      "reel": 25,
+      "section_id": "mate_in_2",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 26,
+      "section_id": "rook_endgame",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 27,
+      "section_id": "skewer",
+      "hook_style": "never_ever"
+    },
+    {
+      "reel": 28,
+      "section_id": "pin",
+      "hook_style": "secret"
+    },
+    {
+      "reel": 29,
+      "section_id": "only_winning_move",
+      "hook_style": "frustration"
+    },
+    {
+      "reel": 30,
+      "section_id": "smothered_mate",
+      "hook_style": "never_ever"
+    }
+  ]
+}

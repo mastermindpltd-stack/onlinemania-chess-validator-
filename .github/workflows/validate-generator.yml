@@ -51,7 +51,9 @@ jobs:
       - name: Compile Famous Game package validator
         run: python -m py_compile scripts/validate_famous_package.py
       - name: Run semantic category regression tests
-        run: python scripts/test_daily_validation.py
+        run: |
+          python scripts/test_daily_validation.py
+          python scripts/test_22_section_rotation.py
       - name: Check website JavaScript syntax
         run: node --check app.js
       - name: Verify three-puzzle and date-locked publishing contract
@@ -65,22 +67,21 @@ jobs:
           css = Path("style.css").read_text()
           famous = Path("scripts/generate_famous_game.py").read_text()
           famous_workflow = Path(".github/workflows/famous-games.yml").read_text()
-          expected = [
-              "01_MATE_IN_2_SACRIFICE",
-              "02_QUEEN_SACRIFICE",
-              "03_ENDGAME",
-          ]
-          assert all(item in generator for item in expected), "Missing approved puzzle category"
-          assert "OMDP" in generator and "strftime('%d%m%y')" in generator
-          assert "dist/OMDP*.zip" in workflow
-          assert "OMDP${TODAY_CODE}.zip" in workflow
+          expected = ["01_MATE", "02_TACTICAL", "03_ENDGAME"]
+          assert all(item in generator for item in expected), "Missing one of the three production categories"
+          assert "ONLINEMANIA_DAILY_" in generator and "strftime('%Y%m%d')" in generator
+          assert "dist/ONLINEMANIA_DAILY_*.zip" in workflow
+          assert "ONLINEMANIA_DAILY_${TODAY_CODE}.zip" in workflow
           assert "TODAY_ISO" in workflow and '"date"' in workflow
-          assert 'const expected="OMDP"+todayCode+".zip"' in app
+          assert 'const expected="ONLINEMANIA_DAILY_"+todayIso.replaceAll("-","")+".zip";' in app
           assert "pack.date!==todayIso" in app
           assert "Your daily puzzle Reels" in html
           assert '"categories":3' in workflow
-          assert "queen_sacrifice_eligible" in generator
-          assert "endgame_eligible" in generator
+          assert "queen_sacrifice_eligible" in generator and "endgame_eligible" in generator
+          assert "section_cycles" in generator and "random.Random(f" in generator
+          assert 'expected = {"MATE": 6, "TACTICAL": 10, "ENDGAME": 6}' in Path("scripts/test_22_section_rotation.py").read_text()
+          assert "30 22 * * *" in workflow, "Daily production must run at 04:00 IST"
+          assert "Daily generation · 04:00 AM IST" in html and "Daily schedule · 04:00 IST" in app
           assert "@media(max-width:620px)" in css
           assert "schedule:" in famous_workflow and 'cron: "30 5 * * *"' in famous_workflow
           assert "11:00 AM IST" in html and "11:00 AM IST" in app
@@ -94,14 +95,16 @@ jobs:
           # Branding and renderer regression gates: puzzle squares/pieces must
           # use the Famous Game palette/assets, while Famous Game keeps its
           # original renderer and gets a strong opening-only hook.
-          assert 'fill = "#E7D5B5" if (rank+file) % 2 == 0 else "#9A6847"' in generator
+          assert 'square_fill = "#FFEFD6" if (file + rank) % 2 == 0 else "#B88B61"' in generator
           assert 'sprite = render_piece(code, 104)' in generator
-          reel = generator[generator.index("def render_reel"):generator.index("WOOD_CACHE =")]
-          assert 'board = source.crop((60, 465, 1020, 1405))' in reel, "Puzzle Reel crop must exclude the blue poster prompt strip"
+          reel = generator[generator.index("def render_reel"):generator.index("def render_solution_animation")]
+          assert 'board = source.crop((25, 471, 1015, 1460))' in reel, "Puzzle Reel must retain all board coordinates"
           assert 'side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"' in reel
-          assert 'f"{side_to_play} TO PLAY"' in reel, "Puzzle Reel must show the actual side to play"
-          assert 'font=font(27, True)' in reel, "Side-to-play badge must remain clearly legible"
+          assert 'f"{section_display} • {side_to_play} TO PLAY"' in reel, "Puzzle Reel must show the actual side to play"
+          assert 'font=font(32 if len(card_text)<34 else 26, True)' in reel, "Side-to-play badge must remain clearly legible"
           assert '"COMMENT YOUR MOVE BELOW"' in reel, "Challenge Reel must keep its non-spoiler engagement CTA"
+          assert "1080, 1920, 24, 15" in reel, "Challenge Reel must be vertical 1080x1920 at 24 FPS"
+          assert '"answer.txt"' in generator and '"stockfish_verification.json"' in generator, "Single ZIP must retain answers and verification evidence"
           assert "left-45" not in generator[generator.index("def render_board"):generator.index("def validate_selected_categories")]
           assert 'COLORS={"light":"#E7D5B5","dark":"#9A6847"' in famous
           assert 'sprite=piece_sprite(p,104)' in famous
