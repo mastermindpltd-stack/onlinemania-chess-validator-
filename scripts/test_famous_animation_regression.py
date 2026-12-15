@@ -132,7 +132,7 @@ def check_audio_timing():
 
 def check_daily_reveal_event_schedule():
     board=chess.Board()
-    uci=["e2e4","d7d5","e4d5","g8f6","g1f3","e7e6","f1b5","e8e7"]
+    uci=["e2e4","d7d5","e4d5","g8f6","g1f3","e7e6","f1b5","c7c6"]
     states=[(board.copy(),None,0,"Start")]
     for token in uci:
         move=chess.Move.from_uci(token)
