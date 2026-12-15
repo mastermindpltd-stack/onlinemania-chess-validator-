@@ -98,8 +98,8 @@ jobs:
           reel = generator[generator.index("def render_reel"):generator.index("WOOD_CACHE =")]
           assert 'board = source.crop((25, 471, 1015, 1460))' in reel, "Puzzle Reel must retain all board coordinates"
           assert 'side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"' in reel
-          assert 'f"{side_to_play} TO PLAY"' in reel, "Puzzle Reel must show the actual side to play"
-          assert 'font=font(38, True)' in reel or 'font=font(40, True)' in reel, "Side-to-play badge must remain clearly legible"
+          assert 'f"{section_display} • {side_to_play} TO PLAY"' in reel, "Puzzle Reel must show the actual side to play"
+          assert 'font=font(32 if len(card_text)<34 else 26, True)' in reel, "Side-to-play badge must remain clearly legible"
           assert '"COMMENT YOUR MOVE BELOW"' in reel, "Challenge Reel must keep its non-spoiler engagement CTA"
           assert "1080, 1920, 24, 15" in reel, "Challenge Reel must be vertical 1080x1920 at 24 FPS"
           assert '"answer.txt"' in generator and '"stockfish_verification.json"' in generator, "Single ZIP must retain answers and verification evidence"
