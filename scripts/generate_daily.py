@@ -652,6 +652,12 @@ def render_solution_reveal(p, puzzle_image, target):
     d = ImageDraw.Draw(im)
     # ONLINEMANIA brand palette only: cream canvas, chocolate panel, caramel/gold accents.
     d.rectangle((0,1370,W,H), fill="#FFF1DF")
+    # Repaint file coordinates above the reveal footer: the footer intentionally
+    # covers the original public poster's coordinate strip.
+    for file_idx, file_label in enumerate("abcdefgh"):
+        coord_x = left + (file_idx + 0.5) * cell
+        d.text((coord_x, 1371), file_label, font=font(18, True),
+               fill="#351B0D", anchor="mt")
     d.rounded_rectangle((48,1390,1032,1470), radius=20,
                         fill="#8E111B", outline="#F3B91B", width=3)
     d.text((82,1430),"KEY MOVE",font=font(25,True),fill="#FFFFFF",anchor="lm")
