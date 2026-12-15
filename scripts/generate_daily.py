@@ -732,10 +732,35 @@ def render_reel(p, puzzle_image, target, folder):
     """
     W, H, FPS, DURATION = 1080, 1920, 24, 15
     hook_style, (hook, hook_support) = hook_content(p)
-    eyebrow = (p.get("section_title") or folder).upper()
     side_to_play = "WHITE" if p["puzzle_side"] == chess.WHITE else "BLACK"
+    category = str(p.get("main_category") or p.get("category") or "CHESS").upper()
+    section_id = str(p.get("section_id") or p.get("subsection") or "").lower()
+    themes = {str(t).lower() for t in p.get("themes", [])}
+    first_move = chess.Move.from_uci(p["moves_uci"][0])
+    initial_board = chess.Board(p["fen"])
+    first_san = initial_board.san(first_move)
+    after_first = initial_board.copy()
+    after_first.push(first_move)
+    if after_first.is_check():
+        hint_text = "HINT: IT'S A CHECK"
+    elif "fork" in themes or "fork" in section_id:
+        hint_text = "HINT: LOOK FOR A FORK"
+    elif "pin" in themes or "pin" in section_id:
+        hint_text = "HINT: LOOK FOR A PIN"
+    elif "skewer" in themes or "skewer" in section_id:
+        hint_text = "HINT: LOOK FOR A SKEWER"
+    elif "discovered" in section_id or any("discovered" in t for t in themes):
+        hint_text = "HINT: DISCOVER THE ATTACK"
+    elif "sacrifice" in section_id or "sacrifice" in themes:
+        hint_text = "HINT: A SACRIFICE OPENS THE LINE"
+    elif "mate" in section_id or p.get("is_mate"):
+        hint_text = "HINT: LOOK AT THE KING'S ESCAPE SQUARES"
+    elif "endgame" in category.lower() or "endgame" in section_id:
+        hint_text = "HINT: ACTIVATE YOUR KING"
+    else:
+        hint_text = "HINT: FIND THE FORCING MOVE"
+
     source = Image.open(puzzle_image).convert("RGB")
-    # Include all coordinate labels: a-h below the board and 8-1 at the left.
     board = source.crop((45, 490, 1005, 1445))
     board.thumbnail((930, 930), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
@@ -743,6 +768,20 @@ def render_reel(p, puzzle_image, target, folder):
     logo = load_brand_logo().convert("RGBA")
     logo.thumbnail((190, 84), Image.Resampling.LANCZOS)
     cream, chocolate, caramel, gold = "#FFF1DF", "#351B0D", "#B88B61", "#F3B91B"
+
+    # Board geometry for the hint arrow, aligned to the board crop above.
+    bw, bh = board.size
+    bx, by = (W-bw)//2, 465 + (930-bh)//2
+    crop_x, crop_y, scale = 45, 490, 930 / 960
+    grid_left = bx + (105 - crop_x) * scale
+    grid_top = by + (510 - crop_y) * scale
+    grid_size = 870 * scale
+    cell_px = grid_size / 8
+    def square_center(square):
+        file_no, rank_no = chess.square_file(square), chess.square_rank(square)
+        return (grid_left + (file_no + 0.5) * cell_px,
+                grid_top + (7 - rank_no + 0.5) * cell_px)
+
     for frame_no in range(FPS * DURATION):
         t = frame_no / FPS
         frame = Image.new("RGB", (W, H), cream)
@@ -753,100 +792,58 @@ def render_reel(p, puzzle_image, target, folder):
         d.text((W-58, 78), "DAILY CHESS CHALLENGE", font=font(20, True),
                fill=chocolate, anchor="rt")
         d.line((58, 154, W-58, 154), fill=caramel, width=3)
-        # Adaptive, measured header layout: every line stays inside the 964px safe width.
-        import textwrap
-        def fit_lines(text, max_width, size, max_lines=2):
-            words = str(text).split()
-            lines, current = [], ""
-            fnt = font(size, True)
-            for word in words:
-                trial = f"{current} {word}".strip()
-                if d.textbbox((0, 0), trial, font=fnt)[2] <= max_width:
-                    current = trial
-                else:
-                    if current:
-                        lines.append(current)
-                    current = word
-            if current:
-                lines.append(current)
-            if len(lines) > max_lines:
-                raise RuntimeError(f"Reel header text exceeds safe layout: {text}")
-            if any(d.textbbox((0, 0), line, font=fnt)[2] > max_width for line in lines):
-                raise RuntimeError(f"Reel header line exceeds safe width: {text}")
-            return lines, fnt
-
-        eyebrow_lines, eyebrow_font = fit_lines(eyebrow, 930, 24, 1)
-        d.text((W//2, 176), eyebrow_lines[0], font=eyebrow_font,
-               fill=chocolate, anchor="mt")
-        hook_size = 37 if len(hook) < 38 else 31
-        hook_lines, hook_fnt = fit_lines(hook, 930, hook_size, 2)
-        hook_y = 218
-        hook_line_height = hook_size + 8
-        for line in hook_lines:
-            d.text((W//2, hook_y), line, font=hook_fnt, fill=chocolate,
-                   anchor="mt")
-            hook_y += hook_line_height
-        support_lines, support_fnt = fit_lines(hook_support, 930, 19, 2)
-        support_y = max(300, hook_y + 3)
-        for line in support_lines:
-            d.text((W//2, support_y), line, font=support_fnt, fill=caramel,
-                   anchor="mt")
-            support_y += 24
-        capsule_top = max(365, support_y + 4)
-        capsule_bottom = capsule_top + 60
-        if capsule_bottom > 445:
-            raise RuntimeError(f"Reel header collides with board for section: {eyebrow}")
-        d.rounded_rectangle((W//2-230, capsule_top, W//2+230, capsule_bottom), radius=24,
-                            fill=chocolate, outline=gold, width=3)
-        d.text((W//2, capsule_top+10), f"{side_to_play} TO PLAY", font=font(31, True),
-               fill=cream, anchor="mt")
-        # Keep the complete chessboard perfectly still for the full challenge.
-        # No zoom, crop, pan, or camera movement: coordinates remain readable.
-        bw, bh = board.size
-        bx, by = (W-bw)//2, 465 + (930-bh)//2
         frame.paste(board, (bx, by))
         d = ImageDraw.Draw(frame)
         d.rounded_rectangle((72, 450, W-72, 1410), radius=22,
                             outline=caramel, width=5)
 
-        # Draw a restrained hint arrow for the first solution move on the fixed board.
-        first_move = chess.Move.from_uci(p["moves_uci"][0])
-        crop_x, crop_y, scale = 45, 490, 930 / 960
-        grid_left = bx + (105 - crop_x) * scale
-        grid_top = by + (510 - crop_y) * scale
-        grid_size = 870 * scale
-        cell_px = grid_size / 8
-        def square_center(square):
-            file_no, rank_no = chess.square_file(square), chess.square_rank(square)
-            return (grid_left + (file_no + 0.5) * cell_px,
-                    grid_top + (7 - rank_no + 0.5) * cell_px)
-        sx, sy = square_center(first_move.from_square)
-        ex, ey = square_center(first_move.to_square)
-        import math
-        dx, dy = ex-sx, ey-sy
-        length = max(1.0, math.hypot(dx, dy))
-        ux, uy = dx/length, dy/length
-        start_pt, end_pt = (sx+ux*cell_px*.20, sy+uy*cell_px*.20), (ex-ux*cell_px*.25, ey-uy*cell_px*.25)
-        d.line((start_pt, end_pt), fill="#9D1722", width=12)
-        head = cell_px * .30
-        px, py = -uy, ux
-        d.polygon([(end_pt[0], end_pt[1]),
-                   (end_pt[0]-ux*head+px*head*.55, end_pt[1]-uy*head+py*head*.55),
-                   (end_pt[0]-ux*head-px*head*.55, end_pt[1]-uy*head-py*head*.55)],
-                  fill="#9D1722")
-
-        # Five-second countdown badge; never place copy in the bottom 25% of the Reel.
-        if t < 5:
-            countdown = 5 - int(t)
-            cx, cy, radius = 910, 520, 54
-            d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
-                      fill=chocolate, outline=gold, width=6)
-            d.text((cx, cy-38), str(countdown), font=font(58, True),
+        if 0 <= t < 2:
+            card_text = f"{category} • {section_id.replace('_', ' ').upper()} • {side_to_play} TO PLAY"
+            d.rounded_rectangle((85, 190, W-85, 300), radius=24,
+                                fill=chocolate, outline=gold, width=3)
+            d.text((W//2, 218), card_text, font=font(32 if len(card_text)<34 else 26, True),
+                   fill=cream, anchor="mt")
+        elif 2 <= t < 8:
+            d.rounded_rectangle((190, 190, W-190, 305), radius=24,
+                                fill=chocolate, outline=gold, width=3)
+            d.text((W//2, 205), "THINK:", font=font(31, True), fill=cream, anchor="mt")
+            if t < 7:
+                countdown = 5 - int(t-2)
+                d.text((W//2, 247), str(countdown), font=font(58, True),
+                       fill=gold, anchor="mt")
+            else:
+                d.text((W//2, 247), "YOUR MOVE", font=font(38, True),
+                       fill=gold, anchor="mt")
+        elif 8 <= t < 12:
+            d.rounded_rectangle((105, 190, W-105, 300), radius=24,
+                                fill=chocolate, outline=gold, width=3)
+            d.text((W//2, 222), hint_text, font=font(31 if len(hint_text)<28 else 25, True),
                    fill=gold, anchor="mt")
+            # Directional hint arrow appears only during the hint card, not during thinking.
+            sx, sy = square_center(first_move.from_square)
+            ex, ey = square_center(first_move.to_square)
+            import math
+            dx, dy = ex-sx, ey-sy
+            length = max(1.0, math.hypot(dx, dy))
+            ux, uy = dx/length, dy/length
+            start_pt = (sx+ux*cell_px*.20, sy+uy*cell_px*.20)
+            end_pt = (ex-ux*cell_px*.25, ey-uy*cell_px*.25)
+            d.line((start_pt, end_pt), fill="#9D1722", width=12)
+            head = cell_px * .30
+            px, py = -uy, ux
+            d.polygon([(end_pt[0], end_pt[1]),
+                       (end_pt[0]-ux*head+px*head*.55, end_pt[1]-uy*head+py*head*.55),
+                       (end_pt[0]-ux*head-px*head*.55, end_pt[1]-uy*head-py*head*.55)],
+                      fill="#9D1722")
+        else:
+            d.rounded_rectangle((75, 190, W-75, 335), radius=24,
+                                fill=chocolate, outline=gold, width=3)
+            d.text((W//2, 210), "ANSWER IN PINNED COMMENT • 3 HRS",
+                   font=font(31 if len("ANSWER IN PINNED COMMENT • 3 HRS")<31 else 26, True),
+                   fill=gold, anchor="mt")
+            d.text((W//2, 270), "COMMENT THE SQUARE 👇",
+                   font=font(34, True), fill=cream, anchor="mt")
 
-        # Single CTA sits above the board, safely outside the lower 25% of the Reel.
-        d.text((W//2, 430), "SQUARE COMMENT PANNUNGA",
-               font=font(28, True), fill=chocolate, anchor="mt")
         d.text((W//2, 1750), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
         d.text((W//2, 1810), "FOR ENQUIRY: 9884772891",
@@ -1299,9 +1296,9 @@ def write_pack(selected, engine_name):
             hashtags = "#OnlinemaniaChessAcademy #ChessPuzzle #DailyChess #ChessChallenge #ChessTactics"
             caption = (
                 f"{hook_title}\n\n"
-                f"{group} • {p['section_title']} | {side} to move\n"
-                "Square comment pannunga.\n\n"
-                "Solution reveal in Instagram Stories after 3 hours.\n\n"
+                f"{group} • {p['section_title']} | {side} to play\n"
+                "Comment the square 👇\n\n"
+                "Answer in pinned comment after 3 hours.\n\n"
                 f"{hashtags}\n"
             )
             answer = (
