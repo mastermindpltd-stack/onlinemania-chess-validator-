@@ -42,16 +42,11 @@ PLAYERS=[
  ("So","Wesley So"),("Keymer","Vincent Keymer"),("Erigaisi","Arjun Erigaisi"),
 ]
 W,H=1080,1920
-# Match the approved Daily Puzzle board exactly: 930px board, warm ivory/caramel
-# squares and 100px Cburnett pieces. Famous Game typography/frame stays distinct.
-BOARD=930
+BOARD=900
 LEFT=(W-BOARD)//2
-TOP=480
+TOP=465
 CELL=BOARD//8
-BOARD_LIGHT="#FFEFD6"
-BOARD_DARK="#B88B61"
-PIECE_SIZE=100
-COLORS={"light":BOARD_LIGHT,"dark":BOARD_DARK,"gold":"#D6B46C","ink":"#F7F0E2","muted":"#B7B0A2","bg":"#101B18"}
+COLORS={"light":"#E7D5B5","dark":"#9A6847","gold":"#D6B46C","ink":"#F7F0E2","muted":"#B7B0A2","bg":"#101B18"}
 CACHE={}
 CASTLING_ROOK_ARC_PIXELS=125
 MOVE_ANIMATION_SECONDS=0.38
@@ -221,8 +216,7 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
     d.text((95,299),f"FULL GAME  /  MOVE {((ply+1)//2)}",font=font(23,True),fill=COLORS["gold"])
     d.text((95,340),f"{'WHITE' if board.turn==chess.WHITE else 'BLACK'} TO MOVE NEXT",font=font(14,True),fill=COLORS["muted"])
     d.text((985,318),f"{ply:03d}",font=font(34,True),fill=COLORS["ink"],anchor="rm")
-    # Shared Daily Puzzle board frame and square geometry.
-    d.rectangle((66,471,1014,1420),fill="#351B0D")
+    # Original Famous Game board renderer — unchanged.
     for rank in range(8):
         for file in range(8):
             x=LEFT+file*CELL;y=TOP+rank*CELL
@@ -235,8 +229,8 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
                 continue
             p=board.piece_at(sq)
             if p:
-                sprite=piece_sprite(p,PIECE_SIZE)
-                im.paste(sprite,(x+(CELL-PIECE_SIZE)//2,y+(CELL-PIECE_SIZE)//2),sprite)
+                sprite=piece_sprite(p,104)
+                im.paste(sprite,(x+(CELL-104)//2,y+(CELL-104)//2),sprite)
     # Match Mixed Trap capture choreography: keep the victim full-size and visible
     # throughout travel; only fade it after the attacker has landed. Avoid spin/lift
     # so the attacker cleanly replaces the captured piece instead of visually merging.
@@ -245,8 +239,8 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
         cx = LEFT + (chess.square_file(capture_square) + 0.5) * CELL
         cy = TOP + (7 - chess.square_rank(capture_square) + 0.5) * CELL
         eased = progress*progress*(3-2*progress)
-        scale = max(1, int(PIECE_SIZE * (1.0 - 0.28 * eased)))
-        sprite = piece_sprite(captured_piece, PIECE_SIZE)
+        scale = max(1, int(104 * (1.0 - 0.28 * eased)))
+        sprite = piece_sprite(captured_piece, 104)
         if scale != 104:
             sprite = sprite.resize((scale, scale), Image.Resampling.LANCZOS)
         alpha = int(255 * (1.0 - eased))
@@ -278,9 +272,8 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             cx = LEFT + (fx + 0.5 + (tx-fx)*progress) * CELL
             cy = TOP + (7-fy + (fy-ty)*progress) * CELL
             lift = 10 * math.sin(math.pi * progress)
-            sprite = piece_sprite(moving_piece,PIECE_SIZE)
-            half=PIECE_SIZE//2
-            im.paste(sprite,(int(cx-half),int(cy-half-lift)),sprite)
+            sprite = piece_sprite(moving_piece,104)
+            im.paste(sprite,(int(cx-52),int(cy-52-lift)),sprite)
     # Show the move direction only after the piece has landed; keep it off during travel.
     if last_move and not moving_pieces:
         sx = LEFT + (chess.square_file(last_move.from_square) + 0.5) * CELL
@@ -347,13 +340,8 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
                             y = TOP + (7-chess.square_rank(sq)+0.5)*CELL
                             tactical.ellipse((x- CELL*.25,y-CELL*.25,x+CELL*.25,y+CELL*.25),
                                              outline=(255,180,85),width=6)
-    # Coordinate labels follow the same large, legible treatment as Daily Puzzles.
-    for f in range(8):
-        d.text((LEFT+f*CELL+CELL//2,TOP+BOARD+10),"abcdefgh"[f],
-               font=font(25,True),fill=COLORS["ink"],anchor="mt")
-    for r in range(8):
-        d.text((LEFT-27,TOP+r*CELL+CELL//2),str(8-r),
-               font=font(25,True),fill=COLORS["ink"],anchor="mm")
+    for f in range(8):d.text((LEFT+f*CELL+CELL-23,TOP+BOARD+8),"abcdefgh"[f],font=font(15,True),fill=COLORS["gold"])
+    for r in range(8):d.text((LEFT-25,TOP+r*CELL+8),str(8-r),font=font(15,True),fill=COLORS["gold"])
     d.rounded_rectangle((70,TOP+BOARD+55,1010,TOP+BOARD+210),radius=22,fill="#1B2C25",outline="#9B7D48",width=2)
     d.text((100,TOP+BOARD+77),"LAST MOVE",font=font(14,True),fill=COLORS["gold"])
     d.text((100,TOP+BOARD+111),move_san or "Game begins",font=font(38,True),fill=COLORS["ink"])
@@ -366,33 +354,45 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
 
 
 def make_sfx(path,seconds,events):
-    from lichess_sfx import make_audio_timeline as render_sfx
-    render_sfx(events, seconds, path)
+    """Mix the exact creator-supplied Daily Puzzle Reveal SFX at their authored offsets."""
+    if not events:
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i",
+                        "anullsrc=r=44100:cl=stereo","-t",str(seconds),str(path)],check=True)
+        return
+    cmd=["ffmpeg","-y","-loglevel","error"]
+    for _,name,_ in events:
+        asset=ROOT/"assets"/"sfx"/name
+        if not asset.is_file():
+            raise FileNotFoundError(f"Daily Reveal sound asset missing: {asset}")
+        cmd += ["-i",str(asset)]
+    filters=[];labels=[]
+    for idx,(when,_name,volume) in enumerate(events):
+        delay=max(0,int(round(when*1000)))
+        filters.append(f"[{idx}:a]volume={volume},adelay={delay}|{delay}[s{idx}]")
+        labels.append(f"[s{idx}]")
+    filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0,alimiter=limit=0.92,apad,atrim=duration={seconds:.6f}[aout]")
+    cmd += ["-filter_complex",";".join(filters),"-map","[aout]","-t",str(seconds),"-ar","44100","-ac","2",str(path)]
+    subprocess.run(cmd,check=True)
 
 
-def build_sound_events(states, fps=30, total_frames=2700):
-    """Schedule shared Lichess SFX on the exact frame each animated move lands."""
+def build_sound_events(states,fps,total_frames):
+    """Mirror Daily Puzzle Reveal: move at travel start; capture/castle on landing; mate just after."""
     events=[]
-    if len(states)<2:
-        return events
-    for state_index in range(1,len(states)):
-        previous=states[state_index-1][0]
-        current=states[state_index][0]
-        move=states[state_index][1]
-        start=round(state_index*total_frames/len(states))
-        end=round((state_index+1)*total_frames/len(states))
-        frame_total=max(1,end-start)
-        travel_seconds=0.80 if previous.is_castling(move) else MOVE_ANIMATION_SECONDS
-        animation_frames=max(1,min(round(travel_seconds*fps),frame_total))
-        kind="castle" if previous.is_castling(move) else "capture" if previous.is_capture(move) else "move"
+    for idx in range(1,len(states)):
+        previous=states[idx-1][0]; current=states[idx][0]; move=states[idx][1]
+        start=round(idx*total_frames/len(states))
+        end=round((idx+1)*total_frames/len(states))
+        travel_frames=max(1,min(18,end-start))
+        move_start=start/fps
+        move_end=(start+travel_frames)/fps
+        events.append((move_start,"01_move_sound.mp3",0.78))
+        if previous.is_capture(move):
+            events.append((move_end,"02_sound.mp3",0.90))
+        if previous.is_castling(move):
+            events.append((move_end,"03_sound.mp3",0.90))
         if current.is_checkmate():
-            kind="checkmate"
-        # Rendering uses (frame_no-start+1)/animation_frames; this is the
-        # timestamp of its first fully-landed frame, not a guessed interval.
-        landing_frame=start+animation_frames-1
-        events.append((landing_frame/fps,kind))
+            events.append((move_end+0.08,"04_sound.mp3",0.95))
     return events
-
 
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
@@ -406,10 +406,20 @@ def main():
     board=game.board()
     # Revalidate complete game, collect every intermediate position and all move metadata.
     states=[(board.copy(),None,0,"Game begins")]
+    sound_events=[]
     for idx,mv in enumerate(moves):
         if mv not in board.legal_moves:raise RuntimeError(f"Illegal move at ply {idx+1}")
         notation=board.san(mv)
+        is_capture=board.is_capture(mv)
+        # Match the SFX to the end of the on-screen piece travel, not the end of its hold.
+        interval = 90.0 / max(1, len(moves))
+        move_start = interval * idx
+        sound_kind = "castle" if board.is_castling(mv) else "capture" if is_capture else "move"
+        travel_seconds = 0.80 if board.is_castling(mv) else MOVE_ANIMATION_SECONDS
+        move_arrival = move_start + min(travel_seconds, interval)
         board.push(mv)
+        if board.is_checkmate(): sound_kind = "checkmate"
+        sound_events.append((move_arrival,sound_kind))
         states.append((board.copy(),mv,idx+1,notation))
     result=headers.get("Result","*")
     if result not in ("1-0","0-1","1/2-1/2"):raise RuntimeError("Game result is incomplete.")
@@ -434,18 +444,15 @@ def main():
     if stockfish_rows:
         (OUT/"stockfish_position_analysis.json").write_text(json.dumps(stockfish_rows,ensure_ascii=False,indent=2),encoding="utf-8")
     # All moves get equal screen time; exact 90s duration even for long games.
-    fps=30
+    fps=24
     frames_per_state=max(1,round(90*fps/len(states)))
     total_frames=frames_per_state*len(states)
     # Keep the final position visible at the end of the 90-second master.
     total_frames=90*fps
-    sound_events=build_sound_events(states,fps,total_frames)
     frames_dir=OUT/"frames";frames_dir.mkdir(exist_ok=True)
     white=headers.get("White","White");black=headers.get("Black","Black")
     event=headers.get("Event","Recorded tournament game");year=headers.get("Date","????")[:4]
     for idx,(pos,last,ply,notation) in enumerate(states):
-        # Allocate an equal interval to each PGN position. The initial position
-        # holds; every subsequent move is animated smoothly across its interval.
         start=round(idx*total_frames/len(states));end=round((idx+1)*total_frames/len(states))
         if idx == 0:
             frame=draw_board(pos,last,ply,white,black,event,year,result,notation)
@@ -453,49 +460,24 @@ def main():
                 frame.save(frames_dir/f"frame_{frame_no:05d}.png")
             continue
         previous=states[idx-1][0]
-        moving=[]
-        moved_piece=previous.piece_at(last.from_square)
-        if moved_piece is None:
+        mover=previous.piece_at(last.from_square)
+        if mover is None:
             raise RuntimeError(f"Animation source square empty at ply {ply}: {last.uci()}")
-        moving.append((moved_piece,last.from_square,last.to_square,0.0))
-        captured_piece = previous.piece_at(last.to_square)
-        capture_square = last.to_square
+        moving=[(mover,last.from_square,last.to_square,0.0)]
+        captured_piece=previous.piece_at(last.to_square)
+        capture_square=last.to_square
         if previous.is_en_passant(last):
-            capture_square = chess.square(chess.square_file(last.to_square),
-                                          chess.square_rank(last.from_square))
-            captured_piece = previous.piece_at(capture_square)
-        # Animate the rook as well during castling instead of snapping it.
-        if previous.is_castling(last):
-            rank=chess.square_rank(last.from_square)
-            kingside=chess.square_file(last.to_square)>chess.square_file(last.from_square)
-            rook_from=chess.square(7 if kingside else 0,rank)
-            rook_to=chess.square(chess.square_file(last.to_square)-1 if kingside else chess.square_file(last.to_square)+1,rank)
-            rook_piece=previous.piece_at(rook_from)
-            if rook_piece is None:
-                raise RuntimeError(f"Castling rook missing at ply {ply}")
-            # The rook travels on a lifted inner arc, passing above/below the king sprite.
-            arc_direction = 1 if rank == 0 else -1
-            moving.append((rook_piece,rook_from,rook_to,0.0,arc_direction*CASTLING_ROOK_ARC_PIXELS))
+            capture_square=chess.square(chess.square_file(last.to_square),chess.square_rank(last.from_square))
+            captured_piece=previous.piece_at(capture_square)
         frame_total=max(1,end-start)
-        # 30fps movement with quintic smootherstep easing. The captured piece
-        # remains fully present until the attacker reaches its destination.
-        travel_seconds = 0.80 if previous.is_castling(last) else MOVE_ANIMATION_SECONDS
-        animation_frames=max(1,min(round(travel_seconds*fps),frame_total))
-        capture_fade_frames=max(1,round(CAPTURE_FADE_SECONDS*fps))
+        # Exact Daily Reveal choreography: 18 travel frames, 12-frame post-move hold.
+        animation_frames=max(1,min(18,frame_total))
         for frame_no in range(start,end):
-            raw_progress=min(1.0,(frame_no-start+1)/animation_frames)
-            # Quintic smootherstep: zero velocity/acceleration at both endpoints.
-            progress=raw_progress*raw_progress*raw_progress*(raw_progress*(raw_progress*6-15)+10)
-            if previous.is_castling(last):
-                # Production castling choreography: king clears the path before rook starts.
-                king_progress,rook_progress=castling_progress(raw_progress)
-                animated=[(moving[0][0],moving[0][1],moving[0][2],king_progress),
-                          (moving[1][0],moving[1][1],moving[1][2],rook_progress,moving[1][4])]
-            else:
-                animated=[(item[0],item[1],item[2],progress,item[4] if len(item)>4 else 0) for item in moving]
-            # Begin the capture impact only AFTER the attacker has arrived.
-            capture_progress=max(0.0,min(1.0,(frame_no-(start+animation_frames)+1)/capture_fade_frames))
-            capture_effect=(captured_piece,capture_square,capture_progress) if captured_piece is not None else None
+            raw=min(1.0,(frame_no-start+1)/animation_frames)
+            progress=raw*raw*(3-2*raw)
+            animated=[(mover,last.from_square,last.to_square,progress)]
+            # Keep the captured sprite visible for the entire trip; remove only after landing.
+            capture_effect=(captured_piece,capture_square,0.0) if captured_piece is not None and frame_no < start+animation_frames else None
             frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated,capture_effect,previous)
             frame.save(frames_dir/f"frame_{frame_no:05d}.png")
     sfx=OUT/"wooden_moves.wav"
@@ -513,7 +495,7 @@ def main():
     move_text=" ".join(f"{i//2+1}{'.' if i%2==0 else '...'}{v}" for i,v in enumerate(san))
     (OUT/"game_details.txt").write_text(
         f"ONLINEMANIA CHESS ACADEMY — DAILY FAMOUS GAME\nDate: {TODAY}\nWhite: {white}\nBlack: {black}\nEvent: {event}\nDate played: {headers.get('Date','Unknown')}\nResult: {result}\nTotal plies: {len(moves)}\nTotal moves: {len(moves)} half-moves\nSource: PGN Mentor player archive https://www.pgnmentor.com/files.html\nPGN source file: {slug}.pgn\nGame ID: {key}\n\nFULL VERIFIED MOVE LIST\n{move_text}\n",encoding="utf-8")
-    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":90,"clips":[p.name for p in clips],"clip_duration_seconds":22.5,"validation":engine_note,"audio_source":"assets/sfx/*.mp3 via scripts/lichess_sfx.py","audio_files":__import__("lichess_sfx").SOUND_FILES}
+    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":90,"clips":[p.name for p in clips],"clip_duration_seconds":22.5,"validation":engine_note,"audio_source":"Daily Puzzle Reveal creator-supplied assets/sfx/*.mp3","audio_files":["01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"]}
     (OUT/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
     guide=f"DAILY FAMOUS GAME REEL\n{white} vs {black}\n{event} ({year})\nResult: {result}\nDuration: 90 seconds total, split into four continuous 22.5-second clips.\nAll {len(moves)} plies replayed legally.\nPost the four parts in order (Part 1–4); the 90-second master is also included.\nCredit/source: PGN Mentor player archive.\n"
     (OUT/"POSTING_GUIDE.txt").write_text(guide,encoding="utf-8")
