@@ -717,7 +717,7 @@ def render_solution_reveal(p, puzzle_image, target):
             for line_idx, entry_line in enumerate(entry_lines):
                 d.text((x,1678+row_idx*row_gap+line_idx*line_height),entry_line,
                        font=font(row_font,True),fill="#FFF1DF",anchor="lt")
-    d.text((W//2, 1890), "FOR ENQUIRY: 9884772891", font=font(20, True),
+    d.text((W//2, 1880), "FOR ENQUIRY: 9884772891", font=font(30, True),
            fill="#351B0D", anchor="mt")
     im.save(target,format="PNG",optimize=True)
     # Fail QA if any of the former green panel colours remain in the reveal footer.
@@ -821,7 +821,7 @@ def render_reel(p, puzzle_image, target, folder):
         d.text((W//2, 1750), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
         d.text((W//2, 1810), "FOR ENQUIRY: 9884772891",
-               font=font(27, True), fill=chocolate, anchor="mt")
+               font=font(33, True), fill=chocolate, anchor="mt")
         frame.save(frames_dir / f"frame_{frame_no:04d}.jpg", quality=91, optimize=True)
     # Puzzle challenge Reels are intentionally silent: no move/capture/check sounds.
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
@@ -997,7 +997,7 @@ def render_board(p, title, target):
     d.text((W//2, 1740), "SOLUTION REVEAL IN STORIES",
            font=font(24, True), fill=cream, anchor="mt")
     d.text((W//2, 1795), "FOR ENQUIRY: 9884772891",
-           font=font(25, True), fill=gold, anchor="mt")
+           font=font(33, True), fill=gold, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 def validate_selected_categories(selected):
