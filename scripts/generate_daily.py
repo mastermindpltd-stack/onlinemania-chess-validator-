@@ -1404,7 +1404,7 @@ def write_pack(selected, engine_name):
 def main():
     ledger = load_ledger()
     pools = collect_candidates()
-    rotation = ledger.setdefault("rotation_cursor", {})
+    section_cycles = ledger.setdefault("section_cycles", {})
     engine = chess.engine.SimpleEngine.popen_uci(shlex.split(ENGINE_PATH))
     try:
         engine.configure({"Hash": 256})
@@ -1420,8 +1420,21 @@ def main():
                     raise RuntimeError(f"TARGET_SECTION_ID {target_section!r} is not a Mate subsection.")
                 ordered = matching if matching else sections
             else:
-                cursor = int(rotation.get(group, 0)) % len(sections)
-                ordered = sections[cursor:] + sections[:cursor]
+                # Each group has its own shuffled section bag. Every subsection is
+                # attempted once per cycle before a fresh random order is created.
+                state = section_cycles.setdefault(group, {})
+                order = state.get("order", [])
+                cursor = int(state.get("cursor", 0))
+                section_ids = [item[0] for item in sections]
+                if sorted(order) != sorted(section_ids) or cursor >= len(order):
+                    cycle = int(state.get("cycle", 0)) + (1 if order else 0)
+                    order = section_ids[:]
+                    random.Random(f"{datetime.now(ZoneInfo('Asia/Kolkata')).date()}:{group}:{cycle}").shuffle(order)
+                    cursor = 0
+                    state["cycle"] = cycle
+                    state["order"] = order
+                section_map = {item[0]: item for item in sections}
+                ordered = [section_map[sid] for sid in order[cursor:]]
             accepted = None
             accepted_index = None
             for section_id, section_title, matcher in ordered:
@@ -1451,7 +1464,8 @@ def main():
             selected_ids.add(accepted["id"])
             selected_positions.add(accepted["position_sig"])
             selected_solutions.add(accepted["solution_sig"])
-            rotation[group] = (accepted_index + 1) % len(sections)
+            if not target_section:
+                state["cursor"] = order.index(accepted["section_id"]) + 1
             print(f"PASS {group} / {accepted['section_title']}: {accepted['id']} — {accepted['engine_verification']}")
     finally:
         engine.quit()
@@ -1466,7 +1480,7 @@ def main():
         "used_ids": ids[-50000:],
         "used_positions": pos[-50000:],
         "used_solutions": sols[-50000:],
-        "rotation_cursor": rotation,
+        "section_cycles": section_cycles,
         "last_generated_utc": datetime.now(timezone.utc).isoformat()
     })
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
@@ -1474,7 +1488,7 @@ def main():
     zip_path = write_pack(selected, engine_name)
     print(f"SUCCESS: {zip_path} ({zip_path.stat().st_size:,} bytes)")
     print("Exactly three puzzles: one Mate, one Tactical, one Endgame; all Stockfish-verified.")
-    print("Subsections rotate independently within each main group; used IDs, positions and solutions remain excluded.")
+    print("Subsections are randomly shuffled per group; every subsection is attempted once per cycle. Used IDs, positions and solutions remain excluded.")
 
 if __name__ == "__main__":
     main()
