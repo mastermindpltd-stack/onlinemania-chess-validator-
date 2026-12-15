@@ -820,7 +820,7 @@ def render_reel(p, puzzle_image, target, folder):
         hint_text = "HINT: SEARCH FOR A FORCING IDEA"
 
     source = Image.open(puzzle_image).convert("RGB")
-    board = source.crop((66, 471, 1014, 1420))
+    board = source.crop((25, 471, 1015, 1460))  # include a–h and 1–8 coordinate labels
     board.thumbnail((1040, 1040), Image.Resampling.LANCZOS)
     frames_dir = target.with_name(target.stem + "_frames")
     frames_dir.mkdir(parents=True, exist_ok=True)
