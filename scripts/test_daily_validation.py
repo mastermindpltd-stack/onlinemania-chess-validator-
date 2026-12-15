@@ -12,6 +12,10 @@ def sample(themes, fen=None, moves=None):
         "themes": sorted(themes),
         "fen": fen or chess.STARTING_FEN,
         "moves_uci": moves or [],
+        "is_mate": "mateIn2" in themes,
+        "engine_verification": "Stockfish test evidence",
+        "id": "TEST",
+        "section_id": "mate_in_2" if "mateIn2" in themes else ("queen_sacrifice" if "sacrifice" in themes else "rook_endgame"),
     }
 
 
@@ -21,9 +25,9 @@ class CategoryValidationTests(unittest.TestCase):
         queen_fen = "4k3/4r3/8/8/8/8/4Q3/4K3 w - - 0 1"
         queen_moves = ["e2e7"]
         return [
-            sample(mate or {"mateIn2", "sacrifice"}),
-            sample(queen or {"sacrifice"}, queen_fen, queen_moves),
-            sample(endgame or {"endgame", "rookEndgame"}),
+            dict(sample(mate or {"mateIn2"}), section_id="mate_in_2"),
+            dict(sample(queen or {"sacrifice"}, queen_fen, queen_moves), section_id="queen_sacrifice"),
+            dict(sample(endgame or {"endgame", "rookEndgame"}), section_id="rook_endgame"),
         ]
 
     def test_valid_three_categories_pass(self):
@@ -43,6 +47,18 @@ class CategoryValidationTests(unittest.TestCase):
     def test_missing_endgame_category_fails(self):
         with self.assertRaisesRegex(RuntimeError, "endgame theme"):
             validate_selected_categories(self.selected(endgame={"fork"}))
+
+    def test_duplicate_subsection_fails(self):
+        selected = self.selected()
+        selected[1]["section_id"] = "mate_in_2"
+        with self.assertRaises(RuntimeError):
+            validate_selected_categories(selected)
+
+    def test_missing_stockfish_evidence_fails(self):
+        selected = self.selected()
+        selected[0]["engine_verification"] = ""
+        with self.assertRaisesRegex(RuntimeError, "no Stockfish"):
+            validate_selected_categories(selected)
 
     def test_wrong_number_of_categories_fails(self):
         with self.assertRaisesRegex(RuntimeError, "Expected 3"):
