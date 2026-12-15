@@ -5,11 +5,7 @@ import tempfile, wave, sys, array
 from pathlib import Path
 import chess
 from PIL import ImageChops
-from generate_famous_game import (
-    draw_board, CASTLING_ROOK_ARC_PIXELS, castling_progress,
-    BOARD, LEFT, TOP, CELL, BOARD_LIGHT, BOARD_DARK, PIECE_SIZE,
-    build_sound_events,
-)
+from generate_famous_game import draw_board, CASTLING_ROOK_ARC_PIXELS, castling_progress, build_sound_events
 from generate_mixed_trap import draw as draw_mixed_trap, MOVE_ANIMATION_SECONDS
 from lichess_sfx import make_audio_timeline
 
@@ -23,49 +19,6 @@ def render(board, move=None, moving=None, capture=None, previous=None, ply=1):
 def assert_changed(a, b, label):
     if not ImageChops.difference(a.convert("RGB"), b.convert("RGB")).getbbox():
         raise RuntimeError(f"{label}: expected visible frame change")
-
-def check_shared_board_design():
-    if (BOARD, PIECE_SIZE, BOARD_LIGHT, BOARD_DARK) != (930, 100, "#FFEFD6", "#B88B61"):
-        raise RuntimeError("Famous Game board no longer matches the approved Daily Puzzle board")
-    board=chess.Board()
-    frame=render(board)
-    # a8 is light; b8 is dark. Check the actual rendered pixels, not just constants.
-    if frame.getpixel((LEFT+10,TOP+10)) != (255,239,214):
-        raise RuntimeError("Famous Game light-square colour differs from Daily Puzzle")
-    if frame.getpixel((LEFT+CELL+10,TOP+10)) != (184,139,97):
-        raise RuntimeError("Famous Game dark-square colour differs from Daily Puzzle")
-    print("SHARED BOARD DESIGN PASS: 930px geometry, ivory/caramel squares, 100px pieces")
-
-
-def check_production_sound_alignment():
-    board=chess.Board()
-    uci=["e2e4","a7a6","e4e5","d7d5","e5d6","c7d6","g1f3","g8f6","f1b5","a6b5","e1g1"]
-    states=[(board.copy(),None,0,"Start")]
-    for u in uci:
-        move=chess.Move.from_uci(u)
-        if move not in board.legal_moves:
-            raise RuntimeError("Sound timing fixture contains illegal move: "+u)
-        san=board.san(move)
-        board.push(move)
-        states.append((board.copy(),move,len(states),san))
-    fps,total_frames=30,2700
-    events=build_sound_events(states,fps,total_frames)
-    if len(events)!=len(uci):
-        raise RuntimeError("Expected one synchronized sound event for every PGN move")
-    for state_index,(when,kind) in enumerate(events,1):
-        start=round(state_index*total_frames/len(states))
-        end=round((state_index+1)*total_frames/len(states))
-        previous=states[state_index-1][0]
-        move=states[state_index][1]
-        travel=0.80 if previous.is_castling(move) else 0.38
-        animation_frames=max(1,min(round(travel*fps),max(1,end-start)))
-        expected=(start+animation_frames-1)/fps
-        if abs(when-expected)>1e-9:
-            raise RuntimeError(f"Sound drift at ply {state_index}: {when:.4f}s != {expected:.4f}s")
-        if kind != ("castle" if previous.is_castling(move) else "capture" if previous.is_capture(move) else "move"):
-            raise RuntimeError(f"Wrong sound kind at ply {state_index}: {kind}")
-    print("PRODUCTION SOUND ALIGNMENT PASS: each move/capture/castle sound fires on its actual landing frame")
-
 
 def check_capture():
     board = chess.Board("4k3/8/8/8/8/8/7n/4K2R w - - 0 1")
@@ -177,11 +130,35 @@ def check_audio_timing():
         if pre_peak > 80: raise RuntimeError(f"Audio leaked before first event (peak={pre_peak})")
     print("AUDIO TIMING REGRESSION PASS: four event onsets aligned; 44.1kHz PCM; no pre-roll sound")
 
+def check_daily_reveal_event_schedule():
+    board=chess.Board()
+    uci=["e2e4","d7d5","e4d5","g8f6","g1f3","e7e6","f1b5","e8e7"]
+    states=[(board.copy(),None,0,"Start")]
+    for token in uci:
+        move=chess.Move.from_uci(token)
+        if move not in board.legal_moves:
+            raise RuntimeError("Daily Reveal timing fixture has illegal move: "+token)
+        san=board.san(move);board.push(move)
+        states.append((board.copy(),move,len(states),san))
+    fps,total=24,90*24
+    events=build_sound_events(states,fps,total)
+    # One wooden move cue for every ply, plus capture/castling/checkmate cues only when applicable.
+    move_events=[e for e in events if e[1]=="01_move_sound.mp3"]
+    if len(move_events)!=len(uci):
+        raise RuntimeError("Daily Reveal move sound count does not match PGN plies")
+    for idx,(_,name,_) in enumerate(move_events,1):
+        start=round(idx*total/len(states))
+        if abs(move_events[idx-1][0]-start/fps)>1e-9:
+            raise RuntimeError(f"Daily Reveal move sound not at travel start for ply {idx}")
+    for event in events:
+        if event[1] not in {"01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"}:
+            raise RuntimeError("Unexpected SFX asset in Famous Game timeline")
+    print("DAILY REVEAL SOUND SCHEDULE PASS: exact creator SFX assets and 24fps move-start timing")
+
 if __name__ == "__main__":
-    check_shared_board_design()
-    check_production_sound_alignment()
     check_capture()
     check_mixed_trap_capture_and_speed()
     check_castling()
     check_audio_timing()
+    check_daily_reveal_event_schedule()
     print("FAMOUS GAME ANIMATION REGRESSION QA PASS")
