@@ -92,11 +92,20 @@ jobs:
           ENGINE_DEPTH: ${{ inputs.engine_depth || '15' }}
           PREVIEW_OUTPUT_DIR: preview-public
           SOLUTION_REVEAL_OUTPUT_DIR: solution-reveals-22
+          REEL_OUTPUT_DIR: reels-22
         run: |
           python -m py_compile scripts/generate_daily.py scripts/generate_section_previews.py
           python scripts/generate_section_previews.py
           test "$(find preview-public -maxdepth 1 -name '*.png' | wc -l)" -eq 66
           test -f preview-public/PREVIEW_QA_MANIFEST.json
+
+      - name: Upload standalone 22-section challenge Reels
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_22_SECTION_CHALLENGE_REELS_1080x1920_24FPS
+          path: reels-22/*.mp4
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload public visual previews and safe QA manifest
         uses: actions/upload-artifact@v4
