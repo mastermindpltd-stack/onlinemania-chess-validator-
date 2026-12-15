@@ -807,7 +807,6 @@ def render_reel(p, puzzle_image, target, folder):
         frame.paste(board, (bx, by))
         d.rounded_rectangle((72, 450, W-72, 1410), radius=22,
                             outline=caramel, width=5)
-        d.line((58, 1450, W-58, 1450), fill=caramel, width=3)
         if t < 3:
             primary, secondary = "CAN YOU SOLVE THIS POSITION?", f"{side_to_play} TO PLAY  •  FIND THE MOVE"
         elif t < 9:
@@ -941,12 +940,6 @@ def render_board(p, title, target):
     d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill=chocolate)
     banner_label = "YOUR CHALLENGE"
     d.text((W//2, 405), banner_label, font=font(43, True), fill=gold, anchor="mt")
-    d.line((82, 465, 112, 395), fill=chocolate, width=10)
-    d.line((105, 468, 135, 398), fill=chocolate, width=10)
-    d.line((128, 470, 158, 400), fill=chocolate, width=10)
-    d.line((922, 470, 952, 400), fill=chocolate, width=10)
-    d.line((945, 468, 975, 398), fill=chocolate, width=10)
-    d.line((968, 465, 998, 395), fill=chocolate, width=10)
 
     # Large centered 8x8 board with the same alternating cream/caramel palette.
     board_left, board_top, board_size = 105, 510, 870
@@ -1153,6 +1146,30 @@ def render_solution_animation(p, target, folder):
                            final=(move_index==len(moves)-1))
         for _ in range(HOLD_FRAMES):
             save_frame(post)
+    # Deliberate closing beat: keep the final legal board visible and clearly end the reveal.
+    final_board = board.copy()
+    final_state = frames_dir / "final_state.png"
+    render_board(dict(p,fen=final_board.fen(),section_title=p.get("section_title",folder)),
+                 p.get("section_title",folder),final_state)
+    end_im = Image.open(final_state).convert("RGB")
+    final_state.unlink(missing_ok=True)
+    end_draw = ImageDraw.Draw(end_im)
+    end_draw.rectangle((45,380,1035,485), fill="#FFF1DF")
+    end_draw.polygon([(105,390),(975,390),(930,470),(60,470)], fill="#351B0D")
+    end_draw.text((W//2,405),"SOLUTION REVEAL",font=font(43,True),
+                  fill="#F3B91B",anchor="mt")
+    end_draw.rounded_rectangle((30,1450,1050,1870),radius=30,fill="#351B0D")
+    final_title = "CHECKMATE — PUZZLE SOLVED" if final_board.is_checkmate() else "SOLUTION COMPLETE"
+    end_draw.text((W//2,1500),final_title,font=font(38,True),
+                  fill="#F3B91B",anchor="mt")
+    end_draw.text((W//2,1580),"THE FINAL POSITION IS ON THE BOARD",
+                  font=font(26,True),fill="#FFF1DF",anchor="mt")
+    end_draw.text((W//2,1680),"FOLLOW @MANIACHESSINDIA",
+                  font=font(30,True),fill="#FFF1DF",anchor="mt")
+    end_draw.text((W//2,1770),"FOR ENQUIRY: 9884772891",
+                  font=font(32,True),fill="#F3B91B",anchor="mt")
+    for _ in range(48):  # 2-second closing hold at 24 FPS
+        save_frame(end_im)
     silent_video = frames_dir / "solution_silent.mp4"
     subprocess.run([
         "ffmpeg","-y","-loglevel","error","-framerate",str(FPS),
