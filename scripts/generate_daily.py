@@ -542,7 +542,8 @@ def render_solution_reveal(p, puzzle_image, target):
             chess.BISHOP:"B", chess.KNIGHT:"N", chess.PAWN:"P"
         }[piece.piece_type]
         sprite = render_piece(code, 104).convert("RGBA")
-        px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2-2
+        px = int(round(x+(cell-sprite.width)/2))
+        py = int(round(y+(cell-sprite.height)/2-2))
         im.paste(sprite, (px,py), sprite)
 
     # Build an accurate explanation from the Lichess motif, actual move facts and full verified line.
