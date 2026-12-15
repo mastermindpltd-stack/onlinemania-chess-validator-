@@ -529,7 +529,7 @@ def render_solution_reveal(p, puzzle_image, target):
 
     # Remove the entire inherited board region, including old rank labels that
     # sit left of the previous frame. Rebuild every board element from a clean canvas.
-    d.rectangle((0, 410, W, 1450), fill="#FFF1DF")
+    d.rectangle((0, 470, W, 1450), fill="#FFF1DF")
     d.rectangle((left-8, top-8, left+size+8, top+size+8), fill="#351B0D")
     for rank in range(8):
         for file in range(8):
