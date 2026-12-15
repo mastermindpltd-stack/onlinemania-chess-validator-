@@ -738,29 +738,27 @@ def render_reel(p, puzzle_image, target, folder):
                      if section_id in {item[0] for item in items}), "CHESS")
     section_display = str(p.get("section_title") or section_id.replace("_", " ")).upper()
     themes = {str(t).lower() for t in p.get("themes", [])}
-    first_move = chess.Move.from_uci(p["moves_uci"][0])
-    initial_board = chess.Board(p["fen"])
-    first_san = initial_board.san(first_move)
-    after_first = initial_board.copy()
-    after_first.push(first_move)
-    if after_first.is_check():
-        hint_text = "HINT: IT'S A CHECK"
-    elif "fork" in themes or "fork" in section_id:
-        hint_text = "HINT: LOOK FOR A FORK"
-    elif "pin" in themes or "pin" in section_id:
-        hint_text = "HINT: LOOK FOR A PIN"
-    elif "skewer" in themes or "skewer" in section_id:
-        hint_text = "HINT: LOOK FOR A SKEWER"
-    elif "discovered" in section_id or any("discovered" in t for t in themes):
-        hint_text = "HINT: DISCOVER THE ATTACK"
+    # Keep the clue thematic, not move-revealing. Never inspect/display the solution move here.
+    if "queen_sacrifice" in section_id:
+        hint_text = "HINT: LOOK BEYOND MATERIAL"
     elif "sacrifice" in section_id or "sacrifice" in themes:
-        hint_text = "HINT: A SACRIFICE OPENS THE LINE"
+        hint_text = "HINT: WHAT DOES THE SACRIFICE UNLOCK?"
+    elif "fork" in themes or "fork" in section_id:
+        hint_text = "HINT: TWO TARGETS MAY BE VULNERABLE"
+    elif "pin" in themes or "pin" in section_id:
+        hint_text = "HINT: WATCH THE DEFENDERS"
+    elif "skewer" in themes or "skewer" in section_id:
+        hint_text = "HINT: LOOK BEYOND THE FIRST TARGET"
+    elif "discovered" in section_id or any("discovered" in t for t in themes):
+        hint_text = "HINT: CHECK THE LINES BEHIND THE PIECES"
+    elif "double_check" in section_id or "doubleCheck" in themes:
+        hint_text = "HINT: MORE THAN ONE ATTACKER"
     elif "mate" in section_id or p.get("is_mate"):
-        hint_text = "HINT: LOOK AT THE KING'S ESCAPE SQUARES"
+        hint_text = "HINT: COUNT THE KING'S ESCAPE SQUARES"
     elif "endgame" in category.lower() or "endgame" in section_id:
-        hint_text = "HINT: ACTIVATE YOUR KING"
+        hint_text = "HINT: KING ACTIVITY MATTERS"
     else:
-        hint_text = "HINT: FIND THE FORCING MOVE"
+        hint_text = "HINT: SEARCH FOR A FORCING IDEA"
 
     source = Image.open(puzzle_image).convert("RGB")
     board = source.crop((45, 490, 1005, 1445))
@@ -821,30 +819,21 @@ def render_reel(p, puzzle_image, target, folder):
                                 fill=chocolate, outline=gold, width=3)
             d.text((W//2, 222), hint_text, font=font(31 if len(hint_text)<28 else 25, True),
                    fill=gold, anchor="mt")
-            # Directional hint arrow appears only during the hint card, not during thinking.
-            sx, sy = square_center(first_move.from_square)
-            ex, ey = square_center(first_move.to_square)
-            import math
-            dx, dy = ex-sx, ey-sy
-            length = max(1.0, math.hypot(dx, dy))
-            ux, uy = dx/length, dy/length
-            start_pt = (sx+ux*cell_px*.20, sy+uy*cell_px*.20)
-            end_pt = (ex-ux*cell_px*.25, ey-uy*cell_px*.25)
-            d.line((start_pt, end_pt), fill="#9D1722", width=12)
-            head = cell_px * .30
-            px, py = -uy, ux
-            d.polygon([(end_pt[0], end_pt[1]),
-                       (end_pt[0]-ux*head+px*head*.55, end_pt[1]-uy*head+py*head*.55),
-                       (end_pt[0]-ux*head-px*head*.55, end_pt[1]-uy*head-py*head*.55)],
-                      fill="#9D1722")
+            # No square-to-square arrow or solution move cue on the public challenge Reel.
+            # The clue stays conceptual so viewers must calculate the move themselves.
         else:
             d.rounded_rectangle((75, 190, W-75, 335), radius=24,
                                 fill=chocolate, outline=gold, width=3)
             d.text((W//2, 210), "ANSWER IN PINNED COMMENT • 3 HRS",
                    font=font(31 if len("ANSWER IN PINNED COMMENT • 3 HRS")<31 else 26, True),
                    fill=gold, anchor="mt")
-            d.text((W//2, 270), "COMMENT THE SQUARE 👇",
+            d.text((W//2-24, 270), "COMMENT THE SQUARE",
                    font=font(34, True), fill=cream, anchor="mt")
+            # Draw a font-independent downward arrow; avoids missing-glyph boxes on Android.
+            arrow_x, arrow_y = W//2 + 280, 286
+            d.line((arrow_x, arrow_y-15, arrow_x, arrow_y+18), fill=gold, width=7)
+            d.polygon([(arrow_x-13, arrow_y+7), (arrow_x+13, arrow_y+7),
+                       (arrow_x, arrow_y+23)], fill=gold)
 
         d.text((W//2, 1750), "ONLINEMANIA CHESS ACADEMY",
                font=font(22, True), fill=chocolate, anchor="mt")
