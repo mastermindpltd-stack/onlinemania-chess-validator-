@@ -117,7 +117,7 @@ SECTION_DEFS = {
 HOOK_BANK = {
     "mate_in_1": {
         "secret": ("THE MATE HIDES IN ONE MOVE.", "Spot the final square before you move."),
-        "frustration": ("WHY DO WE MISS A MATE IN ONE?", "The board gives one move. Did you see it?"),
+        "frustration": ("WHY MISS A MATE IN ONE?", "The board gives one move. Did you see it?"),
         "never_ever": ("NEVER MOVE BEFORE CHECKING EVERY CHECK.", "Scan all forcing checks before choosing your move."),
     },
     "mate_in_2": {
