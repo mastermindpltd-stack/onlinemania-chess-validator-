@@ -18,7 +18,7 @@ permissions:
 jobs:
   production-audio-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -66,6 +66,31 @@ jobs:
           PYTHONPATH: scripts
           MIXED_PREVIEW_DIR: dist/mixed-trap-preview
         run: python scripts/preview_mixed_trap_animation.py
+      - name: Generate a real 90-second Famous Game master and four parts
+        env:
+          OUTPUT_DIR: dist/famous-production
+          FORCE_REGENERATE: "true"
+        run: python scripts/generate_famous_game.py
+      - name: Verify full production Famous Game package
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          out=Path("dist/famous-production")
+          meta=json.loads((out/"metadata.json").read_text())
+          assert meta["duration_seconds"] == 90
+          assert len(meta["clips"]) == 4
+          assert all((out/name).is_file() for name in ["famous_game_reel.mp4", *meta["clips"], "full_game.pgn", "metadata.json"])
+          assert all(abs((out/name).stat().st_size) > 0 for name in ["famous_game_reel.mp4", *meta["clips"]])
+          print(f"Verified real game: {meta['white']} vs {meta['black']} | {meta['event']} | {meta['game_date']} | {meta['result']} | {meta['plies']} plies")
+          PY
+      - name: Upload real Famous Game production package
+        uses: actions/upload-artifact@v4
+        with:
+          name: famous-game-real-production-package
+          path: dist/famous-production/ONLINEMANIA_FAMOUS_GAME_*.zip
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload rendered Famous Game QA preview
         uses: actions/upload-artifact@v4
         with:
