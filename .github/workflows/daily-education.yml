@@ -1,6 +1,8 @@
 name: Daily Educational Chess Reels (Separate Pipeline)
 
 on:
+  schedule:
+    - cron: "0 23 * * *" # 04:30 Asia/Kolkata
   workflow_dispatch:
     inputs:
       date:
