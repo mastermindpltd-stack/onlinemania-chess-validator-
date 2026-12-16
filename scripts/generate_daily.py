@@ -735,32 +735,28 @@ def render_cover(p, target):
     cream, chocolate, caramel, pale, gold = "#FFF1DF", "#351B0D", "#B88B61", "#FFEFD6", "#F3B91B"
     im = Image.new("RGB", (W, H), "#080808")
     d = ImageDraw.Draw(im)
-    logo = load_brand_logo().convert("RGBA")
-    logo.thumbnail((175, 78), Image.Resampling.LANCZOS)
-    im.paste(logo, (58, 48), logo)
-    d.text((W-58, 82), "@MANIACHESSINDIA", font=font(24, True),
-           fill=cream, anchor="rt")
+    # Unbranded cover: no logo, handle, academy name or follow promotion.
     hook_style, (hook_title, hook_support) = hook_content(p)
-    d.rounded_rectangle((65, 165, W-65, 365), radius=26, fill=chocolate,
+    d.rounded_rectangle((65, 95, W-65, 295), radius=26, fill=chocolate,
                         outline=gold, width=3)
     import textwrap
     title_lines = textwrap.wrap(hook_title, width=34) or [hook_title]
     if len(title_lines) > 2:
         raise RuntimeError(f"Cover hook needs a shorter hook: {hook_title}")
     for idx, line in enumerate(title_lines):
-        d.text((W//2, 195+idx*58), line, font=font(43 if len(line)<31 else 36, True),
+        d.text((W//2, 125+idx*58), line, font=font(43 if len(line)<31 else 36, True),
                fill=cream, anchor="mt")
     support_lines = textwrap.wrap(hook_support, width=48) or [hook_support]
     if len(support_lines) > 2:
         raise RuntimeError(f"Cover hook support needs a shorter line: {hook_support}")
     for idx, line in enumerate(support_lines):
-        d.text((W//2, 315+idx*30), line, font=font(23, True),
+        d.text((W//2, 245+idx*30), line, font=font(23, True),
                fill="#E7CBA9", anchor="mt")
     # One simple downward teaser arrow points viewers from the hook toward the puzzle,
     # never from a piece to a square and never revealing a solution move.
     arrow_x = W // 2
-    d.line((arrow_x, 405, arrow_x, 465), fill=gold, width=8)
-    d.polygon([(arrow_x-18, 450), (arrow_x+18, 450), (arrow_x, 475)], fill=gold)
+    d.line((arrow_x, 335, arrow_x, 395), fill=gold, width=8)
+    d.polygon([(arrow_x-18, 380), (arrow_x+18, 380), (arrow_x, 405)], fill=gold)
 
     board = chess.Board(p["fen"])
     left, top, size = 30, 490, 1020
@@ -817,8 +813,7 @@ def render_cover(p, target):
         d.text((12, top+(row+0.5)*cell), str(8-row),
                font=font(25, True), fill=cream, anchor="mm")
     d.rounded_rectangle((90, 1640, 990, 1790), radius=28, fill=chocolate)
-    d.text((W//2, 1665), "COMMENT YOUR MOVE", font=font(38, True), fill=gold, anchor="mt")
-    d.text((W//2, 1725), "FOLLOW @MANIACHESSINDIA", font=font(28, True), fill=cream, anchor="mt")
+    d.text((W//2, 1695), "COMMENT YOUR MOVE", font=font(38, True), fill=gold, anchor="mt")
     im.save(target, format="PNG", optimize=True)
 
 
