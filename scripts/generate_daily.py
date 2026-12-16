@@ -933,9 +933,10 @@ def render_reel(p, puzzle_image, target, folder):
         d.rounded_rectangle((34, 34, W-34, H-34), radius=25, outline="#6B5138", width=2)
         frame.paste(logo, (58, 48), logo)
         d.text((W-58, 78), "DAILY CHESS CHALLENGE", font=font(20, True),
-               fill=chocolate, anchor="rt")
-        d.line((58, 154, W-58, 154), fill=caramel, width=3)
-        frame.paste(board, (bx, by))\n        ImageDraw.Draw(frame).rectangle((bx, by, bx+bw-1, by+bh-1), outline=gold, width=3)
+               fill=cream, anchor="rt")
+        d.line((58, 154, W-58, 154), fill=gold, width=3)
+        frame.paste(board, (bx, by))
+        ImageDraw.Draw(frame).rectangle((bx, by, bx+bw-1, by+bh-1), outline=gold, width=3)
         d = ImageDraw.Draw(frame)
         # Let the enlarged chessboard fill the central frame without a second inner border.
 
