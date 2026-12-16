@@ -186,172 +186,55 @@ def draw_check_attack(board, im):
     d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
 
 def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None,capture_effect=None,previous_board=None):
-    # Premium frame treatment only. Board geometry, square colours, coordinates,
-    # piece sprites and game positions are unchanged; movement effects are visual-only.
-    im=Image.new("RGB",(W,H),COLORS["bg"])
-    d=ImageDraw.Draw(im)
-    for y in range(H):
-        glow=max(0,7-int(abs(y-H*0.48)/115))
-        d.line((0,y,W,y),fill=(16,27+glow,24+glow//2))
-    d.rounded_rectangle((18,18,W-18,H-18),radius=28,outline="#8D7445",width=2)
-    d.rounded_rectangle((27,27,W-27,H-27),radius=23,outline="#443D2B",width=1)
-    logo_path=ROOT/"assets"/"onlinemania_logo.png"
-    if not logo_path.exists():
-        raise RuntimeError("Official ONLINEMANIA logo asset is missing.")
-    logo=Image.open(logo_path).convert("RGB")
-    logo.thumbnail((150,72),Image.Resampling.LANCZOS)
-    im.paste(logo,(52,42))
-    d=ImageDraw.Draw(im)
-    d.text((220,49),"ONLINEMANIA",font=font(25,True),fill=COLORS["gold"])
-    d.text((220,83),"CHESS ACADEMY  /  LEGENDARY GAMES",font=font(13,True),fill=COLORS["muted"])
-    d.text((1025,62),"DAILY SERIES",font=font(12,True),fill=COLORS["gold"],anchor="rt")
-    d.line((52,132,1028,132),fill="#806A42",width=2)
-    if ply == 0:
-        d.text((540,158),"A MASTERPIECE IN 90 SECONDS",font=font(25,True),fill=COLORS["ink"],anchor="mt")
-        d.text((540,197),f"{white}  VS  {black}",font=font(17,True),fill=COLORS["muted"],anchor="mt")
-    else:
-        d.text((70,164),f"{white}  vs  {black}",font=font(29,True),fill=COLORS["ink"])
-    d.text((70,225),f"{event[:52]}  ·  {year}",font=font(16),fill=COLORS["muted"])
-    d.rounded_rectangle((70,278,1010,382),radius=18,fill="#1B2C25",outline="#9B7D48",width=2)
-    d.text((95,299),f"FULL GAME  /  MOVE {((ply+1)//2)}",font=font(23,True),fill=COLORS["gold"])
-    d.text((95,340),f"{'WHITE' if board.turn==chess.WHITE else 'BLACK'} TO MOVE NEXT",font=font(14,True),fill=COLORS["muted"])
-    d.text((985,318),f"{ply:03d}",font=font(34,True),fill=COLORS["ink"],anchor="rm")
-    # Original Famous Game board renderer — unchanged.
-    for rank in range(8):
+    """Famous Game uses the Daily Puzzle Reveal visual design."""
+    cream="#FFF1DF"; chocolate="#351B0D"; caramel="#B88B61"; pale="#FFEFD6"; gold="#F3B91B"; ink="#2D170B"
+    BL,BT,BS=75,480,930; C=BS//8
+    im=Image.new("RGB",(W,H),cream); d=ImageDraw.Draw(im)
+    d.line((145,48,330,48),fill=chocolate,width=4); d.line((750,48,935,48),fill=chocolate,width=4)
+    d.text((W//2,20),"@MANIACHESSINDIA",font=font(34,True),fill=chocolate,anchor="mt")
+    d.rounded_rectangle((105,92,975,180),radius=18,fill=chocolate)
+    d.text((W//2,108),"FAMOUS GAME",font=font(43,True),fill=gold,anchor="mt")
+    d.text((W//2,195),f"{white.upper()}  VS  {black.upper()}",font=font(25,True),fill=chocolate,anchor="mt")
+    d.text((W//2,250),f"{event[:54]}  •  {year}",font=font(22,True),fill=chocolate,anchor="mt")
+    side="WHITE" if board.turn==chess.WHITE else "BLACK"
+    d.text((W//2,310),f"MOVE {(ply+1)//2}  •  {side} TO PLAY NEXT",font=font(23,True),fill=chocolate,anchor="mt")
+    d.polygon([(105,390),(975,390),(930,470),(60,470)],fill=chocolate)
+    d.text((W//2,405),"THE GAME UNFOLDS",font=font(43,True),fill=gold,anchor="mt")
+    d.rectangle((66,471,1014,1420),fill=chocolate)
+    for rank in range(7,-1,-1):
         for file in range(8):
-            x=LEFT+file*CELL;y=TOP+rank*CELL
-            sq=chess.square(file,7-rank)
-            fill=COLORS["light"] if (file+rank)%2==0 else COLORS["dark"]
-            d.rectangle((x,y,x+CELL,y+CELL),fill=fill)
-            if last_move and sq in (last_move.from_square,last_move.to_square):
-                d.rectangle((x,y,x+CELL,y+CELL),outline="#E9BE60",width=7)
-            if moving_pieces and any(item[2] == sq for item in moving_pieces):
-                continue
-            p=board.piece_at(sq)
-            if p:
-                sprite=piece_sprite(p,104)
-                im.paste(sprite,(x+(CELL-104)//2,y+(CELL-104)//2),sprite)
-    # Match Mixed Trap capture choreography: keep the victim full-size and visible
-    # throughout travel; only fade it after the attacker has landed. Avoid spin/lift
-    # so the attacker cleanly replaces the captured piece instead of visually merging.
+            x=BL+file*C; y=BT+(7-rank)*C; sq=chess.square(file,rank)
+            d.rectangle((x,y,x+C,y+C),fill=pale if (rank+file)%2==0 else caramel)
+            if last_move and sq in (last_move.from_square,last_move.to_square): d.rectangle((x+2,y+2,x+C-2,y+C-2),outline=gold,width=5)
+            if moving_pieces and any(item[2]==sq for item in moving_pieces): continue
+            piece=board.piece_at(sq)
+            if piece:
+                sprite=piece_sprite(piece,100); im.paste(sprite,(x+(C-100)//2,y+(C-100)//2),sprite)
     if capture_effect:
-        captured_piece, capture_square, progress = capture_effect
-        cx = LEFT + (chess.square_file(capture_square) + 0.5) * CELL
-        cy = TOP + (7 - chess.square_rank(capture_square) + 0.5) * CELL
-        eased = progress*progress*(3-2*progress)
-        scale = max(1, int(104 * (1.0 - 0.28 * eased)))
-        sprite = piece_sprite(captured_piece, 104)
-        if scale != 104:
-            sprite = sprite.resize((scale, scale), Image.Resampling.LANCZOS)
-        alpha = int(255 * (1.0 - eased))
-        sprite.putalpha(sprite.getchannel("A").point(lambda value: value * alpha // 255))
-        im.paste(sprite, (int(cx-scale/2), int(cy-scale/2)), sprite)
-        if progress > 0:
-            impact = max(0.0, 1.0-progress)
-            radius = int(24 + 34*progress)
-            d = ImageDraw.Draw(im)
-            d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
-                      outline=(255,232,174), width=max(1, int(7*impact)))
-            d.ellipse((cx-radius//2, cy-radius//2, cx+radius//2, cy+radius//2),
-                      outline=(233,190,96), width=max(1, int(4*impact)))
-            for angle in range(0,360,45):
-                angle_rad = math.radians(angle)
-                r1, r2 = radius+4, radius+int(18*impact)
-                if impact > 0.06:
-                    d.line((cx+math.cos(angle_rad)*r1, cy+math.sin(angle_rad)*r1,
-                            cx+math.cos(angle_rad)*r2, cy+math.sin(angle_rad)*r2),
-                           fill=(255,232,174), width=max(1, int(3*impact)))
+        captured,square,progress=capture_effect
+        cx=BL+(chess.square_file(square)+0.5)*C; cy=BT+(7-chess.square_rank(square)+0.5)*C
+        sprite=piece_sprite(captured,100); im.paste(sprite,(int(cx-50),int(cy-50)),sprite)
     if moving_pieces:
         for item in moving_pieces:
-            moving_piece, from_sq, to_sq, progress = item[:4]
-            arc_pixels = item[4] if len(item) > 4 else 0
-            fx, fy = chess.square_file(from_sq), chess.square_rank(from_sq)
-            tx, ty = chess.square_file(to_sq), chess.square_rank(to_sq)
-            # Match Mixed Trap: one clean sprite, no ghost trails or dark
-            # contact oval. Keep the piece visually crisp on the 900px board.
-            cx = LEFT + (fx + 0.5 + (tx-fx)*progress) * CELL
-            cy = TOP + (7-fy + (fy-ty)*progress) * CELL
-            lift = 10 * math.sin(math.pi * progress)
-            sprite = piece_sprite(moving_piece,104)
-            im.paste(sprite,(int(cx-52),int(cy-52-lift)),sprite)
-    # Show the move direction only after the piece has landed; keep it off during travel.
-    if last_move and not moving_pieces:
-        sx = LEFT + (chess.square_file(last_move.from_square) + 0.5) * CELL
-        sy = TOP + (7 - chess.square_rank(last_move.from_square) + 0.5) * CELL
-        ex = LEFT + (chess.square_file(last_move.to_square) + 0.5) * CELL
-        ey = TOP + (7 - chess.square_rank(last_move.to_square) + 0.5) * CELL
-        dx, dy = ex-sx, ey-sy
-        length = max(1.0, math.hypot(dx,dy))
-        ux, uy = dx/length, dy/length
-        ex -= ux*38; ey -= uy*38
-        px, py = -uy, ux
-        head = 30
-        d.line((sx,sy,ex,ey), fill=(255,213,105), width=11)
-        d.polygon(((ex+ux*head,ey+uy*head),
-                   (ex-ux*head*.65+px*head*.8,ey-uy*head*.65+py*head*.8),
-                   (ex-ux*head*.65-px*head*.8,ey-uy*head*.65-py*head*.8)),
-                  fill=(255,213,105))
-    # Like Mixed Trap, defer tactical overlays until the moving piece lands.
-    if not moving_pieces:
-        draw_check_attack(board, im)
-    # Highlight newly created tactical attacks: direct attacks and discovered lines.
-    # Compare with the position before the move so old, unrelated attacks stay hidden.
-    if last_move and not moving_pieces:
-        before = previous_board
-        after = board
-        if before is not None:
-            tactical = ImageDraw.Draw(im)
-            moved = after.piece_at(last_move.to_square)
-            sources = set()
-            for target, victim in after.piece_map().items():
-                if victim.color != after.turn or victim.piece_type == chess.KING:
-                    continue
-                old_attackers = set(before.attackers(not after.turn, target))
-                new_attackers = set(after.attackers(not after.turn, target)) - old_attackers
-                for source in new_attackers:
-                    sources.add((source, target))
-            # Lines to two or more targets from one source read as a fork.
-            for source, target in sorted(sources):
-                sx = LEFT + (chess.square_file(source) + 0.5) * CELL
-                sy = TOP + (7 - chess.square_rank(source) + 0.5) * CELL
-                tx = LEFT + (chess.square_file(target) + 0.5) * CELL
-                ty = TOP + (7 - chess.square_rank(target) + 0.5) * CELL
-                tactical.line((sx, sy, tx, ty), fill=(255, 213, 105), width=6)
-                radius = CELL * 0.28
-                tactical.ellipse((tx-radius, ty-radius, tx+radius, ty+radius),
-                                 outline=(255, 225, 130), width=6)
-            # A newly created absolute pin is shown through the pinned piece to its king.
-            for target, victim in after.piece_map().items():
-                if victim.color != after.turn or victim.piece_type == chess.KING:
-                    continue
-                if after.is_pinned(victim.color, target) and not before.is_pinned(victim.color, target):
-                    king_sq = after.king(victim.color)
-                    pinners = [sq for sq in after.attackers(not victim.color, target)
-                               if after.is_pinned(victim.color, target)]
-                    if king_sq is not None and pinners:
-                        pinner = pinners[0]
-                        pts = []
-                        for sq in (pinner, target, king_sq):
-                            pts.extend((LEFT + (chess.square_file(sq)+0.5)*CELL,
-                                        TOP + (7-chess.square_rank(sq)+0.5)*CELL))
-                        tactical.line(pts, fill=(255, 180, 85), width=7)
-                        for sq in (target, king_sq):
-                            x = LEFT + (chess.square_file(sq)+0.5)*CELL
-                            y = TOP + (7-chess.square_rank(sq)+0.5)*CELL
-                            tactical.ellipse((x- CELL*.25,y-CELL*.25,x+CELL*.25,y+CELL*.25),
-                                             outline=(255,180,85),width=6)
-    for f in range(8):d.text((LEFT+f*CELL+CELL-23,TOP+BOARD+8),"abcdefgh"[f],font=font(15,True),fill=COLORS["gold"])
-    for r in range(8):d.text((LEFT-25,TOP+r*CELL+8),str(8-r),font=font(15,True),fill=COLORS["gold"])
-    d.rounded_rectangle((70,TOP+BOARD+55,1010,TOP+BOARD+210),radius=22,fill="#1B2C25",outline="#9B7D48",width=2)
-    d.text((100,TOP+BOARD+77),"LAST MOVE",font=font(14,True),fill=COLORS["gold"])
-    d.text((100,TOP+BOARD+111),move_san or "Game begins",font=font(38,True),fill=COLORS["ink"])
-    d.text((100,TOP+BOARD+170),f"WHITE  {white}     ·     BLACK  {black}",font=font(14),fill=COLORS["muted"])
-    d.line((70,1744,1010,1744),fill="#806A42",width=2)
-    d.text((70,1770),"A COMPLETE GAME  /  EVERY MOVE SHOWN",font=font(17,True),fill=COLORS["gold"])
-    d.text((70,1810),"Follow @maniachessindia for daily chess stories",font=font(15),fill=COLORS["muted"])
-    d.text((70,1865),f"RESULT  {result}",font=font(17,True),fill=COLORS["ink"])
+            piece,origin,dest,progress=item[:4]
+            x1=BL+(chess.square_file(origin)+0.5)*C; y1=BT+(7-chess.square_rank(origin)+0.5)*C
+            x2=BL+(chess.square_file(dest)+0.5)*C; y2=BT+(7-chess.square_rank(dest)+0.5)*C
+            arrow=ImageDraw.Draw(im); arrow.line((x1,y1,x2,y2),fill="#C51D2A",width=7)
+            angle=math.atan2(y2-y1,x2-x1); head=20
+            arrow.polygon([(x2,y2),(x2-head*math.cos(angle-math.pi/6),y2-head*math.sin(angle-math.pi/6)),(x2-head*math.cos(angle+math.pi/6),y2-head*math.sin(angle+math.pi/6))],fill="#C51D2A")
+            cx=x1+(x2-x1)*progress; cy=y1+(y2-y1)*progress
+            sprite=piece_sprite(piece,100); im.paste(sprite,(int(cx-50),int(cy-50)),sprite)
+    d=ImageDraw.Draw(im); cf=font(31,True)
+    for file in range(8): d.text((BL+file*C+C//2,BT+BS+12),"abcdefgh"[file],font=cf,fill=chocolate,anchor="mt")
+    for row in range(8): d.text((43,BT+row*C+C//2),str(8-row),font=cf,fill=chocolate,anchor="mm")
+    d.rounded_rectangle((35,1450,1045,1850),radius=34,fill=chocolate)
+    d.line((130,1495,245,1495),fill=cream,width=3); d.line((835,1495,950,1495),fill=cream,width=3)
+    d.text((W//2,1467),"FOLLOW THE MASTER MOVES",font=font(34,True),fill=cream,anchor="mt")
+    d.rounded_rectangle((78,1540,1002,1660),radius=30,fill=pale)
+    d.text((W//2,1560),move_san or "GAME BEGINS",font=font(43 if len(move_san or "")<18 else 34,True),fill=ink,anchor="mt")
+    d.text((W//2,1690),f"WHITE  {white}  •  BLACK  {black}",font=font(20,True),fill=cream,anchor="mt")
+    d.text((W//2,1750),f"RESULT  {result}  •  {ply} HALF-MOVES",font=font(24,True),fill=gold,anchor="mt")
     return im
-
 
 def make_sfx(path,seconds,events):
     """Mix the exact creator-supplied Daily Puzzle Reveal SFX at their authored offsets."""
@@ -406,20 +289,10 @@ def main():
     board=game.board()
     # Revalidate complete game, collect every intermediate position and all move metadata.
     states=[(board.copy(),None,0,"Game begins")]
-    sound_events=[]
     for idx,mv in enumerate(moves):
         if mv not in board.legal_moves:raise RuntimeError(f"Illegal move at ply {idx+1}")
         notation=board.san(mv)
-        is_capture=board.is_capture(mv)
-        # Match the SFX to the end of the on-screen piece travel, not the end of its hold.
-        interval = 90.0 / max(1, len(moves))
-        move_start = interval * idx
-        sound_kind = "castle" if board.is_castling(mv) else "capture" if is_capture else "move"
-        travel_seconds = 0.80 if board.is_castling(mv) else MOVE_ANIMATION_SECONDS
-        move_arrival = move_start + min(travel_seconds, interval)
         board.push(mv)
-        if board.is_checkmate(): sound_kind = "checkmate"
-        sound_events.append((move_arrival,sound_kind))
         states.append((board.copy(),mv,idx+1,notation))
     result=headers.get("Result","*")
     if result not in ("1-0","0-1","1/2-1/2"):raise RuntimeError("Game result is incomplete.")
@@ -480,6 +353,16 @@ def main():
             capture_effect=(captured_piece,capture_square,0.0) if captured_piece is not None and frame_no < start+animation_frames else None
             frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated,capture_effect,previous)
             frame.save(frames_dir/f"frame_{frame_no:05d}.png")
+    # Match Daily Puzzle Reveal cue order and move-arrival offsets.
+    sound_events=[]
+    interval=90.0/max(1,len(moves))
+    for idx,mv in enumerate(moves):
+        previous=states[idx][0]; current=states[idx+1][0]
+        move_start=interval*idx; move_end=move_start+min(18/fps,interval)
+        sound_events.append((move_start,"01_move_sound.mp3",0.78))
+        if previous.is_capture(mv): sound_events.append((move_end,"02_sound.mp3",0.90))
+        if previous.is_castling(mv): sound_events.append((move_end,"03_sound.mp3",0.90))
+        if current.is_checkmate(): sound_events.append((move_end+0.08,"04_sound.mp3",0.95))
     sfx=OUT/"wooden_moves.wav"
     make_sfx(sfx,90,sound_events)
     video=OUT/"famous_game_reel.mp4"
