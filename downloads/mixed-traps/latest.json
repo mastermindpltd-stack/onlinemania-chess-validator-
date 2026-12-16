@@ -1,56 +1,42 @@
 {
-  "date": "2026-12-16",
-  "puzzle_id": "dkk07",
-  "theme": "fork",
-  "title": "THE FORK TRAP",
-  "hook": "One move attacks two targets.",
+  "date": "2026-12-17",
+  "puzzle_id": "2SOLp",
+  "theme": "pin",
+  "title": "THE PIN TRAP",
+  "hook": "The defender cannot move safely.",
   "side_to_play": "White",
-  "rating": 1836,
+  "rating": 1950,
   "moves_san": [
-    "Rxg7+",
-    "Kxg7",
-    "Ne6+",
-    "Kf7",
-    "Nxd8+"
+    "Ne8+",
+    "Kd7",
+    "Nxf6+"
   ],
   "moves_uci": [
-    "h7g7",
-    "g8g7",
-    "g5e6",
-    "g7f7",
-    "e6d8"
+    "g7e8",
+    "d6d7",
+    "e8f6"
   ],
-  "duration_seconds": 15,
+  "duration_seconds": 10,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+833",
+      "score": "+739",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-786",
+      "score": "-741",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+782",
-      "depth": 13
-    },
-    {
-      "ply": 4,
-      "score": "-796",
-      "depth": 13
-    },
-    {
-      "ply": 5,
-      "score": "+815",
+      "score": "+759",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261216.zip",
-  "published_at": "2026-12-16T12:19:21.707362+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261217.zip",
+  "published_at": "2026-12-17T03:27:31.287969+05:30"
 }
