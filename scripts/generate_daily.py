@@ -936,11 +936,19 @@ def render_reel(p, puzzle_image, target, folder):
         # Let the enlarged chessboard fill the central frame without a second inner border.
 
         if 0 <= t < 2:
-            card_text = f"{section_display} • {side_to_play} TO PLAY"
-            d.rounded_rectangle((85, 190, W-85, 300), radius=24,
-                                fill=chocolate, outline=gold, width=3)
-            d.text((W//2, 218), card_text, font=font(32 if len(card_text)<34 else 26, True),
+            # Reference-style hook: very short, oversized headline; side-to-move stays secondary.
+            if "mate_in_2" in section_id or ("mate" in section_id and "3" not in section_id):
+                reel_hook = "MATE IN 2"
+            elif "mate_in_3" in section_id:
+                reel_hook = "MATE IN 3"
+            else:
+                reel_hook = section_display.replace("PUZZLE", "").strip()
+                reel_hook = reel_hook if len(reel_hook) <= 20 else reel_hook[:20].rsplit(" ", 1)[0]
+            d.text((W//2, 185), reel_hook, font=font(76 if len(reel_hook)<=12 else 62, True),
                    fill=cream, anchor="mt")
+            d.rounded_rectangle((W//2-82, 286, W//2+82, 294), radius=4, fill=gold)
+            d.text((W//2, 315), f"{side_to_play} TO MOVE",
+                   font=font(31, True), fill=cream, anchor="mt")
         elif 2 <= t < 8:
             d.rounded_rectangle((190, 190, W-190, 305), radius=24,
                                 fill=chocolate, outline=gold, width=3)
