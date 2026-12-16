@@ -80,7 +80,7 @@ jobs:
               "-i", "dist/famous-production/famous_game_reel.mp4",
               "-af", "volumedetect", "-f", "null", "-"
           ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=True)
-          match=re.search(r"max_volume:\\s*(-?[0-9.]+) dB", result.stdout)
+          match=re.search(r"max_volume:\s*(-?[0-9.]+) dB", result.stdout)
           if not match:
               raise SystemExit("Could not measure opening audio peak")
           peak=float(match.group(1))
