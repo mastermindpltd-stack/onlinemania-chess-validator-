@@ -207,6 +207,12 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
             d.rectangle((x,y,x+C,y+C),fill=pale if (rank+file)%2==0 else caramel)
             if last_move and sq in (last_move.from_square,last_move.to_square): d.rectangle((x+2,y+2,x+C-2,y+C-2),outline=gold,width=5)
             if moving_pieces and any(item[2]==sq for item in moving_pieces): continue
+            # During a capture animation the board is still the pre-move
+            # position. Hide the stationary victim here and redraw it exactly
+            # once in the fading overlay below; otherwise the opaque base
+            # sprite remains visible underneath and defeats the fade.
+            if capture_effect and sq == capture_effect[1]:
+                continue
             piece=board.piece_at(sq)
             if piece:
                 sprite=piece_sprite(piece,100); im.paste(sprite,(x+(C-100)//2,y+(C-100)//2),sprite)
