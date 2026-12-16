@@ -358,16 +358,10 @@ def main():
             capture_effect=(captured_piece,capture_square,max(0.0,min(1.0,capture_progress))) if captured_piece is not None and frame_no < start+animation_frames+fade_frames else None
             frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated,capture_effect,previous)
             frame.save(frames_dir/f"frame_{frame_no:05d}.png")
-    # Match Daily Puzzle Reveal cue order and move-arrival offsets.
-    sound_events=[]
-    interval=90.0/max(1,len(moves))
-    for idx,mv in enumerate(moves):
-        previous=states[idx][0]; current=states[idx+1][0]
-        move_start=interval*idx; move_end=move_start+min(18/fps,interval)
-        sound_events.append((move_start,"01_move_sound.mp3",0.78))
-        if previous.is_capture(mv): sound_events.append((move_end,"02_sound.mp3",0.90))
-        if previous.is_castling(mv): sound_events.append((move_end,"03_sound.mp3",0.90))
-        if current.is_checkmate(): sound_events.append((move_end+0.08,"04_sound.mp3",0.95))
+    # Use the same frame-indexed timeline as the rendered movement.
+    # This keeps move/capture/castling/checkmate cues aligned to the exact
+    # travel start and landing frame, including the final position timing.
+    sound_events=build_sound_events(states,fps,total_frames)
     sfx=OUT/"wooden_moves.wav"
     make_sfx(sfx,90,sound_events)
     video=OUT/"famous_game_reel.mp4"
