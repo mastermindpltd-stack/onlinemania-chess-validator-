@@ -118,7 +118,7 @@ def draw_card(item, kind, outpath):
     im.save(outpath,quality=95)
 
 def validate_catalog():
-    assert len(ALPHABET)==26 and [x[0] for x in ALPHABET]=="ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    assert len(ALPHABET)==26 and "".join(x[0] for x in ALPHABET)=="ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     ids=[x[0] for x in RANDOM_LESSONS]
     assert len(ids)==len(set(ids)), "Random lesson IDs must be unique"
     for item in ALPHABET+RANDOM_LESSONS:
