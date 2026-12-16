@@ -1094,13 +1094,13 @@ def render_board(p, title, target):
     support_lines, support_font = measured_wrap(hook_support, 900, 29, 20, 2)
     for idx, line in enumerate(support_lines):
         d.text((W//2, 190 + idx*34), line, font=support_font,
-               fill=chocolate, anchor="mt")
+               fill=cream, anchor="mt")
 
     # Plain move-status label: no capsule/outline; the lower CTA panel is the only callout box.
     move_label = f"{side} TO MOVE  •  {section_label}"
     d.text((W//2, 310), move_label,
            font=font(27 if len(move_label) < 34 else 22, True),
-           fill=chocolate, anchor="mt")
+           fill=cream, anchor="mt")
 
     # Public challenge banner: never expose answer/reveal language before the reveal.
     d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill=chocolate)
