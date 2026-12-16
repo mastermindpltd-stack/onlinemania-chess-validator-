@@ -38,3 +38,25 @@ jobs:
         run: python -m py_compile scripts/generate_education.py scripts/test_education_catalog.py
       - name: Validate A-Z catalog and random lesson pool
         run: PYTHONPATH=scripts python scripts/test_education_catalog.py
+      - name: Smoke-render both educational Reels without changing the tracked ledger
+        run: |
+          cp education/used_lessons.json /tmp/education-ledger-backup.json
+          restore_ledger() { cp /tmp/education-ledger-backup.json education/used_lessons.json; }
+          trap restore_ledger EXIT
+          python scripts/generate_education.py --date 20261216 --output /tmp/education-smoke
+          python - <<'PY'
+          import json, zipfile
+          from pathlib import Path
+          p=Path('/tmp/education-smoke/ONLINEMANIA_EDUCATION_20261216.zip')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names=z.namelist()
+              assert len([n for n in names if n.endswith('/Reel.mp4')]) == 2
+              assert len([n for n in names if n.endswith('/Cover.png')]) == 2
+              assert len([n for n in names if n.endswith('/Lesson.txt')]) == 2
+              assert len([n for n in names if n.endswith('/Caption.txt')]) == 2
+              manifest=json.loads(z.read('EDUCATION_MANIFEST.json'))
+              assert len(manifest['items']) == 2
+              assert manifest['puzzle_pipeline_touched'] is False
+          print('PASS: rendered two MP4 Reels and complete independent education ZIP')
+          PY
