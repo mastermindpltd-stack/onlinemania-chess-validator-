@@ -60,3 +60,10 @@ jobs:
               assert manifest['puzzle_pipeline_touched'] is False
           print('PASS: rendered two MP4 Reels and complete independent education ZIP')
           PY
+          for reel in /tmp/education-smoke/20261216/*/Reel.mp4; do
+            fps=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of default=noprint_wrappers=1:nokey=1 "$reel")
+            duration=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$reel")
+            test "$fps" = "24/1"
+            python -c "assert 7.9 <= float('$duration') <= 8.1"
+          done
+          echo "PASS: both rendered Reels are 8 seconds at 24 fps"
