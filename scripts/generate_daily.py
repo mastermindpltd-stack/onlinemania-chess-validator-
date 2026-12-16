@@ -1147,7 +1147,7 @@ def render_board(p, title, target):
     for row in range(8):
         yy = board_top + row*cell + cell//2
         d.text((43, yy), str(8-row), font=coord_font,
-               fill=chocolate, anchor="mm")
+               fill=cream, anchor="mm")
 
     # Bottom dark panel, separator text, cream comment CTA, and follow footer.
     d.rounded_rectangle((35, 1450, 1045, 1850), radius=34, fill="#111111", outline=gold, width=3)
