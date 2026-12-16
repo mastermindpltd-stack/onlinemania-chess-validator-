@@ -780,6 +780,26 @@ def render_cover(p, target):
                 sprite = render_piece(code, 108).convert("RGBA")
                 px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2
                 im.paste(sprite, (px,py), sprite)
+
+    # Cover-only mystery spotlight: select from the current FEN + theme, never solution moves.
+    # A soft gold halo frames a friendly piece without pointing to its destination square.
+    spotlight_square = select_hint_piece_square(p)
+    if spotlight_square is not None:
+        fx = chess.square_file(spotlight_square)
+        ry = 7 - chess.square_rank(spotlight_square)
+        cx = left + (fx + 0.5) * cell
+        cy = top + (ry + 0.5) * cell
+        glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        gd = ImageDraw.Draw(glow)
+        gd.ellipse((cx-66, cy-66, cx+66, cy+66), fill=(243, 185, 27, 34))
+        im = Image.alpha_composite(im.convert("RGBA"), glow).convert("RGB")
+        d = ImageDraw.Draw(im)
+        d.ellipse((cx-59, cy-59, cx+59, cy+59), outline="#F3B91B", width=5)
+        d.ellipse((cx-66, cy-66, cx+66, cy+66), outline="#FFE3A0", width=2)
+        # Tiny glints add contrast at thumbnail size; no arrows or move-direction cues.
+        d.ellipse((cx+48, cy-57, cx+60, cy-45), fill="#FFF1DF", outline="#F3B91B", width=2)
+        d.ellipse((cx-60, cy+45, cx-48, cy+57), fill="#FFF1DF", outline="#F3B91B", width=2)
+
     d = ImageDraw.Draw(im)
     for file in range(8):
         d.text((left+(file+0.5)*cell, top+size+12), "abcdefgh"[file],
