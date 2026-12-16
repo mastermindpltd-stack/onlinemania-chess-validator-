@@ -733,13 +733,13 @@ def render_cover(p, target):
     """Minimal curiosity-first cover: one hook, a large board, no CTA or enquiry clutter."""
     W, H = 1080, 1920
     cream, chocolate, caramel, pale, gold = "#FFF1DF", "#351B0D", "#B88B61", "#FFEFD6", "#F3B91B"
-    im = Image.new("RGB", (W, H), cream)
+    im = Image.new("RGB", (W, H), "#080808")
     d = ImageDraw.Draw(im)
     logo = load_brand_logo().convert("RGBA")
     logo.thumbnail((175, 78), Image.Resampling.LANCZOS)
     im.paste(logo, (58, 48), logo)
     d.text((W-58, 82), "@MANIACHESSINDIA", font=font(24, True),
-           fill=chocolate, anchor="rt")
+           fill=cream, anchor="rt")
     hook_style, (hook_title, hook_support) = hook_content(p)
     d.rounded_rectangle((65, 165, W-65, 365), radius=26, fill=chocolate,
                         outline=gold, width=3)
@@ -765,7 +765,7 @@ def render_cover(p, target):
     board = chess.Board(p["fen"])
     left, top, size = 30, 490, 1020
     cell = size // 8
-    d.rectangle((left-9, top-9, left+size+9, top+size+9), fill=chocolate)
+    d.rectangle((left-10, top-10, left+size+10, top+size+10), fill=gold)
     for rank in range(7, -1, -1):
         for file in range(8):
             x, y = left+file*cell, top+(7-rank)*cell
@@ -812,10 +812,10 @@ def render_cover(p, target):
     d = ImageDraw.Draw(im)
     for file in range(8):
         d.text((left+(file+0.5)*cell, top+size+12), "abcdefgh"[file],
-               font=font(25, True), fill=chocolate, anchor="mt")
+               font=font(25, True), fill=cream, anchor="mt")
     for row in range(8):
         d.text((12, top+(row+0.5)*cell), str(8-row),
-               font=font(25, True), fill=chocolate, anchor="mm")
+               font=font(25, True), fill=cream, anchor="mm")
     d.rounded_rectangle((90, 1640, 990, 1790), radius=28, fill=chocolate)
     d.text((W//2, 1665), "COMMENT YOUR MOVE", font=font(38, True), fill=gold, anchor="mt")
     d.text((W//2, 1725), "FOLLOW @MANIACHESSINDIA", font=font(28, True), fill=cream, anchor="mt")
@@ -875,7 +875,7 @@ def draw_hint_emphasis(frame, square, board_box, pulse_time):
 
 
 def render_reel(p, puzzle_image, target, folder):
-    """Render a standalone 1080x1920, 24fps beige ONLINEMANIA challenge Reel.
+    """Render a standalone 1080x1920, 24fps black-and-gold ONLINEMANIA challenge Reel.
     The answer remains hidden; solution animation belongs in the separate reveal pipeline.
     """
     W, H, FPS, DURATION = 1080, 1920, 24, 15
@@ -927,15 +927,15 @@ def render_reel(p, puzzle_image, target, folder):
 
     for frame_no in range(FPS * DURATION):
         t = frame_no / FPS
-        frame = Image.new("RGB", (W, H), cream)
+        frame = Image.new("RGB", (W, H), "#080808")
         d = ImageDraw.Draw(frame)
-        d.rounded_rectangle((22, 22, W-22, H-22), radius=30, outline=caramel, width=5)
-        d.rounded_rectangle((34, 34, W-34, H-34), radius=25, outline="#E2C7A8", width=2)
+        d.rounded_rectangle((22, 22, W-22, H-22), radius=30, outline=gold, width=5)
+        d.rounded_rectangle((34, 34, W-34, H-34), radius=25, outline="#6B5138", width=2)
         frame.paste(logo, (58, 48), logo)
         d.text((W-58, 78), "DAILY CHESS CHALLENGE", font=font(20, True),
                fill=chocolate, anchor="rt")
         d.line((58, 154, W-58, 154), fill=caramel, width=3)
-        frame.paste(board, (bx, by))
+        frame.paste(board, (bx, by))\n        ImageDraw.Draw(frame).rectangle((bx, by, bx+bw-1, by+bh-1), outline=gold, width=3)
         d = ImageDraw.Draw(frame)
         # Let the enlarged chessboard fill the central frame without a second inner border.
 
@@ -978,10 +978,10 @@ def render_reel(p, puzzle_image, target, folder):
                        (arrow_x, arrow_y+23)], fill=gold)
 
         d.text((W//2, 1425), "ONLINEMANIA CHESS ACADEMY",
-               font=font(22, True), fill=chocolate, anchor="mt")
+               font=font(22, True), fill=cream, anchor="mt")
         # Enquiry contact is intentionally limited to the public puzzle challenge Reel.
         d.text((W//2, 1470), "ENQUIRIES: 9884772891",
-               font=font(25, True), fill=chocolate, anchor="mt")
+               font=font(25, True), fill=cream, anchor="mt")
         # Use the lower frame for a compact branded CTA instead of leaving a large blank tail.
         d.rounded_rectangle((85, 1550, 995, 1795), radius=28,
                             fill=chocolate, outline=gold, width=3)
