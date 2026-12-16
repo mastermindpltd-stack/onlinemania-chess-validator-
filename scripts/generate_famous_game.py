@@ -245,6 +245,49 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
     d.text((W//2,1750),f"RESULT  {result}  •  {ply} HALF-MOVES",font=font(24,True),fill=gold,anchor="mt")
     return im
 
+
+def draw_intro_card(white,black,event,year):
+    """Premium opening title card in the Daily Puzzle Reveal visual identity."""
+    cream="#FFF1DF"; chocolate="#351B0D"; gold="#F3B91B"; caramel="#B88B61"
+    im=Image.new("RGB",(W,H),cream); d=ImageDraw.Draw(im)
+    d.rounded_rectangle((34,34,W-34,H-34),radius=42,outline=chocolate,width=8)
+    d.text((W//2,190),"@MANIACHESSINDIA",font=font(36,True),fill=chocolate,anchor="mt")
+    d.rounded_rectangle((105,330,975,465),radius=24,fill=chocolate)
+    d.text((W//2,360),"FAMOUS GAME",font=font(64,True),fill=gold,anchor="mt")
+    d.text((W//2,570),"A GAME WORTH STUDYING",font=font(36,True),fill=chocolate,anchor="mt")
+    d.line((180,660,900,660),fill=caramel,width=5)
+    d.text((W//2,770),white.upper(),font=font(43,True),fill=chocolate,anchor="mt")
+    d.text((W//2,850),"VS",font=font(32,True),fill=caramel,anchor="mt")
+    d.text((W//2,925),black.upper(),font=font(43,True),fill=chocolate,anchor="mt")
+    d.rounded_rectangle((100,1110,980,1300),radius=28,fill=chocolate)
+    d.text((W//2,1140),event[:52],font=font(31,True),fill=cream,anchor="mt")
+    d.text((W//2,1200),year,font=font(28,True),fill=gold,anchor="mt")
+    d.text((W//2,1510),"WATCH THE MASTER MOVES",font=font(37,True),fill=chocolate,anchor="mt")
+    d.text((W//2,1600),"FULL GAME • REAL TOURNAMENT",font=font(25,True),fill=caramel,anchor="mt")
+    return im
+
+def draw_result_card(white,black,event,year,result,plies):
+    """Closing result card; reveal the official PGN result only at the end."""
+    cream="#FFF1DF"; chocolate="#351B0D"; gold="#F3B91B"; caramel="#B88B61"
+    im=Image.new("RGB",(W,H),cream); d=ImageDraw.Draw(im)
+    d.rounded_rectangle((34,34,W-34,H-34),radius=42,outline=chocolate,width=8)
+    d.text((W//2,180),"@MANIACHESSINDIA",font=font(36,True),fill=chocolate,anchor="mt")
+    d.rounded_rectangle((105,310,975,445),radius=24,fill=chocolate)
+    d.text((W//2,340),"GAME RESULT",font=font(62,True),fill=gold,anchor="mt")
+    d.text((W//2,560),white.upper(),font=font(38,True),fill=chocolate,anchor="mt")
+    d.text((W//2,625),"VS",font=font(28,True),fill=caramel,anchor="mt")
+    d.text((W//2,690),black.upper(),font=font(38,True),fill=chocolate,anchor="mt")
+    d.rounded_rectangle((100,850,980,1080),radius=30,fill=chocolate)
+    result_label={"1-0":f"{white} WINS","0-1":f"{black} WINS","1/2-1/2":"DRAW"}.get(result,result)
+    d.text((W//2,900),result_label.upper(),font=font(52,True),fill=gold,anchor="mt")
+    d.text((W//2,990),f"OFFICIAL RESULT  •  {result}",font=font(27,True),fill=cream,anchor="mt")
+    d.text((W//2,1240),event[:55],font=font(30,True),fill=chocolate,anchor="mt")
+    d.text((W//2,1300),year,font=font(27,True),fill=caramel,anchor="mt")
+    d.text((W//2,1480),f"{plies} HALF-MOVES",font=font(31,True),fill=chocolate,anchor="mt")
+    d.text((W//2,1600),"FOLLOW FOR MORE FAMOUS GAMES",font=font(32,True),fill=chocolate,anchor="mt")
+    d.text((W//2,1680),"@MANIACHESSINDIA",font=font(30,True),fill=gold,anchor="mt")
+    return im
+
 def make_sfx(path,seconds,events):
     """Mix the exact creator-supplied Daily Puzzle Reveal SFX at their authored offsets."""
     if not events:
@@ -267,7 +310,7 @@ def make_sfx(path,seconds,events):
     subprocess.run(cmd,check=True)
 
 
-def build_sound_events(states,fps,total_frames):
+def build_sound_events(states,fps,total_frames,offset_frames=0):
     """Mirror Daily Puzzle Reveal: move at travel start; capture/castle on landing; mate just after."""
     events=[]
     for idx in range(1,len(states)):
@@ -275,15 +318,15 @@ def build_sound_events(states,fps,total_frames):
         start=round(idx*total_frames/len(states))
         end=round((idx+1)*total_frames/len(states))
         travel_frames=max(1,min(18,end-start))
-        move_start=start/fps
-        move_end=(start+travel_frames)/fps
-        events.append((move_start,"01_move_sound.mp3",0.78))
+        move_start=(offset_frames+start)/fps
+        move_end=(offset_frames+start+travel_frames)/fps
+        events.append((move_start,"01_move_sound.mp3",1.25))
         if previous.is_capture(move):
-            events.append((move_end,"02_sound.mp3",0.90))
+            events.append((move_end,"02_sound.mp3",1.15))
         if previous.is_castling(move):
-            events.append((move_end,"03_sound.mp3",0.90))
+            events.append((move_end,"03_sound.mp3",1.15))
         if current.is_checkmate():
-            events.append((move_end+0.08,"04_sound.mp3",0.95))
+            events.append((move_end+0.08,"04_sound.mp3",1.20))
     return events
 
 def main():
@@ -325,17 +368,20 @@ def main():
             raise RuntimeError(f"Stockfish 19 full-position analysis failed: {exc}") from exc
     if stockfish_rows:
         (OUT/"stockfish_position_analysis.json").write_text(json.dumps(stockfish_rows,ensure_ascii=False,indent=2),encoding="utf-8")
-    # All moves get equal screen time; exact 90s duration even for long games.
+    # Reserve clean intro/outro beats while preserving the exact 90-second master.
     fps=24
-    frames_per_state=max(1,round(90*fps/len(states)))
-    total_frames=frames_per_state*len(states)
-    # Keep the final position visible at the end of the 90-second master.
     total_frames=90*fps
+    intro_frames=60
+    outro_frames=72
+    play_frames=total_frames-intro_frames-outro_frames
     frames_dir=OUT/"frames";frames_dir.mkdir(exist_ok=True)
     white=headers.get("White","White");black=headers.get("Black","Black")
     event=headers.get("Event","Recorded tournament game");year=headers.get("Date","????")[:4]
+    intro=draw_intro_card(white,black,event,year)
+    for frame_no in range(intro_frames):
+        intro.save(frames_dir/f"frame_{frame_no:05d}.png")
     for idx,(pos,last,ply,notation) in enumerate(states):
-        start=round(idx*total_frames/len(states));end=round((idx+1)*total_frames/len(states))
+        start=intro_frames+round(idx*play_frames/len(states));end=intro_frames+round((idx+1)*play_frames/len(states))
         if idx == 0:
             frame=draw_board(pos,last,ply,white,black,event,year,result,notation)
             for frame_no in range(start,end):
@@ -367,7 +413,11 @@ def main():
     # Use the same frame-indexed timeline as the rendered movement.
     # This keeps move/capture/castling/checkmate cues aligned to the exact
     # travel start and landing frame, including the final position timing.
-    sound_events=build_sound_events(states,fps,total_frames)
+    sound_events=build_sound_events(states,fps,play_frames,intro_frames)
+    sound_events.insert(0,(0.12,"01_move_sound.mp3",1.35))
+    outro=draw_result_card(white,black,event,year,result,len(moves))
+    for frame_no in range(total_frames-outro_frames,total_frames):
+        outro.save(frames_dir/f"frame_{frame_no:05d}.png")
     sfx=OUT/"wooden_moves.wav"
     make_sfx(sfx,90,sound_events)
     video=OUT/"famous_game_reel.mp4"
@@ -383,7 +433,7 @@ def main():
     move_text=" ".join(f"{i//2+1}{'.' if i%2==0 else '...'}{v}" for i,v in enumerate(san))
     (OUT/"game_details.txt").write_text(
         f"ONLINEMANIA CHESS ACADEMY — DAILY FAMOUS GAME\nDate: {TODAY}\nWhite: {white}\nBlack: {black}\nEvent: {event}\nDate played: {headers.get('Date','Unknown')}\nResult: {result}\nTotal plies: {len(moves)}\nTotal moves: {len(moves)} half-moves\nSource: PGN Mentor player archive https://www.pgnmentor.com/files.html\nPGN source file: {slug}.pgn\nGame ID: {key}\n\nFULL VERIFIED MOVE LIST\n{move_text}\n",encoding="utf-8")
-    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":90,"clips":[p.name for p in clips],"clip_duration_seconds":22.5,"validation":engine_note,"audio_source":"Daily Puzzle Reveal creator-supplied assets/sfx/*.mp3","audio_files":["01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"]}
+    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":90,"clips":[p.name for p in clips],"clip_duration_seconds":22.5,"validation":engine_note,"audio_source":"Daily Puzzle Reveal creator-supplied assets/sfx/*.mp3","audio_files":["01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"],"audio_gain":{"opening_cue":1.35,"move":1.25,"capture":1.15,"castling":1.15,"checkmate":1.20},"intro_card_seconds":2.5,"result_card_seconds":3.0}
     (OUT/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
     guide=f"DAILY FAMOUS GAME REEL\n{white} vs {black}\n{event} ({year})\nResult: {result}\nDuration: 90 seconds total, split into four continuous 22.5-second clips.\nAll {len(moves)} plies replayed legally.\nPost the four parts in order (Part 1–4); the 90-second master is also included.\nCredit/source: PGN Mentor player archive.\n"
     (OUT/"POSTING_GUIDE.txt").write_text(guide,encoding="utf-8")
