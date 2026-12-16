@@ -213,7 +213,10 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
     if capture_effect:
         captured,square,progress=capture_effect
         cx=BL+(chess.square_file(square)+0.5)*C; cy=BT+(7-chess.square_rank(square)+0.5)*C
-        sprite=piece_sprite(captured,100); im.paste(sprite,(int(cx-50),int(cy-50)),sprite)
+        sprite=piece_sprite(captured,100).convert("RGBA")
+        alpha=int(255*(1.0-max(0.0,min(1.0,progress))))
+        sprite.putalpha(sprite.getchannel("A").point(lambda value:value*alpha//255))
+        im.paste(sprite,(int(cx-50),int(cy-50)),sprite)
     if moving_pieces:
         for item in moving_pieces:
             piece,origin,dest,progress=item[:4]
@@ -349,8 +352,10 @@ def main():
             raw=min(1.0,(frame_no-start+1)/animation_frames)
             progress=raw*raw*(3-2*raw)
             animated=[(mover,last.from_square,last.to_square,progress)]
-            # Keep the captured sprite visible for the entire trip; remove only after landing.
-            capture_effect=(captured_piece,capture_square,0.0) if captured_piece is not None and frame_no < start+animation_frames else None
+            # Victim stays visible during travel, then fades only after landing.
+            fade_frames=max(1,round(CAPTURE_FADE_SECONDS*fps))
+            capture_progress=(frame_no-start-animation_frames+1)/fade_frames
+            capture_effect=(captured_piece,capture_square,max(0.0,min(1.0,capture_progress))) if captured_piece is not None and frame_no < start+animation_frames+fade_frames else None
             frame=draw_board(pos,last,ply,white,black,event,year,result,notation,animated,capture_effect,previous)
             frame.save(frames_dir/f"frame_{frame_no:05d}.png")
     # Match Daily Puzzle Reveal cue order and move-arrival offsets.
