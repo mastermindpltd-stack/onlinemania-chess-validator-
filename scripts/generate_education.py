@@ -58,7 +58,19 @@ RANDOM_LESSONS = [
 ("lesson_rook_activity","Active Rook","An active rook attacks targets, controls open files, or gets behind passed pawns.","Activity often matters more than winning a pawn.","Can your rook become more active?","Endgame"),
 ("lesson_piece_value","Piece Values","A common guide is pawn 1, knight 3, bishop 3, rook 5, queen 9.","Values are guides; activity and king safety can matter more.","Is the trade good in this position?","Fundamentals"),
 ("lesson_mate_patterns","Back-Rank Mate","Back-rank mate happens when a rook or queen checkmates a king trapped behind its own pawns.","Watch for escape squares and defenders on the back rank.","Can the king escape?","Checkmate"),
-("lesson_candidate_moves","Candidate Moves","Candidate moves are the promising moves you consider before choosing.","Check forcing moves first: checks, captures, and threats.","What are your three candidate moves?","Thinking")
+("lesson_candidate_moves","Candidate Moves","Candidate moves are the promising moves you consider before choosing.","Check forcing moves first: checks, captures, and threats.","What are your three candidate moves?","Thinking"),
+("lesson_removing_defender","Remove the Defender","A removal-of-the-defender tactic captures, trades, or distracts the piece protecting an important target.","Identify what is guarding the target before calculating.","What happens if the defender disappears?","Tactics"),
+("lesson_interference","Interference","Interference blocks a line between an enemy piece and the square or piece it protects.","Look for a move that cuts the defender off from its duty.","Which defensive line can you interrupt?","Tactics"),
+("lesson_overloading","Overloaded Defender","An overloaded piece has more defensive duties than it can handle.","Create a second threat against a piece that is defending something else.","Which defender has too many jobs?","Tactics"),
+("lesson_clearance","Clearance","A clearance move vacates a square or line so another piece can use it.","Check whether moving one of your own pieces opens a powerful route.","Which square or file must be cleared?","Tactics"),
+("lesson_decoy","Decoy","A decoy lures an enemy piece onto a vulnerable square.","Offer a tempting capture only when the follow-up is sound.","Can you lure the king or defender?","Tactics"),
+("lesson_mating_net","Mating Net","A mating net restricts the enemy king until checkmate becomes unavoidable.","Reduce the king’s escape squares and coordinate your pieces.","Which escape square can you control?","Checkmate"),
+("lesson_passed_pawn","Passed Pawn","A passed pawn has no opposing pawn able to stop it or capture it on its route to promotion.","Advance it with support and keep enemy pieces away.","Can your king support the passer?","Endgame"),
+("lesson_rook_behind_passer","Rook Behind Passed Pawn","A rook is often most effective placed behind a passed pawn, whether friendly or enemy.","Use the rook’s long-range power to support or blockade promotion.","Should your rook support or stop the pawn?","Endgame"),
+("lesson_bishop_pair","Bishop Pair","Two bishops can work together across both colours and become powerful in open positions.","Open the position when your bishops have long diagonals.","Can you open lines for both bishops?","Strategy"),
+("lesson_outside_passed_pawn","Outside Passed Pawn","An outside passed pawn is far from the other pawns and can draw the enemy king away.","Use the distant passer to create a second weakness.","Which king must leave the centre?","Endgame"),
+("lesson_prophylaxis","Prophylaxis","A prophylactic move anticipates and reduces the opponent’s plan before it becomes dangerous.","Ask what your opponent wants to do on the next move.","What is your opponent threatening?","Thinking"),
+("lesson_exchange_sacrifice","Exchange Sacrifice","An exchange sacrifice gives a rook for a minor piece to gain positional or tactical compensation.","Evaluate activity, king safety, and weaknesses before sacrificing material.","What compensation do you receive?","Strategy")
 ]
 
 def font(size, bold=False):
@@ -156,8 +168,8 @@ def main():
         (target/"Lesson.txt").write_text(text,encoding="utf-8")
         (target/"Caption.txt").write_text(f"{title} ♟️\n{item[2]}\n\nSave this lesson and follow ONLINEMANIA CHESS ACADEMY for more.\n#ChessLearning #ChessTips #OnlineManiaChess",encoding="utf-8")
         mp4=target/"Reel.mp4"
-        subprocess.run(["ffmpeg","-y","-loop","1","-i",str(target/"Cover.png"),"-t","8","-r","24","-vf","scale=1080:1920,format=yuv420p","-c:v","libx264","-movflags","+faststart",str(mp4)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        manifest["items"].append({"series":kind,"lesson_id":item[0] if kind=="random" else "alphabet_"+item[0].lower(),"title":title,"verification":"catalog_schema_and_visual_render_passed","stockfish":"not_applicable_no_move_sequence"})
+        subprocess.run(["ffmpeg","-y","-loop","1","-i",str(target/"Cover.png"),"-t","8","-vf","zoompan=z='min(zoom+0.00021,1.04)':d=192:s=1080x1920:fps=24,format=yuv420p","-c:v","libx264","-pix_fmt","yuv420p","-movflags","+faststart",str(mp4)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        manifest["items"].append({"series":kind,"lesson_id":item[0] if kind=="random" else "alphabet_"+item[0].lower(),"title":title,"verification":"catalog_schema_and_motion_graphics_render_passed","video_motion":"slow_zoompan_24fps_8s","stockfish":"not_applicable_no_move_sequence"})
     ledger["alphabet_cursor"]=(cursor+1)%26
     ledger.setdefault("used_random_ids",[]).append(random_item[0])
     ledger.setdefault("history",[]).append({"date":args.date,"alphabet":alpha[0],"random":random_item[0]})
