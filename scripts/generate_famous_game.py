@@ -303,7 +303,7 @@ def make_sfx(path,seconds,events):
     filters=[];labels=[]
     for idx,(when,_name,volume) in enumerate(events):
         delay=max(0,int(round(when*1000)))
-        filters.append(f"[{idx}:a]aresample=44100,loudnorm=I=-18:TP=-1.5:LRA=7,volume={volume}*20,alimiter=limit=0.92,adelay={delay}|{delay}[s{idx}]")
+        filters.append(f"[{idx}:a]silenceremove=start_periods=1:start_duration=0.02:start_threshold=-45dB,aresample=44100,loudnorm=I=-18:TP=-1.5:LRA=7,volume={volume}*20,alimiter=limit=0.92,adelay={delay}|{delay}[s{idx}]")
         labels.append(f"[s{idx}]")
     filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0,alimiter=limit=0.92,apad,atrim=duration={seconds:.6f}[aout]")
     cmd += ["-filter_complex",";".join(filters),"-map","[aout]","-t",str(seconds),"-ar","44100","-ac","2",str(path)]
