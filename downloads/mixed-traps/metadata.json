@@ -1,42 +1,56 @@
 {
-  "date": "2026-12-15",
-  "puzzle_id": "HHzRE",
+  "date": "2026-12-16",
+  "puzzle_id": "dkk07",
   "theme": "fork",
   "title": "THE FORK TRAP",
   "hook": "One move attacks two targets.",
   "side_to_play": "White",
-  "rating": 1773,
+  "rating": 1836,
   "moves_san": [
-    "Rxc4+",
-    "Rc6",
-    "Rxf4"
+    "Rxg7+",
+    "Kxg7",
+    "Ne6+",
+    "Kf7",
+    "Nxd8+"
   ],
   "moves_uci": [
-    "a4c4",
-    "e6c6",
-    "c4f4"
+    "h7g7",
+    "g8g7",
+    "g5e6",
+    "g7f7",
+    "e6d8"
   ],
-  "duration_seconds": 10,
+  "duration_seconds": 15,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+522",
+      "score": "+833",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-534",
+      "score": "-786",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+535",
+      "score": "+782",
+      "depth": 13
+    },
+    {
+      "ply": 4,
+      "score": "-796",
+      "depth": 13
+    },
+    {
+      "ply": 5,
+      "score": "+815",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261215.zip",
-  "published_at": "2026-12-15T16:34:06.309454+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261216.zip",
+  "published_at": "2026-12-16T12:19:21.707362+05:30"
 }
