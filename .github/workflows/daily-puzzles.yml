@@ -5,7 +5,7 @@ on:
     - cron: "30 22 * * *" # 04:00 Asia/Kolkata (previous UTC day)
   workflow_dispatch:
   push:
-    branches: [main, feature/daily-puzzle-beige-board-style, production/daily-4am-verified]
+    branches: [main, feature/daily-puzzle-beige-board-style, production/daily-4am-verified, feature/daily-puzzle-hint-emphasis]
     paths:
       - "scripts/generate_daily.py"
       - "scripts/test_daily_validation.py"
