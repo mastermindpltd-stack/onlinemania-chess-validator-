@@ -1,6 +1,13 @@
 name: Validate 22-Section Daily Puzzle Rotation
 
 on:
+  pull_request:
+    branches:
+      - "main"
+    paths:
+      - "scripts/generate_daily.py"
+      - "scripts/test_22_section_rotation.py"
+      - ".github/workflows/validate-22-section-rotation.yml"
   push:
     branches:
       - "production/daily-4am-verified"
