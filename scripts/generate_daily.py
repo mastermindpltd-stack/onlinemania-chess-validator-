@@ -780,6 +780,35 @@ def render_cover(p, target):
                 sprite = render_piece(code, 108).convert("RGBA")
                 px, py = x+(cell-sprite.width)//2, y+(cell-sprite.height)//2
                 im.paste(sprite, (px,py), sprite)
+
+    # Cover-only mystery spotlight: select from the current FEN + theme, never solution moves.
+    # A soft gold halo frames a friendly piece without pointing to its destination square.
+    spotlight_square = select_hint_piece_square(p)
+    if spotlight_square is not None:
+        fx = chess.square_file(spotlight_square)
+        ry = 7 - chess.square_rank(spotlight_square)
+        cx = left + (fx + 0.5) * cell
+        cy = top + (ry + 0.5) * cell
+        glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        gd = ImageDraw.Draw(glow)
+        gd.ellipse((cx-66, cy-66, cx+66, cy+66), fill=(243, 185, 27, 34))
+        im = Image.alpha_composite(im.convert("RGBA"), glow).convert("RGB")
+        d = ImageDraw.Draw(im)
+        d.ellipse((cx-59, cy-59, cx+59, cy+59), outline="#F3B91B", width=5)
+        d.ellipse((cx-66, cy-66, cx+66, cy+66), outline="#FFE3A0", width=2)
+        # Tiny glints add contrast at thumbnail size; no arrows or move-direction cues.
+        d.ellipse((cx+48, cy-57, cx+60, cy-45), fill="#FFF1DF", outline="#F3B91B", width=2)
+        d.ellipse((cx-60, cy+45, cx-48, cy+57), fill="#FFF1DF", outline="#F3B91B", width=2)
+        # Match the Reel's golden !! hint badge, positioned beside the piece.
+        badge_x = cx + (78 if fx < 6 else -78)
+        badge_y = cy - 66
+        d.ellipse((badge_x-31, badge_y-31, badge_x+31, badge_y+31),
+                  fill="#F3B91B", outline="#351B0D", width=4)
+        d.ellipse((badge_x-38, badge_y-38, badge_x+38, badge_y+38),
+                  outline="#FFE3A0", width=3)
+        d.text((badge_x, badge_y-1), "!!", font=font(38, True),
+               fill="#351B0D", anchor="mm")
+
     d = ImageDraw.Draw(im)
     for file in range(8):
         d.text((left+(file+0.5)*cell, top+size+12), "abcdefgh"[file],
@@ -791,6 +820,58 @@ def render_cover(p, target):
     d.text((W//2, 1665), "COMMENT YOUR MOVE", font=font(38, True), fill=gold, anchor="mt")
     d.text((W//2, 1725), "FOLLOW @MANIACHESSINDIA", font=font(28, True), fill=cream, anchor="mt")
     im.save(target, format="PNG", optimize=True)
+
+
+def select_hint_piece_square(p):
+    """Choose a friendly piece as a visual hint anchor without reading the solution."""
+    board = chess.Board(p["fen"])
+    side = p.get("puzzle_side", board.turn)
+    themes = {str(t).lower() for t in p.get("themes", [])}
+    section = str(p.get("section_id") or p.get("subsection") or "").lower()
+    if "fork" in section or "fork" in themes:
+        preferred = (chess.KNIGHT, chess.QUEEN, chess.ROOK, chess.BISHOP, chess.PAWN)
+    elif any(x in section for x in ("pin", "skewer", "discovered")) or any(
+            x in theme for theme in themes for x in ("pin", "skewer", "discovered")):
+        preferred = (chess.BISHOP, chess.ROOK, chess.QUEEN, chess.KNIGHT, chess.PAWN)
+    elif "sacrifice" in section or "sacrifice" in themes:
+        preferred = (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT, chess.PAWN)
+    else:
+        preferred = (chess.QUEEN, chess.ROOK, chess.KNIGHT, chess.BISHOP, chess.PAWN)
+    candidates = [(sq, piece) for sq, piece in board.piece_map().items()
+                  if piece.color == side and piece.piece_type != chess.KING]
+    if not candidates:
+        candidates = [(sq, piece) for sq, piece in board.piece_map().items()
+                      if piece.color == side]
+    if not candidates:
+        return None
+    for piece_type in preferred:
+        matching = [sq for sq, piece in candidates if piece.piece_type == piece_type]
+        if matching:
+            return min(matching, key=lambda sq: abs(chess.square_file(sq)-3.5)
+                       + abs(chess.square_rank(sq)-3.5))
+    return candidates[0][0]
+
+
+def draw_hint_emphasis(frame, square, board_box, pulse_time):
+    """Pulse a compact gold !! badge beside a friendly piece during the hint window."""
+    if square is None:
+        return
+    bx, by, board_width, board_height = board_box
+    cell = board_width / 8
+    file_idx, rank_idx = chess.square_file(square), chess.square_rank(square)
+    px = bx + (file_idx + 0.5) * cell
+    py = by + (7 - rank_idx + 0.5) * cell
+    direction = -1 if file_idx >= 6 else 1
+    cx = max(bx + 24, min(bx + board_width - 24, px + direction * cell * 0.34))
+    cy = max(by + 24, min(by + board_height - 24, py - cell * 0.34))
+    d = ImageDraw.Draw(frame)
+    pulse = 0.5 + 0.5 * math.sin(pulse_time * math.tau / 0.72)
+    radius = 23 + int(4 * pulse)
+    ring = radius + 8 + int(5 * pulse)
+    d.ellipse((cx-ring, cy-ring, cx+ring, cy+ring), outline="#F3B91B", width=3)
+    d.ellipse((cx-radius, cy-radius, cx+radius, cy+radius),
+              fill="#F3B91B", outline="#351B0D", width=3)
+    d.text((cx, cy-1), "!!", font=font(27, True), fill="#351B0D", anchor="mm")
 
 
 def render_reel(p, puzzle_image, target, folder):
@@ -839,6 +920,10 @@ def render_reel(p, puzzle_image, target, folder):
     # Board is enlarged and centered; no solution-arrow geometry is needed on the challenge Reel.
     bw, bh = board.size
     bx, by = (W-bw)//2, 315 + (1080-bh)//2
+    crop_scale = bw / 990.0
+    board_box = (bx + 50*crop_scale, by + 9*crop_scale,
+                 900*crop_scale, 900*crop_scale)
+    hint_square = select_hint_piece_square(p)
 
     for frame_no in range(FPS * DURATION):
         t = frame_no / FPS
@@ -876,8 +961,8 @@ def render_reel(p, puzzle_image, target, folder):
                                 fill=chocolate, outline=gold, width=3)
             d.text((W//2, 222), hint_text, font=font(31 if len(hint_text)<28 else 25, True),
                    fill=gold, anchor="mt")
-            # No square-to-square arrow or solution move cue on the public challenge Reel.
-            # The clue stays conceptual so viewers must calculate the move themselves.
+            # No solution arrow, SAN, or from/to square is exposed in the public Reel.
+            draw_hint_emphasis(frame, hint_square, board_box, t - 8)
         else:
             d.rounded_rectangle((75, 190, W-75, 335), radius=24,
                                 fill=chocolate, outline=gold, width=3)

@@ -3,7 +3,7 @@
 import unittest
 
 import chess
-from generate_daily import validate_selected_categories, explain_king_pawn_zugzwang, queen_sacrifice_eligible, endgame_eligible
+from generate_daily import validate_selected_categories, explain_king_pawn_zugzwang, queen_sacrifice_eligible, endgame_eligible, select_hint_piece_square
 
 
 def sample(themes, fen=None, moves=None):
@@ -63,6 +63,20 @@ class CategoryValidationTests(unittest.TestCase):
     def test_wrong_number_of_categories_fails(self):
         with self.assertRaisesRegex(RuntimeError, "Expected exactly 3"):
             validate_selected_categories(self.selected()[:2])
+
+
+    def test_hint_marker_selects_a_friendly_piece_without_reading_solution(self):
+        puzzle = {
+            "fen": "4k3/8/8/8/2n5/8/4Q3/4K3 w - - 0 1",
+            "puzzle_side": chess.WHITE,
+            "themes": ["fork"],
+            "section_id": "knight_fork",
+            "moves_uci": ["e2e7"],
+        }
+        square = select_hint_piece_square(puzzle)
+        board = chess.Board(puzzle["fen"])
+        self.assertEqual(board.piece_at(square).color, chess.WHITE)
+        self.assertEqual(board.piece_at(square).piece_type, chess.QUEEN)
 
     def test_king_pawn_zugzwang_explains_the_actual_pawn_win(self):
         from generate_daily import explain_king_pawn_zugzwang
