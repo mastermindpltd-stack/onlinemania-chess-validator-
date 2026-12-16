@@ -1,0 +1,40 @@
+name: Validate Educational Chess Reels
+
+on:
+  pull_request:
+    paths:
+      - "scripts/generate_education.py"
+      - "scripts/test_education_catalog.py"
+      - "education/**"
+      - ".github/workflows/daily-education.yml"
+      - ".github/workflows/validate-education.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/generate_education.py"
+      - "scripts/test_education_catalog.py"
+      - "education/**"
+      - ".github/workflows/daily-education.yml"
+      - ".github/workflows/validate-education.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  catalog-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --only-binary=:all: Pillow==11.1.0
+      - name: Compile generator
+        run: python -m py_compile scripts/generate_education.py scripts/test_education_catalog.py
+      - name: Validate A-Z catalog and random lesson pool
+        run: PYTHONPATH=scripts python scripts/test_education_catalog.py
