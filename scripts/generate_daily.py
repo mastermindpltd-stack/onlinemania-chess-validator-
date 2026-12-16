@@ -799,6 +799,15 @@ def render_cover(p, target):
         # Tiny glints add contrast at thumbnail size; no arrows or move-direction cues.
         d.ellipse((cx+48, cy-57, cx+60, cy-45), fill="#FFF1DF", outline="#F3B91B", width=2)
         d.ellipse((cx-60, cy+45, cx-48, cy+57), fill="#FFF1DF", outline="#F3B91B", width=2)
+        # Match the Reel's golden !! hint badge, positioned beside the piece.
+        badge_x = cx + (78 if fx < 6 else -78)
+        badge_y = cy - 66
+        d.ellipse((badge_x-31, badge_y-31, badge_x+31, badge_y+31),
+                  fill="#F3B91B", outline="#351B0D", width=4)
+        d.ellipse((badge_x-38, badge_y-38, badge_x+38, badge_y+38),
+                  outline="#FFE3A0", width=3)
+        d.text((badge_x, badge_y-1), "!!", font=font(38, True),
+               fill="#351B0D", anchor="mm")
 
     d = ImageDraw.Draw(im)
     for file in range(8):
