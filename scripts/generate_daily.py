@@ -522,15 +522,15 @@ def render_solution_reveal(p, puzzle_image, target):
     angle = math.atan2(y2-y1, x2-x1)
     d = ImageDraw.Draw(im)
     # Fully clear the inherited challenge ribbon, including its right-side ornaments.
-    d.rectangle((45, 380, 1035, 485), fill="#FFF1DF")
-    d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill="#351B0D")
+    d.rectangle((45, 380, 1035, 485), fill="#080808")
+    d.polygon([(105, 390), (975, 390), (930, 470), (60, 470)], fill="#080808", outline="#F3B91B")
     d.text((W//2, 405), "SOLUTION REVEAL", font=font(43, True),
            fill="#F4B51C", anchor="mt")
 
     # Remove the entire inherited board region, including old rank labels that
     # sit left of the previous frame. Rebuild every board element from a clean canvas.
-    d.rectangle((0, 470, W, 1450), fill="#FFF1DF")
-    d.rectangle((left-8, top-8, left+size+8, top+size+8), fill="#351B0D")
+    d.rectangle((0, 470, W, 1450), fill="#080808")
+    d.rectangle((left-9, top-9, left+size+9, top+size+9), fill="#F3B91B")
     for rank in range(8):
         for file in range(8):
             x0, y0 = left + file*cell, top + (7-rank)*cell
@@ -542,21 +542,21 @@ def render_solution_reveal(p, puzzle_image, target):
     for rank in range(8):
         yy = top + (rank+0.5)*cell
         d.text((left-24, yy), str(8-rank), font=font(25, True),
-               fill="#351B0D", anchor="mm")
+               fill="#FFF1DF", anchor="mm")
     for file_idx, file_label in enumerate("abcdefgh"):
         xx = left + (file_idx+0.5)*cell
         d.text((xx, top+size+7), file_label, font=font(25, True),
-               fill="#351B0D", anchor="mt")
-    d.line((sx,sy,ex,ey), fill="#A30D18", width=10)
+               fill="#FFF1DF", anchor="mt")
+    d.line((sx,sy,ex,ey), fill="#F3B91B", width=10)
     head = 24
     p1 = (ex-head*math.cos(angle-math.pi/6), ey-head*math.sin(angle-math.pi/6))
     p2 = (ex-head*math.cos(angle+math.pi/6), ey-head*math.sin(angle+math.pi/6))
-    d.polygon([(ex,ey),p1,p2], fill="#D71928", outline="#FFE0A6")
+    d.polygon([(ex,ey),p1,p2], fill="#F3B91B", outline="#FFF1DF")
     for sq in (first.from_square, first.to_square):
         sf, sr = chess.square_file(sq), chess.square_rank(sq)
         bx, by = left+sf*cell, top+(7-sr)*cell
         d.rounded_rectangle((bx+5,by+5,bx+cell-5,by+cell-5),
-                            radius=8, outline="#D71928", width=4)
+                            radius=8, outline="#F3B91B", width=4)
 
     # Restore every piece exactly once over the arrow, preserving clear piece silhouettes.
     for sq, piece in board.piece_map().items():
@@ -676,14 +676,14 @@ def render_solution_reveal(p, puzzle_image, target):
     # No answer text is placed on the public challenge image.
     d = ImageDraw.Draw(im)
     # ONLINEMANIA brand palette only: cream canvas, chocolate panel, caramel/gold accents.
-    d.rectangle((0,1340,W,H), fill="#FFF1DF")
+    d.rectangle((0,1340,W,H), fill="#080808")
     d.rounded_rectangle((48,1425,1032,1505), radius=20,
-                        fill="#8E111B", outline="#F3B91B", width=3)
-    d.text((82,1465),"KEY MOVE",font=font(25,True),fill="#FFFFFF",anchor="lm")
-    d.text((995,1465),san,font=font(38,True),fill="#FFE5A6",anchor="rm")
+                        fill="#17120A", outline="#F3B91B", width=3)
+    d.text((82,1465),"KEY MOVE",font=font(25,True),fill="#F3B91B",anchor="lm")
+    d.text((995,1465),san,font=font(38,True),fill="#FFF1DF",anchor="rm")
 
     d.rounded_rectangle((48,1518,1032,1878), radius=22,
-                        fill="#351B0D", outline="#B88B61", width=3)
+                        fill="#111111", outline="#F3B91B", width=3)
     import textwrap
     d.text((78,1532),"WHY IT WORKS",font=font(21,True),fill="#F3B91B",anchor="lt")
     wrapped = textwrap.wrap(reason, width=92) or [reason]
@@ -1057,14 +1057,14 @@ def render_board(p, title, target):
     gold = "#F3B91B"
     ink = "#2D170B"
 
-    im = Image.new("RGB", (W, H), cream)
+    im = Image.new("RGB", (W, H), "#080808")
     d = ImageDraw.Draw(im)
 
     # Header: handle with thin horizontal rules.
-    d.line((145, 48, 330, 48), fill=chocolate, width=4)
-    d.line((750, 48, 935, 48), fill=chocolate, width=4)
+    d.line((145, 48, 330, 48), fill=gold, width=4)
+    d.line((750, 48, 935, 48), fill=gold, width=4)
     d.text((W//2, 20), "@MANIACHESSINDIA", font=font(34, True),
-           fill=chocolate, anchor="mt")
+           fill=cream, anchor="mt")
 
     # Top hook ribbon and oversized challenge headline.
     section_label = (p.get("section_title") or title).upper()
@@ -1115,7 +1115,7 @@ def render_board(p, title, target):
     # Large centered 8x8 board with the same alternating cream/caramel palette.
     board_left, board_top, board_size = 75, 480, 930
     cell = board_size // 8
-    d.rectangle((66, 471, 1014, 1420), fill=chocolate)
+    d.rectangle((66, 471, 1014, 1420), fill=gold)
     for rank in range(7, -1, -1):
         for file in range(8):
             x = board_left + file*cell
@@ -1140,21 +1140,21 @@ def render_board(p, title, target):
     for file in range(8):
         xx = board_left + file*cell + cell//2
         d.text((xx, board_top+board_size+12), "abcdefgh"[file],
-               font=coord_font, fill=chocolate, anchor="mt")
+               font=coord_font, fill=cream, anchor="mt")
     for row in range(8):
         yy = board_top + row*cell + cell//2
         d.text((43, yy), str(8-row), font=coord_font,
                fill=chocolate, anchor="mm")
 
     # Bottom dark panel, separator text, cream comment CTA, and follow footer.
-    d.rounded_rectangle((35, 1450, 1045, 1850), radius=34, fill=chocolate)
+    d.rounded_rectangle((35, 1450, 1045, 1850), radius=34, fill="#111111", outline=gold, width=3)
     d.line((130, 1495, 245, 1495), fill=cream, width=3)
     d.line((835, 1495, 950, 1495), fill=cream, width=3)
     d.text((W//2, 1467), "CAN YOU FIND THE WINNING MOVE?",
            font=font(34, True), fill=cream, anchor="mt")
-    d.rounded_rectangle((78, 1540, 1002, 1660), radius=30, fill=pale)
+    d.rounded_rectangle((78, 1540, 1002, 1660), radius=30, fill="#17120A", outline=gold, width=3)
     d.text((W//2, 1560), "COMMENT YOUR MOVE BELOW",
-           font=font(47, True), fill=ink, anchor="mt")
+           font=font(47, True), fill=cream, anchor="mt")
     d.text((W//2, 1690),
            "FOLLOW @MANIACHESSINDIA FOR DAILY CHESS PUZZLES",
            font=font(26, True), fill=cream, anchor="mt")
@@ -1225,11 +1225,11 @@ def render_solution_animation(p, target, folder):
     def paint_reveal_panel(im, label, line_text, final=False):
         d = ImageDraw.Draw(im)
         # Erase inherited challenge-banner ornaments from render_board before drawing reveal ribbon.
-        d.rectangle((45,380,1035,485), fill="#FFF1DF")
-        d.polygon([(105,390),(975,390),(930,470),(60,470)], fill="#351B0D")
+        d.rectangle((45,380,1035,485), fill="#080808")
+        d.polygon([(105,390),(975,390),(930,470),(60,470)], fill="#080808", outline="#F3B91B")
         d.text((W//2,405),"SOLUTION REVEAL",font=font(43,True),
                fill="#F3B91B",anchor="mt")
-        d.rounded_rectangle((30,1450,1050,1870),radius=30,fill="#351B0D")
+        d.rounded_rectangle((30,1450,1050,1870),radius=30,fill="#111111",outline="#F3B91B",width=3)
         d.text((W//2,1480),"FOLLOW THE BEST LINE",font=font(31,True),
                fill="#F3B91B",anchor="mt")
         d.text((W//2,1550),label,font=font(39,True),
@@ -1279,13 +1279,13 @@ def render_solution_animation(p, target, folder):
         x1,y1=xy(move.from_square); x2,y2=xy(move.to_square)
         # A subtle arrow remains behind the moving piece throughout the travel.
         arrow_draw=ImageDraw.Draw(base)
-        arrow_draw.line((x1,y1,x2,y2),fill="#C51D2A",width=7)
+        arrow_draw.line((x1,y1,x2,y2),fill="#F3B91B",width=7)
         angle=math.atan2(y2-y1,x2-x1)
         head=20
         arrow_draw.polygon([(x2,y2),
             (x2-head*math.cos(angle-math.pi/6),y2-head*math.sin(angle-math.pi/6)),
             (x2-head*math.cos(angle+math.pi/6),y2-head*math.sin(angle+math.pi/6))],
-            fill="#C51D2A")
+            fill="#F3B91B")
         line_text="  ".join(f"{i+1}. {v}" for i,v in enumerate(sans[:move_index+1]))
         for frame in range(FRAMES_PER_MOVE):
             t=(frame+1)/FRAMES_PER_MOVE
