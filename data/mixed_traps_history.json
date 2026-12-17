@@ -5,7 +5,8 @@
     "2026-12-14",
     "2026-12-15",
     "2026-12-16",
-    "2026-12-17"
+    "2026-12-17",
+    "2026-12-18"
   ],
   "used_ids": [
     "JqPJv",
@@ -18,7 +19,8 @@
     "TzHje",
     "HHzRE",
     "dkk07",
-    "2SOLp"
+    "2SOLp",
+    "fveXp"
   ],
   "used_positions": [
     "1184783f8302c0addc88d948d6a0a4d4ab07b59f20f3ac43aecd76a37c5f9739",
@@ -31,7 +33,8 @@
     "5b667a0809b9cf4f1d10b657920149613e191931a2d5d9041f19fbd8004ea60b",
     "bf2b3a07f8db24aecb1c1580989dadd65f16f10a40a519e8a6e3ce124d21dac7",
     "1b781565d05f26da68a6f5a4589f1e486b34335cdb71bb83b0341bda6f053150",
-    "17409f400f6de6b4b45fbcf1c50cdc0c2674000f4f2e4a27f26d883601f5e0e7"
+    "17409f400f6de6b4b45fbcf1c50cdc0c2674000f4f2e4a27f26d883601f5e0e7",
+    "c6508e1bc4ce07ac7f9ce0e29a16067ca9556bc5d5ddfa120b5a836394ecd3b9"
   ],
   "used_solutions": [
     "f202f9e4666857d35c5f1836b6c964f6d419ddd4d5322387c80ea24d3c0380ed",
@@ -44,6 +47,7 @@
     "61f5c6ebddec6410d849a7c82b8699b13f4d32e6ff6fb1b713409839927ab8f5",
     "0c6ead6923bbd763fc29d2409b3fc5c98dad42f54f7a5c109ebb364eab00a4f2",
     "eb596aba7c68889cb054b590d4ca65d8c873ce6c35c30cfbaeb75be3df440b94",
-    "49c7b08cb726c458ebf6b08f08195d8951ca625047ce1b034daffb7c581b3abe"
+    "49c7b08cb726c458ebf6b08f08195d8951ca625047ce1b034daffb7c581b3abe",
+    "b13d7e58b43e9ca3cffbea05d2e368de7ea6205afa622d028ef895536544b06c"
   ]
 }

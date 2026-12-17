@@ -1,20 +1,20 @@
 {
-  "date": "2026-12-17",
-  "puzzle_id": "2SOLp",
-  "theme": "pin",
-  "title": "THE PIN TRAP",
-  "hook": "The defender cannot move safely.",
-  "side_to_play": "White",
-  "rating": 1950,
+  "date": "2026-12-18",
+  "puzzle_id": "fveXp",
+  "theme": "interference",
+  "title": "INTERFERENCE",
+  "hook": "Break the enemy coordination.",
+  "side_to_play": "Black",
+  "rating": 1505,
   "moves_san": [
-    "Ne8+",
-    "Kd7",
-    "Nxf6+"
+    "Qg4+",
+    "Kf1",
+    "Qxd1+"
   ],
   "moves_uci": [
-    "g7e8",
-    "d6d7",
-    "e8f6"
+    "f5g4",
+    "g2f1",
+    "g4d1"
   ],
   "duration_seconds": 10,
   "fps": 30,
@@ -23,20 +23,20 @@
   "analysis": [
     {
       "ply": 1,
-      "score": "+739",
+      "score": "+648",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-741",
+      "score": "-666",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+759",
+      "score": "+683",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261217.zip",
-  "published_at": "2026-12-17T03:27:31.287969+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261218.zip",
+  "published_at": "2026-12-18T00:07:58.728774+05:30"
 }
