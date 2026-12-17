@@ -1,45 +1,45 @@
 {
   "schema_version": 2,
   "used_ids": [
-    "ql1bn",
-    "xFbUj",
-    "MeZZe"
+    "Q8fP4",
+    "3hcg9",
+    "W8sUR"
   ],
   "used_positions": [
-    "894a2f25eaeb21bee990b3694fa748ba3f3991b89243361da5be3470bde473a8",
-    "73eb266ca1d21e4f43c5b16d17e542cfccb54e69a774e5c621b5000be7f18efa",
-    "ba78aa5fded21784717d2a54eb26024f5cf1ce6550249fa192a287cbcdb4ab4e"
+    "c96292db1bdd634a6bbf9ae91bff11f47770e2a775f07048f726f950dc821250",
+    "cfeefad4a99ad5abc4d95404dd4efab055736f5af6a8aeb9902919b75567a8fa",
+    "7808f5b41b02d41e0934fd0c191cf96c0dfa63aa96236d78523c888a65340d42"
   ],
   "used_solutions": [
-    "ddc2239d7f247382032a91ae90b8728e0a25cec489d935d5d8d985faf8738dc1",
-    "607aea6aeb6ac97d51d03c27295b72292758366736889e758fe6e1af4cd9c53c",
-    "5a38b4f15869cc2950ba887b4a3eef9aae445144343a4302ffe801b31242f566"
+    "e6efbc796e444538668082c4d2cd522292c582132dc28f500ac31898fe64bb60",
+    "d9cacde9047b64b9e3cd7bd8c952a86ecb028c1faccce401fcf2a606e9bffd14",
+    "a689446404be5ec2eb4e7fa5151f4c713135503e40b452bd538aae23942ea877"
   ],
   "section_cycles": {
     "MATE": {
       "cycle": 0,
       "order": [
-        "smothered_mate",
-        "mate_in_1",
-        "mate_in_3",
         "mate_in_2",
-        "special_mate_patterns",
-        "back_rank_mate"
+        "mate_in_3",
+        "mate_in_1",
+        "back_rank_mate",
+        "smothered_mate",
+        "special_mate_patterns"
       ],
       "cursor": 1
     },
     "TACTICAL": {
       "cycle": 0,
       "order": [
-        "only_winning_move",
         "rook_piece_sacrifice",
         "deflection_attraction",
         "queen_sacrifice",
-        "zwischenzug",
         "discovered_attack",
+        "only_winning_move",
+        "pin",
         "skewer",
         "fork",
-        "pin",
+        "zwischenzug",
         "double_check"
       ],
       "cursor": 1
@@ -47,15 +47,15 @@
     "ENDGAME": {
       "cycle": 0,
       "order": [
-        "rook_endgame",
-        "queen_endgame",
         "promotion_underpromotion",
         "opposition_breakthrough",
+        "queen_endgame",
+        "rook_endgame",
         "king_pawn_endgame",
         "zugzwang"
       ],
       "cursor": 1
     }
   },
-  "last_generated_utc": "2026-12-16T10:12:26.218565+00:00"
+  "last_generated_utc": "2026-12-17T01:10:16.931707+00:00"
 }\n
