@@ -213,7 +213,7 @@ def check_daily_reveal_event_schedule():
     castle_cues=[e for e in castle_events if e[1]=="03_sound.mp3"]
     if len(castle_cues)!=1:
         raise RuntimeError("03_sound.mp3 must trigger exactly once for castling")
-    castle_landing=(60+round(1*2400/2)+18)/24
+    castle_landing=(round(1*2400/2)+18)/24
     if abs(castle_cues[0][0]-castle_landing)>1e-9:
         raise RuntimeError("Castle sound must play at the castling move landing")
     
