@@ -93,7 +93,7 @@ jobs:
             'published_at':datetime.now(ZoneInfo('Asia/Kolkata')).isoformat(timespec='seconds'),
             'puzzle_pipeline_touched':False
           }
-          Path('education/latest.json').write_text(json.dumps(published,indent=2)+'\\n',encoding='utf-8')
+          Path('education/latest.json').write_text(json.dumps(published,indent=2),encoding='utf-8')
           print(json.dumps(published,indent=2))
           PY
       - name: Persist educational-only lesson ledger
