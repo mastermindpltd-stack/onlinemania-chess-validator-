@@ -320,13 +320,13 @@ def build_sound_events(states,fps,total_frames,offset_frames=0):
         travel_frames=max(1,min(18,end-start))
         move_start=(offset_frames+start)/fps
         move_end=(offset_frames+start+travel_frames)/fps
-        events.append((move_start,"01_move_sound.mp3",1.25))
+        events.append((move_start,"01_move_sound.mp3",0.78))
         if previous.is_capture(move):
-            events.append((move_end,"02_sound.mp3",1.15))
+            events.append((move_end,"02_sound.mp3",0.90))
         if previous.is_castling(move):
-            events.append((move_end,"03_sound.mp3",1.15))
+            events.append((move_end,"03_sound.mp3",0.90))
         if current.is_checkmate():
-            events.append((move_end+0.08,"04_sound.mp3",1.20))
+            events.append((move_end+0.08,"04_sound.mp3",0.95))
     return events
 
 def main():
@@ -414,7 +414,6 @@ def main():
     # This keeps move/capture/castling/checkmate cues aligned to the exact
     # travel start and landing frame, including the final position timing.
     sound_events=build_sound_events(states,fps,play_frames,intro_frames)
-    sound_events.insert(0,(0.12,"01_move_sound.mp3",1.35))
     outro=draw_result_card(white,black,event,year,result,len(moves))
     for frame_no in range(total_frames-outro_frames,total_frames):
         outro.save(frames_dir/f"frame_{frame_no:05d}.png")
@@ -433,7 +432,7 @@ def main():
     move_text=" ".join(f"{i//2+1}{'.' if i%2==0 else '...'}{v}" for i,v in enumerate(san))
     (OUT/"game_details.txt").write_text(
         f"ONLINEMANIA CHESS ACADEMY — DAILY FAMOUS GAME\nDate: {TODAY}\nWhite: {white}\nBlack: {black}\nEvent: {event}\nDate played: {headers.get('Date','Unknown')}\nResult: {result}\nTotal plies: {len(moves)}\nTotal moves: {len(moves)} half-moves\nSource: PGN Mentor player archive https://www.pgnmentor.com/files.html\nPGN source file: {slug}.pgn\nGame ID: {key}\n\nFULL VERIFIED MOVE LIST\n{move_text}\n",encoding="utf-8")
-    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":90,"clips":[p.name for p in clips],"clip_duration_seconds":22.5,"validation":engine_note,"audio_source":"Daily Puzzle Reveal creator-supplied assets/sfx/*.mp3","audio_files":["01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"],"audio_gain":{"opening_cue":1.35,"move":1.25,"capture":1.15,"castling":1.15,"checkmate":1.20},"intro_card_seconds":2.5,"result_card_seconds":3.0}
+    metadata={"date":TODAY,"white":white,"black":black,"event":event,"game_date":headers.get("Date","Unknown"),"result":result,"plies":len(moves),"game_id":key,"source":"PGN Mentor","source_url":"https://www.pgnmentor.com/files.html","video":"famous_game_reel.mp4","duration_seconds":90,"clips":[p.name for p in clips],"clip_duration_seconds":22.5,"validation":engine_note,"audio_source":"Exact Daily Puzzle Solution Reveal creator-supplied SFX and matching per-event gains","audio_files":["01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"],"audio_gain":{"move":0.78,"capture":0.90,"castling":0.90,"checkmate":0.95},"intro_card_seconds":2.5,"result_card_seconds":3.0}
     (OUT/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
     guide=f"DAILY FAMOUS GAME REEL\n{white} vs {black}\n{event} ({year})\nResult: {result}\nDuration: 90 seconds total, split into four continuous 22.5-second clips.\nAll {len(moves)} plies replayed legally.\nPost the four parts in order (Part 1–4); the 90-second master is also included.\nCredit/source: PGN Mentor player archive.\n"
     (OUT/"POSTING_GUIDE.txt").write_text(guide,encoding="utf-8")
