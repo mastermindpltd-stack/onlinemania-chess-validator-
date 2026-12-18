@@ -109,7 +109,7 @@ jobs:
           assert "left-45" not in generator[generator.index("def render_board"):generator.index("def validate_selected_categories")]
           assert 'COLORS={"light":"#E7D5B5","dark":"#9A6847"' in famous
           assert 'sprite=piece_sprite(piece,100)' in famous
-          assert 'A MASTERPIECE IN 90 SECONDS' in famous
+          assert 'A GAME WORTH STUDYING' in famous and 'FAMOUS GAME' in famous
           assert 'moving_pieces=None,capture_effect=None' in famous
           assert "'WHITE' if board.turn==chess.WHITE else 'BLACK'" in famous, "Next-to-move label must match side to move"
           assert 'fps=24' in famous and 'MOVE_ANIMATION_SECONDS=0.38' in famous and 'round(travel_seconds*fps)' in famous, 'Famous Game piece animation timing contract changed'
@@ -119,7 +119,7 @@ jobs:
           assert 'expected_count = 90 * 24' in Path('scripts/validate_famous_package.py').read_text()
           assert 'FPS=30' in Path('scripts/preview_famous_animation.py').read_text()
           assert 'smooth visible piece animation' in Path("scripts/validate_famous_package.py").read_text()
-          assert 'ONLINEMANIA' in famous and 'CHESS ACADEMY  /  LEGENDARY GAMES' in famous
+          assert 'ONLINEMANIA' in famous and '@MANIACHESSINDIA' in famous
           print("Three-puzzle hook-led workflow contract: PASS")
           print("Puzzle/Famous Game board-style and opening-hook regression gates: PASS")
           print("Independent 11:00 IST Famous Game workflow + website module: PASS")
