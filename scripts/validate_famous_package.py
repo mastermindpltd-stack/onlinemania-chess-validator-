@@ -99,13 +99,17 @@ def check_clip_continuity(master: Path) -> int:
 def check_move_frame_timeline(plies: int) -> int:
     """Require visible piece interpolation throughout every PGN move interval."""
     frames_dir = OUT / "frames"
-    total_frames = 90 * 24
+    fps = 24
+    total_frames = 90 * fps
+    intro_frames = 60
+    outro_frames = 72
+    play_frames = total_frames - intro_frames - outro_frames
     states = plies + 1
     previous_end = None
     transition_count = 0
     for state_index in range(states):
-        start = round(state_index * total_frames / states)
-        end = round((state_index + 1) * total_frames / states)
+        start = intro_frames + round(state_index * play_frames / states)
+        end = intro_frames + round((state_index + 1) * play_frames / states)
         if end <= start:
             raise RuntimeError(f"Position {state_index} received no video frames")
         # Sample the start, quarter points, and end of each move interval.
@@ -116,7 +120,7 @@ def check_move_frame_timeline(plies: int) -> int:
             path = frames_dir / f"frame_{frame_index:05d}.png"
             with Image.open(path) as image:
                 rgb = image.convert("RGB")
-                images.append(rgb.crop((90,465,990,1365)))
+                images.append(rgb.crop((75,480,1005,1410)))
                 digests.append(hashlib.sha256(images[-1].tobytes()).digest())
         if state_index == 0:
             # The starting position is deliberately held before the first move.
@@ -137,23 +141,27 @@ def check_move_frame_timeline(plies: int) -> int:
 def check_capture_animation(game: chess.pgn.Game, plies: int) -> int:
     """Verify that every capture has visible motion/fade frames around its target square."""
     board = game.board()
-    total_frames = 90 * 24
+    fps = 24
+    total_frames = 90 * fps
+    intro_frames = 60
+    outro_frames = 72
+    play_frames = total_frames - intro_frames - outro_frames
     states = plies + 1
     checked_captures = 0
     for ply, move in enumerate(game.mainline_moves(), start=1):
-        start = round(ply * total_frames / states)
-        end = round((ply + 1) * total_frames / states)
+        start = intro_frames + round(ply * play_frames / states)
+        end = intro_frames + round((ply + 1) * play_frames / states)
         if board.is_capture(move):
             capture_square = move.to_square
             if board.is_en_passant(move):
                 capture_square = chess.square(chess.square_file(move.to_square), chess.square_rank(move.from_square))
-            cx = 90 + (chess.square_file(capture_square) + 0.5) * 112
-            cy = 465 + (7 - chess.square_rank(capture_square) + 0.5) * 112
-            animation_frames=max(1,min(round(0.50*24),end-start))
+            cx = 75 + (chess.square_file(capture_square) + 0.5) * 116
+            cy = 480 + (7 - chess.square_rank(capture_square) + 0.5) * 116
+            animation_frames=max(1,min(18,end-start))
             samples = sorted(set(start + min(offset, end-start-1)
                                  for offset in (max(0,animation_frames-2), animation_frames-1,
-                                                animation_frames+1, animation_frames+4,
-                                                animation_frames+7)))
+                                                animation_frames+1, animation_frames+2,
+                                                animation_frames+3, animation_frames+5)))
             digests = []
             for frame_index in samples:
                 path = OUT / "frames" / ("frame_%05d.png" % frame_index)
