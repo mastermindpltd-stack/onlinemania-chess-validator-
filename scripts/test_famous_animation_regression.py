@@ -170,6 +170,9 @@ def check_daily_reveal_event_schedule():
         if abs(event[0]-start/fps)>1e-9:
             raise RuntimeError(f"Daily Reveal move sound not at travel start for ply {idx}")
     allowed={"01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"}
+    expected_gains={"01_move_sound.mp3":0.78,"02_sound.mp3":0.90,"03_sound.mp3":0.90,"04_sound.mp3":0.95}
+    if any(abs(event[2]-expected_gains[event[1]])>1e-9 for event in events):
+        raise RuntimeError("Famous Game SFX gains must exactly match the Puzzle Solution Reveal renderer")
     if any(e[1] not in allowed for e in events):
         raise RuntimeError("Unexpected SFX asset in Famous Game timeline")
 
