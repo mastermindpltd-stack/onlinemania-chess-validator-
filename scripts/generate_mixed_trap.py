@@ -139,13 +139,13 @@ def draw(b,last,moving,capture,ply,total,title,score,notation=None,previous_boar
  d.rounded_rectangle((28,28,W-28,H-28),radius=34,outline=chocolate,width=5)
  d.text((W//2,58),"@MANIACHESSINDIA",font=font(29,True),fill=chocolate,anchor="mt")
  d.rounded_rectangle((105,112,975,210),radius=20,fill=chocolate)
- d.text((W//2,132),"SPOT THE TRAP",font=font(48,True),fill=gold,anchor="mt")
- d.text((W//2,238),title.upper(),font=font(36,True),fill=ink,anchor="mt")
+ d.text((W//2,132),"CHESS TRAP EXPLAINER",font=font(48,True),fill=gold,anchor="mt")
+ d.text((W//2,238),title.upper()+" TRAP",font=font(36,True),fill=ink,anchor="mt")
  hook=next((v[1] for v in THEMES.values() if v[0]==title),"Find the tactical idea.")
  d.text((W//2,292),hook,font=font(22,True),fill=chocolate,anchor="mt")
  side="WHITE" if b.turn else "BLACK"
  d.rounded_rectangle((330,345,750,405),radius=18,fill=chocolate)
- d.text((W//2,357),f"{side} TO PLAY",font=font(31,True),fill=gold,anchor="mt")
+ d.text((W//2,357),"TRAP POSITION",font=font(31,True),fill=gold,anchor="mt")
  BL,BT,BS=75,445,930; C=BS//8
  d.rectangle((66,BT-9,1014,BT+BS+9),fill=chocolate)
  for rank in range(7,-1,-1):
@@ -177,11 +177,11 @@ def draw(b,last,moving,capture,ply,total,title,score,notation=None,previous_boar
  for file in range(8): d.text((BL+file*C+C//2,BT+BS+8),"abcdefgh"[file],font=font(18,True),fill=chocolate,anchor="mt")
  for row in range(8): d.text((48,BT+row*C+C//2),str(8-row),font=font(18,True),fill=chocolate,anchor="mm")
  d.rounded_rectangle((45,1410,1035,1835),radius=28,fill=chocolate)
- d.text((W//2,1440),"CAN YOU FIND THE WINNING IDEA?",font=font(31,True),fill=gold,anchor="mt")
+ d.text((W//2,1440),"HOW THE TRAP WORKS",font=font(31,True),fill=gold,anchor="mt")
  d.rounded_rectangle((105,1510,975,1620),radius=22,fill="#FFEFD6")
- d.text((W//2,1535),notation or "THINK BEFORE YOU MOVE",font=font(36,True),fill=ink,anchor="mt")
- d.text((W//2,1660),"PAUSE • CALCULATE • COMMENT YOUR MOVE",font=font(24,True),fill=cream,anchor="mt")
- d.text((W//2,1740),"SOLUTION REVEAL AFTER THE CHALLENGE",font=font(21,True),fill=gold,anchor="mt")
+ d.text((W//2,1535),notation or "WATCH THE TRAP UNFOLD",font=font(36,True),fill=ink,anchor="mt")
+ d.text((W//2,1660),"FOLLOW THE TACTICAL IDEA",font=font(24,True),fill=cream,anchor="mt")
+ d.text((W//2,1740),"SOLUTION EXPLAINED MOVE BY MOVE",font=font(21,True),fill=gold,anchor="mt")
  return im
 
 def make_audio_timeline(events, path):
@@ -249,7 +249,7 @@ def main():
   frames.rmdir()
   meta={"date":TODAY,"puzzle_id":chosen["id"],"theme":chosen["theme"],"title":title,"hook":hook,"side_to_play":"White" if chosen["side"] else "Black","rating":chosen["rating"],"moves_san":chosen["san"],"moves_uci":chosen["moves"],"duration_seconds":DURATION,"fps":FPS,"board_size":BOARD,"stockfish":"Stockfish 19 depth-15 top move and full continuation verified","analysis":rows,"file":f"ONLINEMANIA_MIXED_TRAP_{TODAY.replace('-','')}.zip"}
   (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2))
-  (OUT/"caption.txt").write_text(f"{title} — {hook}\n{meta['side_to_play']} to play. Pause, calculate and comment your move.\nFollow @maniachessindia for daily chess traps.\n#OnlinemaniaChessAcademy #ChessTrap #ChessTactics #ChessReels #Stockfish")
+  (OUT/"caption.txt").write_text(f"{title} — {hook}\n{meta['side_to_play']} trap line and winning idea explained move by move.\nFollow @maniachessindia for daily chess traps.\n#OnlinemaniaChessAcademy #ChessTrap #ChessTactics #ChessReels #Stockfish")
   (OUT/"PRIVATE_ANSWER.txt").write_text("PRIVATE — DO NOT POST\n"+json.dumps(meta,ensure_ascii=False,indent=2))
   with zipfile.ZipFile(OUT/meta["file"],"w",zipfile.ZIP_DEFLATED) as z:
    z.write(video,"mixed_trap_reel.mp4");z.write(sfx,"wooden_moves.wav");z.write(OUT/"caption.txt","caption.txt");z.write(OUT/"metadata.json","metadata.json");z.write(OUT/"PRIVATE_ANSWER.txt","PRIVATE/answer.txt")
