@@ -29,9 +29,13 @@ for i,(label,turn,uci) in enumerate(CASES):
     events.append(((start+hold+anim)/FPS,"castle"))
 total=round(SEG*FPS)*len(CASES); duration=total/FPS; audio=OUT/"castling_audio.wav"; make_audio_timeline(events,duration,audio)
 with wave.open(str(audio),"rb") as w:
-    rate=w.getframerate(); samples=array.array("h"); samples.frombytes(w.readframes(w.getnframes()))
+    rate=w.getframerate(); channels=w.getnchannels(); samples=array.array("h"); samples.frombytes(w.readframes(w.getnframes()))
+if rate != 44100 or channels != 2:
+    raise RuntimeError(f"Unexpected shared soundtrack format: {rate}Hz/{channels}ch")
 for when,_ in events:
-    if max(abs(v) for v in samples[int(when*rate):int((when+.12)*rate)])<150: raise RuntimeError(f"Missing castle sound at {when:.3f}s")
+    start=int(when*rate*channels); end=int((when+.12)*rate*channels)
+    if max(abs(v) for v in samples[start:end])<150:
+        raise RuntimeError(f"Missing castle sound at {when:.3f}s")
 video=OUT/"four_castling_directions.mp4"
 subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.png"),"-i",str(audio),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
 print(f"FOUR CASTLING DIRECTIONS PASS: 4 legal cases, 4 landing sounds; {video}")
