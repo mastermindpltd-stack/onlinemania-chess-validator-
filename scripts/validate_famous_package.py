@@ -58,7 +58,7 @@ def check_visual_frames() -> int:
                 raise RuntimeError(f"{path.name}: expected 1080x1920 canvas, got {image.size}")
             rgb = image.convert("RGB")
             light, dark = [], []
-            left, top, cell = 90, 465, 112
+            left, top, cell = 75, 480, 116
             for rank in range(8):
                 for file in range(8):
                     x, y = left + file * cell + 5, top + rank * cell + 5
