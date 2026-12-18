@@ -85,8 +85,8 @@ jobs:
               "ffmpeg", "-hide_banner", "-i", "dist/famous-production/famous_game_reel.mp4",
               "-af", "ebur128=peak=true", "-f", "null", "-"
           ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=True)
-          integrated=re.findall(r"\\bI:\\s*(-?[0-9.]+) LUFS", result.stdout)
-          peaks=re.findall(r"Peak:\\s*(-?[0-9.]+) dBFS", result.stdout)
+          integrated=re.findall(r"\bI:\s*(-?[0-9.]+) LUFS", result.stdout)
+          peaks=re.findall(r"Peak:\s*(-?[0-9.]+) dBFS", result.stdout)
           if not integrated or not peaks:
               raise SystemExit("Could not measure integrated loudness and true peak")
           loudness=float(integrated[-1]); peak=float(peaks[-1])
