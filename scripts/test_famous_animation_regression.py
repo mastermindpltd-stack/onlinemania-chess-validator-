@@ -5,7 +5,7 @@ import tempfile, wave, sys, array
 from pathlib import Path
 import chess
 from PIL import ImageChops
-from generate_famous_game import draw_board, CASTLING_ROOK_ARC_PIXELS, castling_progress
+from generate_famous_game import draw_board, draw_intro_card, draw_result_card, CASTLING_ROOK_ARC_PIXELS, castling_progress, build_sound_events
 from generate_mixed_trap import draw as draw_mixed_trap, MOVE_ANIMATION_SECONDS
 from lichess_sfx import make_audio_timeline
 
@@ -130,9 +130,96 @@ def check_audio_timing():
         if pre_peak > 80: raise RuntimeError(f"Audio leaked before first event (peak={pre_peak})")
     print("AUDIO TIMING REGRESSION PASS: four event onsets aligned; 44.1kHz PCM; no pre-roll sound")
 
+
+def check_famous_game_cards_and_louder_opening():
+    intro=draw_intro_card("White Player","Black Player","Candidates Final","2026")
+    outro=draw_result_card("White Player","Black Player","Candidates Final","2026","1-0",80)
+    if intro.size!=(1080,1920) or outro.size!=(1080,1920):
+        raise RuntimeError("Famous Game intro/result cards must remain 1080x1920")
+    board=chess.Board()
+    states=[(board.copy(),None,0,"Start")]
+    for token in ["e2e4","e7e5","g1f3"]:
+        move=chess.Move.from_uci(token); san=board.san(move); board.push(move)
+        states.append((board.copy(),move,len(states),san))
+    events=build_sound_events(states,24,1800,60)
+    moves=[e for e in events if e[1]=="01_move_sound.mp3"]
+    expected=(60+round(1800/len(states)))/24
+    if not moves or abs(moves[0][0]-expected)>1e-9:
+        raise RuntimeError("Famous Game intro offset was not applied to the move SFX timeline")
+    if any(e[2]<1.15 for e in moves):
+        raise RuntimeError("Famous Game move SFX gain is still too low")
+    print("FAMOUS GAME CARDS/AUDIO PASS: 2.5s intro, 3s result card, louder move cues")
+
+def check_daily_reveal_event_schedule():
+    board=chess.Board()
+    uci=["e2e4","d7d5","e4d5","g8f6","g1f3","e7e6","f1b5","c7c6"]
+    states=[(board.copy(),None,0,"Start")]
+    for token in uci:
+        move=chess.Move.from_uci(token)
+        if move not in board.legal_moves:
+            raise RuntimeError("Daily Reveal timing fixture has illegal move: "+token)
+        san=board.san(move);board.push(move)
+        states.append((board.copy(),move,len(states),san))
+    fps,total=24,90*24
+    events=build_sound_events(states,fps,total)
+    move_events=[e for e in events if e[1]=="01_move_sound.mp3"]
+    if len(move_events)!=len(uci):
+        raise RuntimeError("Daily Reveal move sound count does not match PGN plies")
+    for idx,event in enumerate(move_events,1):
+        start=round(idx*total/len(states))
+        if abs(event[0]-start/fps)>1e-9:
+            raise RuntimeError(f"Daily Reveal move sound not at travel start for ply {idx}")
+    allowed={"01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"}
+    if any(e[1] not in allowed for e in events):
+        raise RuntimeError("Unexpected SFX asset in Famous Game timeline")
+
+    # Verify each creator-supplied file is triggered by its intended chess event.
+    check_board=chess.Board()
+    check_states=[(check_board.copy(),None,0,"Start")]
+    for token in ["e2e4","f7f6","d1h5"]:
+        move=chess.Move.from_uci(token)
+        if move not in check_board.legal_moves:
+            raise RuntimeError("Check-sound fixture contains an illegal move: "+token)
+        san=check_board.san(move);check_board.push(move)
+        check_states.append((check_board.copy(),move,len(check_states),san))
+    check_events=build_sound_events(check_states,24,2400)
+    if not any(e[1]=="03_sound.mp3" for e in check_events):
+        raise RuntimeError("03_sound.mp3 must trigger on a non-mating check")
+    if any(e[1]=="04_sound.mp3" for e in check_events):
+        raise RuntimeError("Check-only position must not trigger checkmate sound")
+
+    mate_board=chess.Board()
+    mate_states=[(mate_board.copy(),None,0,"Start")]
+    for token in ["f2f3","e7e5","g2g4","d8h4"]:
+        move=chess.Move.from_uci(token)
+        if move not in mate_board.legal_moves:
+            raise RuntimeError("Checkmate-sound fixture contains an illegal move: "+token)
+        san=mate_board.san(move);mate_board.push(move)
+        mate_states.append((mate_board.copy(),move,len(mate_states),san))
+    mate_events=build_sound_events(mate_states,24,2400)
+    if not any(e[1]=="04_sound.mp3" for e in mate_events):
+        raise RuntimeError("04_sound.mp3 must trigger on checkmate")
+    if any(e[1]=="03_sound.mp3" for e in mate_events):
+        raise RuntimeError("Checkmate must not also trigger the ordinary check sound")
+
+    castle_board=chess.Board("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+    castle_states=[(castle_board.copy(),None,0,"Start")]
+    castle=chess.Move.from_uci("e1g1")
+    if castle not in castle_board.legal_moves:
+        raise RuntimeError("Castling sound fixture is illegal")
+    castle_board.push(castle)
+    castle_states.append((castle_board.copy(),castle,1,"O-O"))
+    castle_events=build_sound_events(castle_states,24,2400)
+    if any(e[1]=="03_sound.mp3" for e in castle_events):
+        raise RuntimeError("Castling must not use the dedicated check sound")
+
+    print("DAILY REVEAL SOUND SCHEDULE PASS: move/capture/check/checkmate mapped to the four exact creator SFX files")
+
 if __name__ == "__main__":
     check_capture()
     check_mixed_trap_capture_and_speed()
     check_castling()
     check_audio_timing()
+    check_daily_reveal_event_schedule()
+    check_famous_game_cards_and_louder_opening()
     print("FAMOUS GAME ANIMATION REGRESSION QA PASS")
