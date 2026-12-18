@@ -140,7 +140,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Publish dated Mixed Trap Reel to website
-        if: steps.daily_lock.outputs.should_generate == 'true' && github.ref == 'refs/heads/main'
+        if: steps.daily_lock.outputs.should_generate == 'true' && github.ref == 'refs/heads/main' && vars.ENABLE_MIXED_TRAP_PUBLISH == 'true'
         run: |
           mkdir -p downloads/mixed-traps
           ZIP_PATH="$(find dist/mixed-trap -maxdepth 1 -name 'ONLINEMANIA_MIXED_TRAP_*.zip' -print -quit)"
