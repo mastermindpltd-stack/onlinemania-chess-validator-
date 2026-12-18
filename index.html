@@ -6,7 +6,7 @@
 <title>ONLINEMANIA · Daily Chess Puzzles</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261218-education">
+<link rel="stylesheet" href="style.css?v=20261218-manual-controls">
 </head>
 <body>
 <header class="topbar">
@@ -21,7 +21,7 @@
       <p class="lead">Three hand-picked chess challenges. Engine-checked, beautifully presented and packed for your daily Instagram content.</p>
       <div class="hero-actions">
         <a class="btn primary disabled" href="#" id="downloadMain" aria-disabled="true"><span>↓</span> Download today's pack</a>
-        <a class="btn secondary" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/daily-puzzles.yml" target="_blank" rel="noreferrer">Generation status <span>↗</span></a>
+        <a class="btn secondary" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/daily-puzzles.yml" target="_blank" rel="noreferrer">Run Daily Puzzles <span>↗</span></a>
       </div>
       <div class="hero-note"><span class="pulse"></span> Daily generation · 04:00 AM IST <i>•</i> Stockfish 19 verified</div>
     </div>
@@ -33,7 +33,7 @@
     <div class="section-heading"><div><p class="eyebrow">YOUR DAILY DROP</p><h2 id="today-heading">Today's puzzle pack</h2></div><span id="packDate" class="date-chip">Checking date…</span></div>
     <div class="pack-card">
       <div class="pack-card-main"><div class="pack-icon">♟</div><div class="pack-copy"><span class="status-pill" id="packStatus">CHECKING</span><h3 id="packTitle">Checking today's pack</h3><p id="packInfo">Connecting to the verified daily release…</p></div></div>
-      <a class="btn primary pack-download disabled" id="downloadCard" href="#" aria-disabled="true"><span>↓</span> Download ZIP</a>
+      <div class="pack-actions"><a class="btn primary pack-download disabled" id="downloadCard" href="#" aria-disabled="true"><span>↓</span> Download ZIP</a><a class="btn secondary manual-run" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/daily-puzzles.yml" target="_blank" rel="noreferrer">▶ Run manually <span>↗</span></a></div>
       <div class="progress-track"><span id="progressBar"></span></div>
       <div class="pack-meta"><span id="runMeta">Daily schedule · 07:00 IST</span><span class="pack-lock">✓ Verified release only</span></div>
     </div>
@@ -54,7 +54,7 @@
       <div class="famous-art"><span class="famous-crown">♛</span><span class="famous-kicker">ONE LEGENDARY GAME. EVERY MOVE.</span><span class="famous-duration">90 SEC</span></div>
       <div class="famous-copy"><span class="status-pill" id="famousStatus">CHECKING</span><h3 id="famousTitle">Today's famous game</h3><p id="famousInfo">A complete White vs Black game, animated from the first move to the final position.</p>
         <div class="famous-meta"><span id="famousPlayers">Grandmaster archive</span><span id="famousResult">Full game · 90 seconds</span></div>
-        <a class="btn primary famous-download disabled" id="downloadFamous" href="#" aria-disabled="true"><span>↓</span> Download Famous Game ZIP</a>
+        <div class="content-actions"><a class="btn primary famous-download disabled" id="downloadFamous" href="#" aria-disabled="true"><span>↓</span> Download Famous Game ZIP</a><a class="btn secondary manual-run" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/famous-games.yml" target="_blank" rel="noreferrer">▶ Run manually <span>↗</span></a></div>
       </div>
       <div class="famous-foot"><span>♟ COMPLETE GAME · NO SKIPPED MOVES</span><span>WOODEN MOVE + CAPTURE SFX</span><span>SEPARATE 11 AM WORKFLOW</span></div>
     </div>
@@ -66,7 +66,7 @@
       <div class="famous-art"><span class="famous-crown">♞</span><span class="famous-kicker">ONE POSITION. ONE TACTICAL IDEA.</span><span class="famous-duration">30 SEC</span></div>
       <div class="famous-copy"><span class="status-pill" id="mixedStatus">CHECKING</span><h3 id="mixedTitle">Today's mixed tactical trap</h3><p id="mixedInfo">A daily tactical idea with a larger board, smooth piece movement and Stockfish-verified continuation.</p>
         <div class="famous-meta"><span id="mixedTheme">Fork · Pin · Skewer · Sacrifice</span><span id="mixedMoves">30 FPS · 990px board</span></div>
-        <a class="btn primary famous-download disabled" id="downloadMixed" href="#" aria-disabled="true"><span>↓</span> Download Mixed Trap ZIP</a>
+        <div class="content-actions"><a class="btn primary famous-download disabled" id="downloadMixed" href="#" aria-disabled="true"><span>↓</span> Download Mixed Trap ZIP</a><a class="btn secondary manual-run" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/mixed-trap.yml" target="_blank" rel="noreferrer">▶ Run manually <span>↗</span></a></div>
       </div>
       <div class="famous-foot"><span>STOCKFISH 19 VERIFIED</span><span>SMOOTH 30 FPS MOVEMENT</span><span>DAILY 7 PM WORKFLOW</span></div>
     </div>
@@ -82,16 +82,16 @@
         <h3 id="educationTitle">Two fresh chess lessons every day</h3>
         <p id="educationInfo">One sequential A–Z lesson and one non-repeating random topic from the education library.</p>
         <div class="education-topics"><span id="educationLessonOne">A–Z lesson</span><span id="educationLessonTwo">Random topic</span></div>
-        <a class="btn education-download disabled" id="downloadEducation" href="#" aria-disabled="true"><span>↓</span> Download Education ZIP</a>
+        <div class="content-actions"><a class="btn education-download disabled" id="downloadEducation" href="#" aria-disabled="true"><span>↓</span> Download Education ZIP</a><a class="btn secondary manual-run education-run" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/daily-education.yml" target="_blank" rel="noreferrer">▶ Run manually <span>↗</span></a></div>
         <p class="education-note" id="educationNote">Separate from Daily Puzzle packs · Daily release 04:30 AM IST</p>
       </div>
     </div>
-    <p class="education-footnote">Education content is kept in its own section and its own download folder. It does not replace or modify the three daily puzzle challenges above.</p>
+    <p class="education-footnote">Education content is kept in its own section and its own download folder. It does not replace or modify the three daily puzzle challenges above. Manual run opens GitHub Actions for an authenticated run.</p>
   </section>
 
-  <section class="quality-strip"><div class="quality-mark">✓</div><div><p class="eyebrow">QUALITY GATE</p><h3>No engine pass. No release.</h3><p>Every selected puzzle is replayed legally and checked with Stockfish 19. Previously used puzzle IDs, positions and solutions are screened against the duplicate ledger.</p></div><div class="quality-tags"><span>LICHESS DB</span><span>STOCKFISH 19</span><span>ANTI-REPEAT</span></div></section>
+  <section class="quality-strip"><div class="quality-mark">✓</div><div><p class="eyebrow">QUALITY GATE</p><h3>No engine pass. No release.</h3><p>Every selected puzzle is replayed legally and checked with Stockfish 19. Previously used puzzle IDs, positions and solutions are screened against the duplicate ledger.</p></div><div class="quality-tags"><span>LICHESS DB</span><span>STOCKFISH 19</span><span>ANTI-REPEAT</span><a class="quality-run" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/validate-22-section-rotation.yml" target="_blank" rel="noreferrer">RUN 22-SECTION QA ↗</a><a class="quality-run" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/validate-generator.yml" target="_blank" rel="noreferrer">RUN PUZZLE QA ↗</a><a class="quality-run" href="https://github.com/mastermindpltd-stack/onlinemania-chess-validator-/actions/workflows/validate-education.yml" target="_blank" rel="noreferrer">RUN EDUCATION QA ↗</a></div></section>
 </main>
 <footer><a class="footer-brand" href="./">ONLINEMANIA <span>CHESS ACADEMY</span></a><span>Built for curious minds. Updated every day.</span><a href="https://www.instagram.com/maniachessindia/" target="_blank" rel="noreferrer">FOLLOW THE DAILY CHALLENGE ↗</a></footer>
-<script src="app.js?v=20261218-education"></script>
+<script src="app.js?v=20261218-manual-controls"></script>
 </body>
 </html>
