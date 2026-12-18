@@ -22,7 +22,7 @@ def main():
         make_audio_timeline(events,2.5,wav)
         info=probe(wav)
         audio=next((s for s in info["streams"] if s.get("codec_type")=="audio"),None)
-        if not audio or audio.get("sample_rate")!="44100" or audio.get("channels")!=1:
+        if not audio or audio.get("sample_rate")!="44100" or audio.get("channels")!=2:
             raise RuntimeError("Production soundtrack WAV failed PCM format validation")
         subprocess.run([
             "ffmpeg","-y","-loglevel","error","-f","lavfi","-i",
@@ -35,6 +35,6 @@ def main():
             raise RuntimeError("Smoke MP4 missing video stream")
         if not any(s.get("codec_type")=="audio" for s in streams):
             raise RuntimeError("Smoke MP4 missing audio stream")
-    print("PRODUCTION AUDIO SMOKE PASS: all four MP3 assets decoded; 44.1kHz PCM mixed; AAC mux verified.")
+    print("PRODUCTION AUDIO SMOKE PASS: all four MP3 assets decoded; 44.1kHz stereo PCM mixed; AAC mux verified.")
 if __name__=="__main__":
     main()
