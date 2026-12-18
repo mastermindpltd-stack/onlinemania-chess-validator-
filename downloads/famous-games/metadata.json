@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-17",
-  "white": "Nakamura,Hi",
-  "black": "Caruana,F",
-  "event": "FIDE Candidates 2026",
-  "game_date": "2026.04.07",
-  "result": "1-0",
-  "plies": 133,
-  "game_id": "0542cb1e2e256be86483a35a4a830a78a422832926f76d919bfdeb06b92d5947",
+  "date": "2026-12-18",
+  "white": "Mamedyarov,S",
+  "black": "So,W",
+  "event": "FIDE Candidates 2018",
+  "game_date": "2018.03.14",
+  "result": "1/2-1/2",
+  "plies": 62,
+  "game_id": "8bddc428a57dd4f810760997e244d587b68ee092a3562cf6ec6754be3ee21aef",
   "source": "PGN Mentor",
   "source_url": "https://www.pgnmentor.com/files.html",
   "video": "famous_game_reel.mp4",
@@ -18,7 +18,7 @@
     "famous_game_part_4.mp4"
   ],
   "clip_duration_seconds": 22.5,
-  "validation": "Stockfish 19 depth-7 analysis completed on all 134 positions; every PGN move replayed legally.",
+  "validation": "Stockfish 19 depth-7 analysis completed on all 63 positions; every PGN move replayed legally.",
   "audio_source": "assets/sfx/*.mp3 via scripts/lichess_sfx.py",
   "audio_files": {
     "move": "01_move_sound.mp3",
@@ -26,6 +26,6 @@
     "castle": "03_sound.mp3",
     "checkmate": "04_sound.mp3"
   },
-  "file": "ONLINEMANIA_FAMOUS_GAME_20261217.zip",
-  "published_at": "2026-12-17T17:26:20.927898+05:30"
+  "file": "ONLINEMANIA_FAMOUS_GAME_20261218.zip",
+  "published_at": "2026-12-18T10:55:31.519414+05:30"
 }
