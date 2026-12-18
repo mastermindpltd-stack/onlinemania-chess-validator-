@@ -132,80 +132,18 @@ def draw_check_attack(board, im):
     y = TOP + (7-chess.square_rank(king_sq))*CELL
     d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
 
-def draw(b,last,moving,capture,ply,total,title,score,notation=None):
- im=Image.new("RGB",(W,H),BG);d=ImageDraw.Draw(im)
- for y in range(H):
-  g=max(0,8-int(abs(y-850)/145));d.line((0,y,W,y),fill=(11,33+g,26+g//2))
- d.rounded_rectangle((20,20,W-20,H-20),radius=28,outline="#927849",width=3)
- logo=Image.open(ROOT/"assets/onlinemania_logo.png").convert("RGBA");logo.thumbnail((170,75));im.paste(logo,(48,38),logo);d=ImageDraw.Draw(im)
- d.text((1030,58),"DAILY TACTICAL SERIES",font=font(15,True),fill=GOLD,anchor="rt")
- d.line((48,132,1032,132),fill="#806A42",width=2)
- d.text((540,158),"MIXED TRAP OF THE DAY",font=font(24,True),fill=GOLD,anchor="mt")
- d.text((540,202),title,font=font(38,True),fill="#F7F0E2",anchor="mt")
- side="WHITE" if b.turn else "BLACK"
- d.rounded_rectangle((320,270,760,328),radius=20,fill="#183F73" if b.turn else "#781D12",outline="#FFD977",width=2)
- d.text((540,279),f"{side} TO PLAY",font=font(30,True),fill="#FFFFFF",anchor="mt")
- for r in range(8):
-  for f in range(8):
-   sq=chess.square(f,7-r);x=LEFT+f*CELL;y=TOP+r*CELL
-   d.rectangle((x,y,x+CELL,y+CELL),fill=LIGHT if (f+r)%2==0 else DARK)
-   if last and sq in (last.from_square,last.to_square):d.rectangle((x,y,x+CELL,y+CELL),outline="#D7A84D",width=5)
-   if moving and any(dst==sq for _,_,dst,_ in moving):continue
-   pc=b.piece_at(sq)
-   if pc:
-    sp=sprite(pc);im.paste(sp,(x+(CELL-112)//2,y+(CELL-112)//2),sp)
- if capture:
-  pc,sq,pr=capture;cx=LEFT+(chess.square_file(sq)+.5)*CELL;cy=TOP+(7-chess.square_rank(sq)+.5)*CELL
-  # Keep the victim fully visible while the attacker travels; fade it only after landing.
-  eased=pr*pr*(3-2*pr)
-  scale=max(1,int(112*(1-0.28*eased)))
-  victim=sprite(pc,112).copy()
-  if scale!=112:victim=victim.resize((scale,scale),Image.Resampling.LANCZOS)
-  alpha=int(255*(1-eased))
-  victim.putalpha(victim.getchannel("A").point(lambda value:value*alpha//255))
-  im.paste(victim,(int(cx-scale/2),int(cy-scale/2)),victim)
-  if pr>0:
-   impact=max(0.0,1.0-pr);rad=int(24+34*pr)
-   d=ImageDraw.Draw(im)
-   d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),outline=(255,232,174),width=max(1,int(7*impact)))
-   d.ellipse((cx-rad//2,cy-rad//2,cx+rad//2,cy+rad//2),outline=(233,190,96),width=max(1,int(4*impact)))
-   for angle in range(0,360,45):
-    a=math.radians(angle);r1=rad+4;r2=rad+int(18*impact)
-    if impact>0.06:d.line((cx+math.cos(a)*r1,cy+math.sin(a)*r1,cx+math.cos(a)*r2,cy+math.sin(a)*r2),fill=(255,232,174),width=max(1,int(3*impact)))
- if moving:
-  for pc,src,dst,pr in moving:
-   fx,fy=chess.square_file(src),chess.square_rank(src);tx,ty=chess.square_file(dst),chess.square_rank(dst)
-   # Render one clean moving piece: no ghost trail or dark oval that can look
-   # like a duplicate/captured piece on small mobile screens.
-   cx=LEFT+(fx+.5+(tx-fx)*pr)*CELL
-   cy=TOP+(7-fy+(fy-ty)*pr)*CELL
-   lift=10*math.sin(math.pi*pr)
-   sp=sprite(pc)
-   im.paste(sp,(int(cx-56),int(cy-56-lift)),sp)
- d=ImageDraw.Draw(im)
- # Once the piece lands, draw a clear direction arrow from origin to destination.
- if last and not moving:
-  sx=LEFT+(chess.square_file(last.from_square)+0.5)*CELL
-  sy=TOP+(7-chess.square_rank(last.from_square)+0.5)*CELL
-  ex=LEFT+(chess.square_file(last.to_square)+0.5)*CELL
-  ey=TOP+(7-chess.square_rank(last.to_square)+0.5)*CELL
-  dx,dy=ex-sx,ey-sy;length=max(1,math.hypot(dx,dy));ux,uy=dx/length,dy/length
-  ex-=ux*38;ey-=uy*38
-  px,py=-uy,ux;head=34
-  d.line((sx,sy,ex,ey),fill=(255,213,105),width=13)
-  d.polygon(((ex+ux*head,ey+uy*head),(ex-ux*head*.65+px*head*.8,ey-uy*head*.65+py*head*.8),(ex-ux*head*.65-px*head*.8,ey-uy*head*.65-py*head*.8)),fill=(255,213,105))
- # The destination board is already the post-move position. Do not show its
- # check-ray overlay until the animated piece has actually landed.
- if not moving:
-  draw_check_attack(b, im)
- for f in range(8):d.text((LEFT+f*CELL+CELL-24,TOP+BOARD+8),"abcdefgh"[f],font=font(17,True),fill=GOLD)
- for r in range(8):d.text((LEFT-27,TOP+r*CELL+8),str(8-r),font=font(17,True),fill=GOLD)
- # Show the real SAN move, not a generic move counter.
- d.rounded_rectangle((50,TOP+BOARD+58,1030,TOP+BOARD+225),radius=24,fill="#142D23",outline=GOLD,width=2)
- d.text((82,TOP+BOARD+78),notation if notation else "START POSITION",font=font(34,True),fill=GOLD)
- d.text((82,TOP+BOARD+132),score[:42],font=font(20,True),fill="#F7F0E2")
- d.text((540,TOP+BOARD+190),"FOLLOW @maniachessindia  •  DAILY CHESS TRAPS",font=font(19,True),fill=GOLD,anchor="mt")
- return im
+def draw(b,last,moving,capture,ply,total,title,score,notation=None,previous_board=None):
+ # Reuse the exact cream/chocolate/beige Famous Game board template.
+ from generate_famous_game import draw_board
+ frame_board = previous_board if moving and previous_board is not None else b
+ side = "White" if frame_board.turn else "Black"
+ return draw_board(
+  frame_board,last,ply,"ONLINEMANIA",title,"DAILY TACTICAL SERIES",
+  TODAY[:4],score,notation or "POSITION READY",
+  moving_pieces=moving,capture_effect=capture,previous_board=previous_board,
+  series_title="MIXED TRAP"
+ )
+
 def make_audio_timeline(events, path):
  from lichess_sfx import make_audio_timeline as render_sfx
  render_sfx(events, DURATION, path)
@@ -263,7 +201,7 @@ def main():
       # Victim remains visible throughout travel; fade begins on the landing frame.
       cp=max(0,min(1,(n-(start+anim)+1)/fade))
       effect=(captured,cap_sq,cp)
-    draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score,notation).save(frames/f"frame_{n:05d}.jpg",quality=91)
+    draw(pos,last,moving_now,effect,ply,len(chosen["moves"]),title,score,notation,prev).save(frames/f"frame_{n:05d}.jpg",quality=91)
   sfx=OUT/"wooden_moves.wav";make_audio_timeline(audio_events,sfx)
   video=OUT/"mixed_trap_reel.mp4"
   subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"frame_%05d.jpg"),"-i",str(sfx),"-t",str(DURATION),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast","-crf","20","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(video)],check=True)
