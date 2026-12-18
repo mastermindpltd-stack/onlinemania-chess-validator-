@@ -42,7 +42,10 @@ jobs:
           assert "def build_sound_events" in famous
           assert "def make_sfx" in famous
           assert "if previous.is_castling(move):" in famous
-          assert 'events.append((move_end,"03_sound.mp3",0.90))' in famous\n          assert 'events.append((move_start,"01_move_sound.mp3",0.78))' in famous\n          assert 'events.append((move_end,"02_sound.mp3",0.90))' in famous\n          assert 'events.append((move_end+0.08,"04_sound.mp3",0.95))' in famous
+          assert 'events.append((move_end,"03_sound.mp3",0.90))' in famous
+          assert 'events.append((move_start,"01_move_sound.mp3",0.78))' in famous
+          assert 'events.append((move_end,"02_sound.mp3",0.90))' in famous
+          assert 'events.append((move_end+0.08,"04_sound.mp3",0.95))' in famous
           assert "if current.is_check() and not current.is_checkmate():" not in famous
           print("Famous Game sound map verified: move, capture, castling, checkmate; no check cue substituted for castle.")
           PY
