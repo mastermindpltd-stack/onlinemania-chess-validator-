@@ -1344,28 +1344,10 @@ def render_solution_animation(p, target, folder):
         "-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast",
         "-crf","19","-an","-movflags","+faststart",str(silent_video)
     ],check=True)
-    # Use only the creator-supplied MP3 assets already committed in assets/sfx.
-    sfx_dir = Path(__file__).resolve().parents[1] / "assets" / "sfx"
-    missing = sorted({name for _, name, _ in sound_events if not (sfx_dir / name).is_file()})
-    if missing:
-        raise FileNotFoundError(f"Creator-supplied SFX missing: {missing}")
-    ffmpeg_cmd = ["ffmpeg","-y","-loglevel","error","-i",str(silent_video)]
-    for _, name, _ in sound_events:
-        ffmpeg_cmd += ["-i",str(sfx_dir/name)]
-    filters, labels = [], []
-    for idx, (when, _name, volume) in enumerate(sound_events, start=1):
-        delay = max(0, int(round(when * 1000)))
-        filters.append(f"[{idx}:a]volume={volume},adelay={delay}|{delay}[s{idx}]")
-        labels.append(f"[s{idx}]")
-    if labels:
-        video_duration = frame_no / FPS
-        filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0,alimiter=limit=0.92,apad,atrim=duration={video_duration:.6f}[aout]")
-        ffmpeg_cmd += ["-filter_complex",";".join(filters),"-map","0:v:0","-map","[aout]",
-                       "-c:v","copy","-c:a","aac","-b:a","160k",
-                       "-t",f"{video_duration:.6f}","-movflags","+faststart",str(target)]
-    else:
-        ffmpeg_cmd += ["-map","0:v:0","-c:v","copy","-an","-movflags","+faststart",str(target)]
-    subprocess.run(ffmpeg_cmd,check=True)
+    # Shared exact-source renderer: same event gains and mastering as Famous Game/Mixed Trap.
+    from lichess_sfx import make_audio_timeline
+    video_duration = frame_no / FPS
+    make_audio_timeline(sound_events, video_duration, target)
     shutil.rmtree(frames_dir,ignore_errors=True)
 
 
