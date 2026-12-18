@@ -215,7 +215,7 @@ def check_daily_reveal_event_schedule():
         raise RuntimeError("03_sound.mp3 must trigger exactly once for castling")
     castle_landing=(round(1*2400/2)+18)/24
     if abs(castle_cues[0][0]-castle_landing)>1e-9:
-        raise RuntimeError("Castle sound must play at the castling move landing")
+        raise RuntimeError(f"Castle sound timing mismatch: actual={castle_cues[0][0]:.6f}s expected={castle_landing:.6f}s")
     
     print("DAILY REVEAL SOUND SCHEDULE PASS: move/capture/castle/checkmate mapped to the four exact creator SFX files")
 
