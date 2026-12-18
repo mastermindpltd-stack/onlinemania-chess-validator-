@@ -1,1 +1,1 @@
-Rebuild today's Famous Game using the merged Puzzle Reveal renderer and Stockfish validation. Triggered 2026-12-18.
+Force rebuild today's Famous Game. 2026-12-18T15:35+05:30. Renderer QA is aligned to the 24fps production output; Stockfish and package checks remain mandatory.
