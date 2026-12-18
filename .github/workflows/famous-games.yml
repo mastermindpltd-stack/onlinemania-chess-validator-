@@ -3,6 +3,11 @@ name: Daily Famous Chess Game Reel
 on:
   schedule:
     - cron: "30 5 * * *" # 11:00 Asia/Kolkata
+  push:
+    branches:
+      - rebuild/famous-game-20261218
+    paths:
+      - ".github/famous-game-rebuild.trigger"
   workflow_dispatch:
     inputs:
       force_regenerate:
@@ -31,7 +36,7 @@ jobs:
       - name: Check whether today's Famous Game is already published
         id: daily_lock
         env:
-          FORCE_REGENERATE: ${{ inputs.force_regenerate }}
+          FORCE_REGENERATE: ${{ inputs.force_regenerate || github.event_name == 'push' }}
         run: |
           python - <<'PY'
           import json
