@@ -289,31 +289,9 @@ def draw_result_card(white,black,event,year,result,plies):
     return im
 
 def make_sfx(path,seconds,events):
-    """Mix the exact creator-supplied Daily Puzzle Reveal SFX at their authored offsets."""
-    if not events:
-        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i",
-                        "anullsrc=r=44100:cl=stereo","-t",str(seconds),str(path)],check=True)
-        return
-    cmd=["ffmpeg","-y","-loglevel","error"]
-    for _,name,_ in events:
-        asset=ROOT/"assets"/"sfx"/name
-        if not asset.is_file():
-            raise FileNotFoundError(f"Daily Reveal sound asset missing: {asset}")
-        cmd += ["-i",str(asset)]
-    filters=[];labels=[]
-    for idx,(when,_name,volume) in enumerate(events):
-        delay=max(0,int(round(when*1000)))
-        # Preserve the creator SFX dynamics. Apply only the authored per-event
-        # gain here; do not normalize and massively amplify every individual hit.
-        filters.append(f"[{idx}:a]silenceremove=start_periods=1:start_duration=0.02:start_threshold=-30dB,aresample=44100,volume={volume},adelay={delay}|{delay}[s{idx}]")
-        labels.append(f"[s{idx}]")
-    # Normalize once after the complete timeline is mixed. This keeps quiet
-    # gaps natural, avoids flattening every hit, and matches Puzzle Reveal
-    # loudness while protecting the final AAC encode from inter-sample clipping.
-    filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=0:normalize=0,loudnorm=I=-16:TP=-1.0:LRA=11,apad,atrim=duration={seconds:.6f}[aout]")
-    cmd += ["-filter_complex",";".join(filters),"-map","[aout]","-t",str(seconds),"-ar","44100","-ac","2",str(path)]
-    subprocess.run(cmd,check=True)
-
+    """Use the same shared creator-SFX renderer as Daily Puzzle Reveal."""
+    from lichess_sfx import make_audio_timeline
+    make_audio_timeline(events, seconds, path)
 
 def build_sound_events(states,fps,total_frames,offset_frames=0):
     """Use creator SFX: move at travel start; capture/castle on landing; mate just after."""
