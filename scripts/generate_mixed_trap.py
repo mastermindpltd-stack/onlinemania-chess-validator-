@@ -135,7 +135,7 @@ def draw_check_attack(board, im):
 def draw(b,last,moving,capture,ply,total,title,score,notation=None,previous_board=None):
  # Reuse the exact cream/chocolate/beige Famous Game board template.
  from generate_famous_game import draw_board
- frame_board = previous_board if moving and previous_board is not None else b
+ frame_board = b
  side = "White" if frame_board.turn else "Black"
  return draw_board(
   frame_board,last,ply,"ONLINEMANIA",title,"DAILY TACTICAL SERIES",
