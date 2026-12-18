@@ -311,7 +311,7 @@ def make_sfx(path,seconds,events):
 
 
 def build_sound_events(states,fps,total_frames,offset_frames=0):
-    """Use creator SFX: move at travel start; capture/check on landing; mate just after."""
+    """Use creator SFX: move at travel start; capture/castle on landing; mate just after."""
     events=[]
     for idx in range(1,len(states)):
         previous=states[idx-1][0]; current=states[idx][0]; move=states[idx][1]
@@ -323,7 +323,7 @@ def build_sound_events(states,fps,total_frames,offset_frames=0):
         events.append((move_start,"01_move_sound.mp3",1.25))
         if previous.is_capture(move):
             events.append((move_end,"02_sound.mp3",1.15))
-        if current.is_check() and not current.is_checkmate():
+        if previous.is_castling(move):
             events.append((move_end,"03_sound.mp3",1.15))
         if current.is_checkmate():
             events.append((move_end+0.08,"04_sound.mp3",1.20))
