@@ -61,7 +61,7 @@ def make_audio_timeline(events, seconds, output_path):
     # This is the same shared mix/master chain used for the Daily Puzzle Reveal.
     filters.append(
         f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:"
-        "dropout_transition=0:normalize=0,loudnorm=I=-16:TP=-1.0:LRA=11,"
+        "dropout_transition=0:normalize=0,loudnorm=I=-16:TP=-1.8:LRA=11,"
         f"apad,atrim=duration={float(seconds):.6f}[aout]"
     )
     cmd += ["-filter_complex", ";".join(filters), "-map", "[aout]",
