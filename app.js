@@ -121,4 +121,48 @@
       unavailable(latest&&latest.status!=="completed"?"GENERATING":"NO VERIFIED PACK",latest);
     }).catch(()=>unavailable("STATUS UNAVAILABLE",null));
   });
+
+  // Education release is isolated from puzzle pack links and status.
+  const educationLink=$("downloadEducation"), educationStatus=$("educationStatus");
+  const educationTitle=$("educationTitle"), educationInfo=$("educationInfo");
+  const educationDate=$("educationDate"), educationOne=$("educationLessonOne");
+  const educationTwo=$("educationLessonTwo"), educationNote=$("educationNote");
+  function educationUnavailable(label,run){
+    educationLink.removeAttribute("href");educationLink.removeAttribute("download");
+    educationLink.setAttribute("aria-disabled","true");educationLink.classList.add("disabled");
+    educationStatus.textContent=label;
+    educationStatus.className="status-pill "+(label==="GENERATING"?"running":"failed");
+    educationTitle.textContent=label==="GENERATING"?"Today's lessons are being prepared":"Today's education pack is not ready";
+    educationInfo.textContent="The download appears only after both lesson Reels, covers, manifest and ZIP integrity checks pass.";
+    educationDate.textContent="Daily · 04:30 AM IST";
+    educationOne.textContent="A–Z lesson";educationTwo.textContent="Random topic";
+    educationNote.textContent=run?"Education workflow run #"+run.run_number+" · "+run.status:"Independent education workflow";
+  }
+  Promise.all([
+    fetch("education/latest.json?ts="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("No education release");return r.json()}),
+    fetch(root+"/actions/workflows/daily-education.yml/runs?per_page=8").then(r=>{if(!r.ok)throw Error("Education workflow status unavailable");return r.json()})
+  ]).then(([pack,data])=>{
+    const latest=(data.workflow_runs||[]).find(run=>run.head_branch==="main")||(data.workflow_runs||[])[0];
+    if(latest&&latest.status!=="completed"){educationUnavailable("GENERATING",latest);return;}
+    if(latest&&latest.conclusion!=="success"){educationUnavailable("LATEST RUN FAILED",latest);return;}
+    const expected="ONLINEMANIA_EDUCATION_"+todayIso.replaceAll("-","")+".zip";
+    if(pack.date!==todayIso||pack.file!==expected||pack.lessons!==2||pack.puzzle_pipeline_touched!==false){
+      educationUnavailable("NO VERIFIED RELEASE",latest);return;
+    }
+    educationLink.href="education/releases/"+encodeURIComponent(pack.file)+"?v="+encodeURIComponent(pack.published_at||Date.now());
+    educationLink.download=pack.file;educationLink.removeAttribute("aria-disabled");educationLink.classList.remove("disabled");
+    educationStatus.textContent="READY · 2 LESSONS";educationStatus.className="status-pill success";
+    educationTitle.textContent="Today's education pack is ready";
+    educationInfo.textContent="Two 8-second educational Reels · 24 FPS · lesson notes · captions · cover images.";
+    educationDate.textContent="Published · "+fmt(pack.published_at||pack.date);
+    educationOne.textContent="A–Z · "+pack.alphabet_title;
+    educationTwo.textContent="Random · "+pack.random_title;
+    educationNote.textContent=(pack.file_size?Math.round(pack.file_size/1024/1024*10)/10+" MB · ":"")+"Separate education release · Puzzle pipeline untouched";
+  }).catch(()=>{
+    fetch(root+"/actions/workflows/daily-education.yml/runs?per_page=8").then(r=>r.json()).then(data=>{
+      const latest=(data.workflow_runs||[]).find(run=>run.head_branch==="main")||(data.workflow_runs||[])[0];
+      educationUnavailable(latest&&latest.status!=="completed"?"GENERATING":"NO RELEASE YET",latest);
+    }).catch(()=>educationUnavailable("STATUS UNAVAILABLE",null));
+  });
+
 })();
