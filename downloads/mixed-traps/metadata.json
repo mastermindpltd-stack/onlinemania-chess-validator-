@@ -1,42 +1,70 @@
 {
   "date": "2026-12-18",
-  "puzzle_id": "gVFJ5",
-  "theme": "skewer",
-  "title": "THE SKEWER TRAP",
-  "hook": "The valuable piece must move first.",
-  "side_to_play": "Black",
-  "rating": 1705,
+  "puzzle_id": "sGHMq",
+  "theme": "zugzwang",
+  "title": "ZUGZWANG",
+  "hook": "Every reply makes the position worse.",
+  "side_to_play": "White",
+  "rating": 1439,
   "moves_san": [
-    "Bf5",
-    "Qg2",
-    "Bxb1"
+    "Kc4",
+    "Ka3",
+    "Kb5",
+    "Kb3",
+    "Kxb6",
+    "Kxb4",
+    "Kc6"
   ],
   "moves_uci": [
-    "h3f5",
-    "e4g2",
-    "f5b1"
+    "c3c4",
+    "a4a3",
+    "c4b5",
+    "a3b3",
+    "b5b6",
+    "b3b4",
+    "b6c6"
   ],
-  "duration_seconds": 10,
+  "duration_seconds": 20,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+384",
+      "score": "+513",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-384",
+      "score": "-450",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+402",
+      "score": "+497",
+      "depth": 13
+    },
+    {
+      "ply": 4,
+      "score": "-490",
+      "depth": 13
+    },
+    {
+      "ply": 5,
+      "score": "+490",
+      "depth": 13
+    },
+    {
+      "ply": 6,
+      "score": "-514",
+      "depth": 13
+    },
+    {
+      "ply": 7,
+      "score": "+538",
       "depth": 13
     }
   ],
   "file": "ONLINEMANIA_MIXED_TRAP_20261218.zip",
-  "published_at": "2026-12-18T23:02:30.650102+05:30"
+  "published_at": "2026-12-18T23:29:25.243023+05:30"
 }
