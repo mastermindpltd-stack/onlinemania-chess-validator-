@@ -1,0 +1,71 @@
+name: Daily Educational Chess Reels (Separate Pipeline)
+
+on:
+  schedule:
+    - cron: "0 23 * * *" # 04:30 Asia/Kolkata
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Date YYYYMMDD (blank = today IST)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: education-reels-only
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install educational renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --only-binary=:all: Pillow==11.1.0
+      - name: Generate two independent educational Reels
+        run: |
+          if [ -n "${{ inputs.date }}" ]; then
+            python scripts/generate_education.py --date "${{ inputs.date }}"
+          else
+            python scripts/generate_education.py
+          fi
+      - name: Verify independent educational ZIP
+        run: |
+          python - <<'PY'
+          import json, zipfile
+          from pathlib import Path
+          p=next(Path('education_output').glob('ONLINEMANIA_EDUCATION_*.zip'))
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names=z.namelist()
+              assert len([n for n in names if n.endswith('/Reel.mp4')]) == 2
+              assert len([n for n in names if n.endswith('/Cover.png')]) == 2
+              m=json.loads(z.read('EDUCATION_MANIFEST.json'))
+              assert len(m['items']) == 2
+              assert m['puzzle_pipeline_touched'] is False
+          print('PASS: separate education ZIP, 2 Reels, 2 covers, manifest and ZIP integrity')
+          PY
+      - name: Upload educational ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONLINEMANIA_EDUCATION_${{ inputs.date || 'latest' }}
+          path: education_output/ONLINEMANIA_EDUCATION_*.zip
+          retention-days: 30
+      - name: Persist educational-only lesson ledger
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add education/used_lessons.json
+          git diff --cached --quiet || git commit -m "Update educational lesson rotation ledger"
+          git push

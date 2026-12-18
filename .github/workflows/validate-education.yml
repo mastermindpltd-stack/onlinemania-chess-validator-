@@ -1,0 +1,69 @@
+name: Validate Educational Chess Reels
+
+on:
+  pull_request:
+    paths:
+      - "scripts/generate_education.py"
+      - "scripts/test_education_catalog.py"
+      - "education/**"
+      - ".github/workflows/daily-education.yml"
+      - ".github/workflows/validate-education.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/generate_education.py"
+      - "scripts/test_education_catalog.py"
+      - "education/**"
+      - ".github/workflows/daily-education.yml"
+      - ".github/workflows/validate-education.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  catalog-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --only-binary=:all: Pillow==11.1.0
+      - name: Compile generator
+        run: python -m py_compile scripts/generate_education.py scripts/test_education_catalog.py
+      - name: Validate A-Z catalog and random lesson pool
+        run: PYTHONPATH=scripts python scripts/test_education_catalog.py
+      - name: Smoke-render both educational Reels without changing the tracked ledger
+        run: |
+          cp education/used_lessons.json /tmp/education-ledger-backup.json
+          restore_ledger() { cp /tmp/education-ledger-backup.json education/used_lessons.json; }
+          trap restore_ledger EXIT
+          python scripts/generate_education.py --date 20261216 --output /tmp/education-smoke
+          python - <<'PY'
+          import json, zipfile
+          from pathlib import Path
+          p=Path('/tmp/education-smoke/ONLINEMANIA_EDUCATION_20261216.zip')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names=z.namelist()
+              assert len([n for n in names if n.endswith('/Reel.mp4')]) == 2
+              assert len([n for n in names if n.endswith('/Cover.png')]) == 2
+              assert len([n for n in names if n.endswith('/Lesson.txt')]) == 2
+              assert len([n for n in names if n.endswith('/Caption.txt')]) == 2
+              manifest=json.loads(z.read('EDUCATION_MANIFEST.json'))
+              assert len(manifest['items']) == 2
+              assert manifest['puzzle_pipeline_touched'] is False
+          print('PASS: rendered two MP4 Reels and complete independent education ZIP')
+          PY
+          for reel in /tmp/education-smoke/20261216/*/Reel.mp4; do
+            fps=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of default=noprint_wrappers=1:nokey=1 "$reel")
+            duration=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$reel")
+            test "$fps" = "24/1"
+            python -c "assert 7.9 <= float('$duration') <= 8.1"
+          done
+          echo "PASS: both rendered Reels are 8 seconds at 24 fps"
