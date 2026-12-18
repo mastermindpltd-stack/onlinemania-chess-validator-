@@ -62,10 +62,44 @@ jobs:
           name: ONLINEMANIA_EDUCATION_${{ inputs.date || 'latest' }}
           path: education_output/ONLINEMANIA_EDUCATION_*.zip
           retention-days: 30
+      - name: Publish education ZIP for the website (education-only paths)
+        run: |
+          python - <<'PY'
+          import json, shutil
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          out=Path('education_output')
+          zips=list(out.glob('ONLINEMANIA_EDUCATION_*.zip'))
+          assert len(zips)==1, f'Expected one education ZIP, found {len(zips)}'
+          zip_path=zips[0]
+          date_code=zip_path.stem.rsplit('_',1)[-1]
+          assert len(date_code)==8 and date_code.isdigit(), zip_path.name
+          manifest_path=out/date_code/'EDUCATION_MANIFEST.json'
+          manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
+          assert manifest.get('puzzle_pipeline_touched') is False
+          items=manifest.get('items',[])
+          assert len(items)==2
+          alphabet=next(x for x in items if x.get('series')=='alphabet')
+          random=next(x for x in items if x.get('series')=='random')
+          releases=Path('education/releases')
+          releases.mkdir(parents=True,exist_ok=True)
+          shutil.copy2(zip_path,releases/zip_path.name)
+          published={
+            'date':datetime.strptime(date_code,'%Y%m%d').strftime('%Y-%m-%d'),
+            'file':zip_path.name,'lessons':2,
+            'alphabet_title':alphabet['title'],'random_title':random['title'],
+            'file_size':zip_path.stat().st_size,
+            'published_at':datetime.now(ZoneInfo('Asia/Kolkata')).isoformat(timespec='seconds'),
+            'puzzle_pipeline_touched':False
+          }
+          Path('education/latest.json').write_text(json.dumps(published,indent=2)+'\\n',encoding='utf-8')
+          print(json.dumps(published,indent=2))
+          PY
       - name: Persist educational-only lesson ledger
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add education/used_lessons.json
+          git add education/used_lessons.json education/latest.json education/releases/
           git diff --cached --quiet || git commit -m "Update educational lesson rotation ledger"
           git push
