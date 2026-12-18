@@ -1,12 +1,12 @@
 {
   "date": "2026-12-18",
-  "white": "Mamedyarov,S",
-  "black": "So,W",
+  "white": "So,W",
+  "black": "Mamedyarov,S",
   "event": "FIDE Candidates 2018",
-  "game_date": "2018.03.14",
+  "game_date": "2018.03.23",
   "result": "1/2-1/2",
-  "plies": 62,
-  "game_id": "8bddc428a57dd4f810760997e244d587b68ee092a3562cf6ec6754be3ee21aef",
+  "plies": 81,
+  "game_id": "cfcb08447df55658dccab7363bba8dff1258baf3442f83784bbb37ab58e31bb3",
   "source": "PGN Mentor",
   "source_url": "https://www.pgnmentor.com/files.html",
   "video": "famous_game_reel.mp4",
@@ -18,14 +18,23 @@
     "famous_game_part_4.mp4"
   ],
   "clip_duration_seconds": 22.5,
-  "validation": "Stockfish 19 depth-7 analysis completed on all 63 positions; every PGN move replayed legally.",
-  "audio_source": "assets/sfx/*.mp3 via scripts/lichess_sfx.py",
-  "audio_files": {
-    "move": "01_move_sound.mp3",
-    "capture": "02_sound.mp3",
-    "castle": "03_sound.mp3",
-    "checkmate": "04_sound.mp3"
+  "validation": "Stockfish 19 depth-7 analysis completed on all 82 positions; every PGN move replayed legally.",
+  "audio_source": "Daily Puzzle Reveal creator-supplied assets/sfx/*.mp3",
+  "audio_files": [
+    "01_move_sound.mp3",
+    "02_sound.mp3",
+    "03_sound.mp3",
+    "04_sound.mp3"
+  ],
+  "audio_gain": {
+    "opening_cue": 1.35,
+    "move": 1.25,
+    "capture": 1.15,
+    "castling": 1.15,
+    "checkmate": 1.2
   },
+  "intro_card_seconds": 2.5,
+  "result_card_seconds": 3.0,
   "file": "ONLINEMANIA_FAMOUS_GAME_20261218.zip",
-  "published_at": "2026-12-18T10:55:31.519414+05:30"
+  "published_at": "2026-12-18T15:58:35.584986+05:30"
 }
