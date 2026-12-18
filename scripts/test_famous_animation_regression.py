@@ -173,7 +173,7 @@ def check_daily_reveal_event_schedule():
     if any(e[1] not in allowed for e in events):
         raise RuntimeError("Unexpected SFX asset in Famous Game timeline")
 
-    # Verify each creator-supplied file is triggered by its intended chess event.
+    # A non-mating check is not a substitute for the user's dedicated castling cue.
     check_board=chess.Board()
     check_states=[(check_board.copy(),None,0,"Start")]
     for token in ["e2e4","f7f6","d1h5"]:
@@ -183,8 +183,8 @@ def check_daily_reveal_event_schedule():
         san=check_board.san(move);check_board.push(move)
         check_states.append((check_board.copy(),move,len(check_states),san))
     check_events=build_sound_events(check_states,24,2400)
-    if not any(e[1]=="03_sound.mp3" for e in check_events):
-        raise RuntimeError("03_sound.mp3 must trigger on a non-mating check")
+    if any(e[1]=="03_sound.mp3" for e in check_events):
+        raise RuntimeError("Castle sound must not trigger on a non-mating check")
     if any(e[1]=="04_sound.mp3" for e in check_events):
         raise RuntimeError("Check-only position must not trigger checkmate sound")
 
@@ -210,10 +210,14 @@ def check_daily_reveal_event_schedule():
     castle_board.push(castle)
     castle_states.append((castle_board.copy(),castle,1,"O-O"))
     castle_events=build_sound_events(castle_states,24,2400)
-    if any(e[1]=="03_sound.mp3" for e in castle_events):
-        raise RuntimeError("Castling must not use the dedicated check sound")
-
-    print("DAILY REVEAL SOUND SCHEDULE PASS: move/capture/check/checkmate mapped to the four exact creator SFX files")
+    castle_cues=[e for e in castle_events if e[1]=="03_sound.mp3"]
+    if len(castle_cues)!=1:
+        raise RuntimeError("03_sound.mp3 must trigger exactly once for castling")
+    castle_landing=(60+round(1*2400/2)+18)/24
+    if abs(castle_cues[0][0]-castle_landing)>1e-9:
+        raise RuntimeError("Castle sound must play at the castling move landing")
+    
+    print("DAILY REVEAL SOUND SCHEDULE PASS: move/capture/castle/checkmate mapped to the four exact creator SFX files")
 
 if __name__ == "__main__":
     check_capture()
