@@ -111,7 +111,7 @@ jobs:
           assert 'sprite=piece_sprite(piece,100)' in famous
           assert 'A GAME WORTH STUDYING' in famous and 'FAMOUS GAME' in famous
           assert 'moving_pieces=None,capture_effect=None' in famous
-          assert "'WHITE' if board.turn==chess.WHITE else 'BLACK'" in famous, "Next-to-move label must match side to move"
+          assert 'side="WHITE" if board.turn==chess.WHITE else "BLACK"' in famous and "TO PLAY NEXT" in famous, "Next-to-move label must match side to move"
           assert 'fps=24' in famous and 'MOVE_ANIMATION_SECONDS=0.38' in famous and 'round(travel_seconds*fps)' in famous, 'Famous Game piece animation timing contract changed'
           assert 'raw_progress*raw_progress*raw_progress*(raw_progress*(raw_progress*6-15)+10)' in famous
           assert 'frame_no-(start+animation_frames)+1' in famous
