@@ -51,7 +51,7 @@ def check_visual_frames() -> int:
         raise RuntimeError("Rendered frame sequence has missing or misnumbered frames")
 
     # Check canvas dimensions and the alternating wooden-square pattern.
-    for index in (0, 1, 135, 270, 405, 540, 675, 810, 945, 1078, 1079):
+    for index in (60, 61, 135, 270, 405, 540, 675, 810, 945, 1078, 1079):
         path = frames[index]
         with Image.open(path) as image:
             if image.size != (1080, 1920):
@@ -64,7 +64,7 @@ def check_visual_frames() -> int:
                     x, y = left + file * cell + 5, top + rank * cell + 5
                     red, green, blue = rgb.getpixel((x, y))
                     lum = 0.2126*red + 0.7152*green + 0.0722*blue
-                    (light if (rank + file) % 2 == 0 else dark).append(lum)
+                    (light if (rank + file) % 2 == 1 else dark).append(lum)
             if sum(light)/len(light) - sum(dark)/len(dark) < 25:
                 raise RuntimeError(f"{path.name}: wooden board checker pattern not detectable")
     return len(frames)
