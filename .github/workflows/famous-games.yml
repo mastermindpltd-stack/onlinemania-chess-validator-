@@ -83,7 +83,7 @@ jobs:
         if: steps.daily_lock.outputs.should_generate == 'true'
         env:
           OUTPUT_DIR: dist/famous
-          FORCE_REGENERATE: ${{ inputs.force_regenerate }}
+          FORCE_REGENERATE: ${{ inputs.force_regenerate || github.event_name == 'push' }}
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
         run: python scripts/generate_famous_game.py
       - name: Run fail-closed PGN, Stockfish, video and ZIP quality gate
