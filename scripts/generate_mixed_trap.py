@@ -133,16 +133,56 @@ def draw_check_attack(board, im):
     d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
 
 def draw(b,last,moving,capture,ply,total,title,score,notation=None,previous_board=None):
- # Reuse the exact cream/chocolate/beige Famous Game board template.
- from generate_famous_game import draw_board
- frame_board = b
- side = "White" if frame_board.turn else "Black"
- return draw_board(
-  frame_board,last,ply,"ONLINEMANIA",title,"DAILY TACTICAL SERIES",
-  TODAY[:4],score,notation or "POSITION READY",
-  moving_pieces=moving,capture_effect=capture,previous_board=previous_board,
-  series_title="MIXED TRAP"
- )
+ # Dedicated tactical-puzzle identity using the approved cream/chocolate board palette.
+ im=Image.new("RGB",(W,H),"#FFF1DF"); d=ImageDraw.Draw(im)
+ cream="#FFF1DF"; chocolate="#351B0D"; caramel="#B88B61"; gold="#F3B91B"; ink="#2D170B"
+ d.rounded_rectangle((28,28,W-28,H-28),radius=34,outline=chocolate,width=5)
+ d.text((W//2,58),"@MANIACHESSINDIA",font=font(29,True),fill=chocolate,anchor="mt")
+ d.rounded_rectangle((105,112,975,210),radius=20,fill=chocolate)
+ d.text((W//2,132),"SPOT THE TRAP",font=font(48,True),fill=gold,anchor="mt")
+ d.text((W//2,238),title.upper(),font=font(36,True),fill=ink,anchor="mt")
+ hook=next((v[1] for v in THEMES.values() if v[0]==title),"Find the tactical idea.")
+ d.text((W//2,292),hook,font=font(22,True),fill=chocolate,anchor="mt")
+ side="WHITE" if b.turn else "BLACK"
+ d.rounded_rectangle((330,345,750,405),radius=18,fill=chocolate)
+ d.text((W//2,357),f"{side} TO PLAY",font=font(31,True),fill=gold,anchor="mt")
+ BL,BT,BS=75,445,930; C=BS//8
+ d.rectangle((66,BT-9,1014,BT+BS+9),fill=chocolate)
+ for rank in range(7,-1,-1):
+  for file in range(8):
+   sq=chess.square(file,rank); x=BL+file*C; y=BT+(7-rank)*C
+   d.rectangle((x,y,x+C,y+C),fill="#FFEFD6" if (rank+file)%2==0 else caramel)
+   if last and sq in (last.from_square,last.to_square): d.rectangle((x+2,y+2,x+C-2,y+C-2),outline=gold,width=5)
+   if moving and any(item[2]==sq for item in moving): continue
+   if capture and sq==capture[1]: continue
+   pc=b.piece_at(sq)
+   if pc:
+    sp=sprite(pc); im.paste(sp,(x+(C-112)//2,y+(C-112)//2),sp)
+ if capture:
+  pc,sq,progress=capture; cx=BL+(chess.square_file(sq)+.5)*C; cy=BT+(7-chess.square_rank(sq)+.5)*C
+  sp=sprite(pc).copy(); alpha=int(255*(1-max(0,min(1,progress))))
+  sp.putalpha(sp.getchannel("A").point(lambda v:v*alpha//255))
+  im.paste(sp,(int(cx-56),int(cy-56)),sp)
+ if moving:
+  for pc,src,dst,progress in moving:
+   sx=BL+(chess.square_file(src)+.5)*C; sy=BT+(7-chess.square_rank(src)+.5)*C
+   ex=BL+(chess.square_file(dst)+.5)*C; ey=BT+(7-chess.square_rank(dst)+.5)*C
+   d.line((sx,sy,ex,ey),fill="#C51D2A",width=7)
+   cx=sx+(ex-sx)*progress; cy=sy+(ey-sy)*progress
+   sp=sprite(pc); im.paste(sp,(int(cx-56),int(cy-56)),sp)
+ elif last:
+  sx=BL+(chess.square_file(last.from_square)+.5)*C; sy=BT+(7-chess.square_rank(last.from_square)+.5)*C
+  ex=BL+(chess.square_file(last.to_square)+.5)*C; ey=BT+(7-chess.square_rank(last.to_square)+.5)*C
+  d.line((sx,sy,ex,ey),fill="#C51D2A",width=10)
+ for file in range(8): d.text((BL+file*C+C//2,BT+BS+8),"abcdefgh"[file],font=font(18,True),fill=chocolate,anchor="mt")
+ for row in range(8): d.text((48,BT+row*C+C//2),str(8-row),font=font(18,True),fill=chocolate,anchor="mm")
+ d.rounded_rectangle((45,1410,1035,1835),radius=28,fill=chocolate)
+ d.text((W//2,1440),"CAN YOU FIND THE WINNING IDEA?",font=font(31,True),fill=gold,anchor="mt")
+ d.rounded_rectangle((105,1510,975,1620),radius=22,fill="#FFEFD6")
+ d.text((W//2,1535),notation or "THINK BEFORE YOU MOVE",font=font(36,True),fill=ink,anchor="mt")
+ d.text((W//2,1660),"PAUSE • CALCULATE • COMMENT YOUR MOVE",font=font(24,True),fill=cream,anchor="mt")
+ d.text((W//2,1740),"SOLUTION REVEAL AFTER THE CHALLENGE",font=font(21,True),fill=gold,anchor="mt")
+ return im
 
 def make_audio_timeline(events, path):
  from lichess_sfx import make_audio_timeline as render_sfx
