@@ -185,7 +185,7 @@ def draw_check_attack(board, im):
     y = TOP + (7-chess.square_rank(king_sq))*CELL
     d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
 
-def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None,capture_effect=None,previous_board=None):
+def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving_pieces=None,capture_effect=None,previous_board=None,series_title="FAMOUS GAME"):
     """Famous Game uses the Daily Puzzle Reveal visual design."""
     cream="#FFF1DF"; chocolate="#351B0D"; caramel="#B88B61"; pale="#FFEFD6"; gold="#F3B91B"; ink="#2D170B"
     BL,BT,BS=75,480,930; C=BS//8
@@ -193,7 +193,7 @@ def draw_board(board,last_move,ply,white,black,event,year,result,move_san,moving
     d.line((145,48,330,48),fill=chocolate,width=4); d.line((750,48,935,48),fill=chocolate,width=4)
     d.text((W//2,20),"@MANIACHESSINDIA",font=font(34,True),fill=chocolate,anchor="mt")
     d.rounded_rectangle((105,92,975,180),radius=18,fill=chocolate)
-    d.text((W//2,108),"FAMOUS GAME",font=font(43,True),fill=gold,anchor="mt")
+    d.text((W//2,108),series_title,font=font(43,True),fill=gold,anchor="mt")
     d.text((W//2,195),f"{white.upper()}  VS  {black.upper()}",font=font(25,True),fill=chocolate,anchor="mt")
     d.text((W//2,250),f"{event[:54]}  •  {year}",font=font(22,True),fill=chocolate,anchor="mt")
     side="WHITE" if board.turn==chess.WHITE else "BLACK"
