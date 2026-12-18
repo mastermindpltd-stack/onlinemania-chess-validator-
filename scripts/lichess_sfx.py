@@ -1,6 +1,10 @@
-"""Render confirmed Lichess move/capture/castle/checkmate MP3s into a synchronized PCM soundtrack."""
+"""Shared renderer for the four exact creator-supplied chess sound assets.
+
+All Reel types use the same MP3 sources, event gains, timing, mix and AAC-safe
+mastering chain. The source MP3 files are never rewritten.
+"""
 from __future__ import annotations
-import math, os, struct, subprocess, tempfile, wave
+import os, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,39 +14,56 @@ SOUND_FILES = {
     "castle": "03_sound.mp3",
     "checkmate": "04_sound.mp3",
 }
+DEFAULT_GAINS = {"move": 0.78, "capture": 0.90, "castle": 0.90, "checkmate": 0.95}
+NAME_TO_KIND = {filename: kind for kind, filename in SOUND_FILES.items()}
+
 
 def make_audio_timeline(events, seconds, output_path):
-    rate = 44100
-    total = int(rate * seconds)
-    mix = [0.0] * total
-    with tempfile.TemporaryDirectory(prefix="onlinemania-sfx-") as td:
-        decoded = {}
-        for kind, filename in SOUND_FILES.items():
-            source = ROOT / "assets" / "sfx" / filename
-            if not source.is_file():
-                raise RuntimeError(f"Required Lichess sound is missing: {source}")
-            wav_path = Path(td) / f"{kind}.wav"
-            subprocess.run([
-                "ffmpeg", "-y", "-loglevel", "error", "-i", str(source),
-                "-ac", "1", "-ar", str(rate), "-c:a", "pcm_s16le", str(wav_path)
-            ], check=True)
-            with wave.open(str(wav_path), "rb") as wav:
-                if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (rate, 1, 2):
-                    raise RuntimeError(f"Decoded {kind} sound has an unexpected audio format")
-                raw = wav.readframes(wav.getnframes())
-            decoded[kind] = struct.unpack("<" + "h" * (len(raw)//2), raw)
-    for when, kind in events:
-        if kind not in decoded:
-            raise RuntimeError(f"Unknown chess sound event: {kind}")
-        start = max(0, min(total, int(when * rate)))
-        samples = decoded[kind]
-        for i, sample in enumerate(samples[:total-start]):
-            mix[start+i] += (sample / 32768.0) * 0.72
-    with wave.open(str(output_path), "wb") as wav:
-        wav.setnchannels(1)
-        wav.setsampwidth(2)
-        wav.setframerate(rate)
-        wav.writeframes(b"".join(
-            struct.pack("<h", int(max(-1.0, min(1.0, value)) * 32767))
-            for value in mix
-        ))
+    """Mix (seconds, kind) or (seconds, filename, gain) events identically."""
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    normalized = []
+    for event in events:
+        if len(event) == 2:
+            when, kind = event
+            filename = SOUND_FILES.get(kind)
+            gain = DEFAULT_GAINS.get(kind)
+        elif len(event) == 3:
+            when, filename, gain = event
+            kind = NAME_TO_KIND.get(filename)
+        else:
+            raise ValueError(f"Invalid sound event: {event!r}")
+        if kind not in SOUND_FILES or filename != SOUND_FILES[kind]:
+            raise RuntimeError(f"Unknown or mismatched creator sound asset: {event!r}")
+        if not 0 < float(gain) <= 1:
+            raise ValueError(f"Invalid event gain for {kind}: {gain}")
+        source = ROOT / "assets" / "sfx" / filename
+        if not source.is_file() or source.stat().st_size < 100:
+            raise RuntimeError(f"Required creator sound is missing or empty: {source}")
+        normalized.append((max(0.0, float(when)), source, float(gain), kind))
+
+    if not normalized:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
+                        "-i", "anullsrc=r=44100:cl=stereo", "-t", str(seconds),
+                        str(output_path)], check=True)
+        return
+
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+    for _, source, _, _ in normalized:
+        cmd += ["-i", str(source)]
+    filters, labels = [], []
+    for idx, (when, _, gain, _) in enumerate(normalized):
+        delay = int(round(when * 1000))
+        filters.append(
+            f"[{idx}:a]aresample=44100,volume={gain},adelay={delay}|{delay}[s{idx}]"
+        )
+        labels.append(f"[s{idx}]")
+    # This is the same shared mix/master chain used for the Daily Puzzle Reveal.
+    filters.append(
+        f"{''.join(labels)}amix=inputs={len(labels)}:duration=longest:"
+        "dropout_transition=0:normalize=0,loudnorm=I=-16:TP=-1.0:LRA=11,"
+        f"apad,atrim=duration={float(seconds):.6f}[aout]"
+    )
+    cmd += ["-filter_complex", ";".join(filters), "-map", "[aout]",
+            "-t", str(seconds), "-ar", "44100", "-ac", "2", str(output_path)]
+    subprocess.run(cmd, check=True)
