@@ -10,6 +10,7 @@ on:
       - "scripts/preview_mixed_trap_animation.py"
       - "scripts/lichess_sfx.py"
       - "scripts/generate_mixed_trap.py"
+      - "scripts/generate_daily.py"
       - "scripts/generate_famous_game.py"
       - "assets/sfx/*.mp3"
       - ".github/workflows/production-audio-qa.yml"
@@ -34,9 +35,13 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           mixed=(Path("scripts")/"generate_mixed_trap.py").read_text()
+          daily=(Path("scripts")/"generate_daily.py").read_text()
           famous=(Path("scripts")/"generate_famous_game.py").read_text()
           assert "from lichess_sfx import make_audio_timeline" in mixed
           assert "render_sfx(events" in mixed
+          assert "from lichess_sfx import make_audio_timeline" in daily
+          assert "make_audio_timeline(sound_events, video_duration, target)" in daily
+          assert "def make_audio_timeline" in Path("scripts/lichess_sfx.py").read_text()
           for asset in ("01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"):
               assert asset in famous, asset
           assert "def build_sound_events" in famous
