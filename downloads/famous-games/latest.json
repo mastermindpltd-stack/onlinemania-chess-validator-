@@ -1,12 +1,12 @@
 {
   "date": "2026-12-18",
-  "white": "So,W",
-  "black": "Mamedyarov,S",
+  "white": "Kramnik,V",
+  "black": "So,W",
   "event": "FIDE Candidates 2018",
-  "game_date": "2018.03.23",
+  "game_date": "2018.03.24",
   "result": "1/2-1/2",
-  "plies": 81,
-  "game_id": "cfcb08447df55658dccab7363bba8dff1258baf3442f83784bbb37ab58e31bb3",
+  "plies": 84,
+  "game_id": "560bd5534f2f3800ebb55c037a44bdafed1bdd67d0650f1cde2060c1538bf2b3",
   "source": "PGN Mentor",
   "source_url": "https://www.pgnmentor.com/files.html",
   "video": "famous_game_reel.mp4",
@@ -18,8 +18,8 @@
     "famous_game_part_4.mp4"
   ],
   "clip_duration_seconds": 22.5,
-  "validation": "Stockfish 19 depth-7 analysis completed on all 82 positions; every PGN move replayed legally.",
-  "audio_source": "Daily Puzzle Reveal creator-supplied assets/sfx/*.mp3",
+  "validation": "Stockfish 19 depth-7 analysis completed on all 85 positions; every PGN move replayed legally.",
+  "audio_source": "Exact Daily Puzzle Solution Reveal creator-supplied SFX and matching per-event gains",
   "audio_files": [
     "01_move_sound.mp3",
     "02_sound.mp3",
@@ -27,14 +27,13 @@
     "04_sound.mp3"
   ],
   "audio_gain": {
-    "opening_cue": 1.35,
-    "move": 1.25,
-    "capture": 1.15,
-    "castling": 1.15,
-    "checkmate": 1.2
+    "move": 0.78,
+    "capture": 0.9,
+    "castling": 0.9,
+    "checkmate": 0.95
   },
   "intro_card_seconds": 2.5,
   "result_card_seconds": 3.0,
   "file": "ONLINEMANIA_FAMOUS_GAME_20261218.zip",
-  "published_at": "2026-12-18T15:58:35.584986+05:30"
+  "published_at": "2026-12-18T22:22:59.706586+05:30"
 }
