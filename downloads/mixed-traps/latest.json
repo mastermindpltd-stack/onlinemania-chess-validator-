@@ -1,20 +1,20 @@
 {
   "date": "2026-12-18",
-  "puzzle_id": "fveXp",
-  "theme": "interference",
-  "title": "INTERFERENCE",
-  "hook": "Break the enemy coordination.",
+  "puzzle_id": "gVFJ5",
+  "theme": "skewer",
+  "title": "THE SKEWER TRAP",
+  "hook": "The valuable piece must move first.",
   "side_to_play": "Black",
-  "rating": 1505,
+  "rating": 1705,
   "moves_san": [
-    "Qg4+",
-    "Kf1",
-    "Qxd1+"
+    "Bf5",
+    "Qg2",
+    "Bxb1"
   ],
   "moves_uci": [
-    "f5g4",
-    "g2f1",
-    "g4d1"
+    "h3f5",
+    "e4g2",
+    "f5b1"
   ],
   "duration_seconds": 10,
   "fps": 30,
@@ -23,20 +23,20 @@
   "analysis": [
     {
       "ply": 1,
-      "score": "+648",
+      "score": "+384",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-666",
+      "score": "-384",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+683",
+      "score": "+402",
       "depth": 13
     }
   ],
   "file": "ONLINEMANIA_MIXED_TRAP_20261218.zip",
-  "published_at": "2026-12-18T00:07:58.728774+05:30"
+  "published_at": "2026-12-18T23:02:30.650102+05:30"
 }
