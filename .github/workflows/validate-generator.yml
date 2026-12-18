@@ -114,7 +114,7 @@ jobs:
           assert 'side="WHITE" if board.turn==chess.WHITE else "BLACK"' in famous and "TO PLAY NEXT" in famous, "Next-to-move label must match side to move"
           assert 'fps=24' in famous and 'MOVE_ANIMATION_SECONDS=0.38' in famous and 'animation_frames=max(1,min(18,frame_total))' in famous, 'Famous Game piece animation timing contract changed'
           assert 'king_raw*king_raw*king_raw*(king_raw*(king_raw*6-15)+10)' in famous and 'rook_raw*rook_raw*rook_raw*(rook_raw*(rook_raw*6-15)+10)' in famous
-          assert 'frame_no-(start+animation_frames)+1' in famous
+          assert 'frame_no-start-animation_frames+1' in famous
           assert 'capture_effect=(captured_piece,capture_square,capture_progress)' in famous
           assert 'expected_count = 90 * 24' in Path('scripts/validate_famous_package.py').read_text()
           assert 'FPS=30' in Path('scripts/preview_famous_animation.py').read_text()
