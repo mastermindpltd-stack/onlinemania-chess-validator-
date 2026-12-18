@@ -1,5 +1,13 @@
 {
-  "alphabet_cursor": 0,
-  "used_random_ids": [],
-  "history": []
+  "alphabet_cursor": 1,
+  "used_random_ids": [
+    "lesson_clearance"
+  ],
+  "history": [
+    {
+      "date": "20261218",
+      "alphabet": "A",
+      "random": "lesson_clearance"
+    }
+  ]
 }
