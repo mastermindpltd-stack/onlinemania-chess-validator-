@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main]
+    branches: [main, "feature/chess-trap-explainer-v1"]
     paths:
       - "scripts/generate_mixed_trap.py"
       - "scripts/generate_famous_game.py"
