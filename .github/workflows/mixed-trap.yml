@@ -14,6 +14,10 @@ on:
     branches: [main]
     paths:
       - "scripts/generate_mixed_trap.py"
+      - "scripts/generate_famous_game.py"
+      - "scripts/lichess_sfx.py"
+      - "assets/sfx/**"
+      - "scripts/preview_mixed_trap_animation.py"
       - ".github/workflows/mixed-trap.yml"
 
 permissions:
@@ -85,9 +89,17 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: -r requirements.txt
           npm install --no-save --no-package-lock stockfish@19.0.1
-      - name: Generate local wooden chess sound effects
+      - name: Verify exact creator-supplied production SFX assets
         if: steps.daily_lock.outputs.should_generate == 'true'
-        run: python scripts/create_chess_sfx.py
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.lichess_sfx import SOUND_FILES
+          for kind, name in SOUND_FILES.items():
+              asset = Path("assets/sfx") / name
+              assert asset.is_file() and asset.stat().st_size > 100, f"Missing creator SFX: {asset}"
+              print(f"{kind}: {asset} ({asset.stat().st_size} bytes)")
+          PY
       - name: Generate and verify Mixed Trap Reel
         if: steps.daily_lock.outputs.should_generate == 'true'
         env:
