@@ -40,7 +40,7 @@ jobs:
       - name: Daily duplicate guard
         id: daily_lock
         env:
-          FORCE_REGENERATE: ${{ inputs.force_regenerate }}
+          FORCE_REGENERATE: ${{ inputs.force_regenerate || github.event_name == 'push' }}
         run: |
           python - <<'PY'
           import json, os
@@ -107,7 +107,7 @@ jobs:
           STOCKFISH_PATH: node scripts/stockfish_bridge.cjs
           ENGINE_DEPTH: "15"
           OUTPUT_DIR: dist/mixed-trap
-          FORCE_REGENERATE: ${{ inputs.force_regenerate }}
+          FORCE_REGENERATE: ${{ inputs.force_regenerate || github.event_name == 'push' }}
         run: python scripts/generate_mixed_trap.py
       - name: Validate MP4, frame rate, duration and ZIP
         if: steps.daily_lock.outputs.should_generate == 'true'
