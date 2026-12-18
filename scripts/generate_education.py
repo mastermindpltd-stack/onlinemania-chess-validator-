@@ -44,7 +44,7 @@ ALPHABET = [
 ("V","Vulnerable Back Rank","A weak back rank can allow a rook or queen to deliver checkmate.","Give your king luft and watch for back-rank threats.","Does the king have an escape square?"),
 ("W","Weak Square","A weak square is difficult to defend with pawns and can become a target.","Occupy weak squares with a well-supported piece.","Which square cannot be protected by a pawn?"),
 ("X","X-Ray Attack","An x-ray is a line attack through a piece toward a target behind it.","Check what is aligned behind the first blocker.","What target lies behind the blocker?"),
-("Y","Zwischenzug","A zwischenzug is an intermediate move played before the expected recapture or reply.","Look for a check or threat before automatically recapturing.","Is there a stronger move before recapturing?"),
+("Y","Your Opponent’s Threat","Before choosing a move, identify the threat your opponent is creating and what they may do next.","Ask: what changed after their last move, and what are they attacking?","What is your opponent threatening right now?"),
 ("Z","Zugzwang","Zugzwang is a position where any legal move worsens the player's position.","In some endgames, waiting moves can be decisive.","Would passing the move be better?")
 ]
 
