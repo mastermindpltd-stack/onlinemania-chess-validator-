@@ -120,15 +120,15 @@ def check_audio_timing():
             samples = array.array("h")
             samples.frombytes(wav.readframes(wav.getnframes()))
         if sys.byteorder != "little": samples.byteswap()
-        if (rate, channels, width) != (44100, 1, 2):
+        if (rate, channels, width) != (44100, 2, 2):
             raise RuntimeError(f"Unexpected soundtrack format: {rate}Hz/{channels}ch/{width}bytes")
         for when, kind in events:
-            start, end = int(when * rate), int((when + 0.12) * rate)
+            start, end = int(when * rate * channels), int((when + 0.12) * rate * channels)
             peak = max((abs(v) for v in samples[start:end]), default=0)
             if peak < 150: raise RuntimeError(f"{kind} sound missing at {when:.2f}s (peak={peak})")
-        pre_peak = max((abs(v) for v in samples[:int(0.18 * rate)]), default=0)
+        pre_peak = max((abs(v) for v in samples[:int(0.18 * rate * channels)]), default=0)
         if pre_peak > 80: raise RuntimeError(f"Audio leaked before first event (peak={pre_peak})")
-    print("AUDIO TIMING REGRESSION PASS: four event onsets aligned; 44.1kHz PCM; no pre-roll sound")
+    print("AUDIO TIMING REGRESSION PASS: four event onsets aligned; 44.1kHz stereo PCM; no pre-roll sound")
 
 
 def check_famous_game_cards_and_louder_opening():
