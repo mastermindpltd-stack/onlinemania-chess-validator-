@@ -146,9 +146,9 @@ def check_famous_game_cards_and_louder_opening():
     expected=(60+round(1800/len(states)))/24
     if not moves or abs(moves[0][0]-expected)>1e-9:
         raise RuntimeError("Famous Game intro offset was not applied to the move SFX timeline")
-    if any(e[2]<1.15 for e in moves):
-        raise RuntimeError("Famous Game move SFX gain is still too low")
-    print("FAMOUS GAME CARDS/AUDIO PASS: 2.5s intro, 3s result card, louder move cues")
+    if any(abs(e[2]-0.78)>1e-9 for e in moves):
+        raise RuntimeError("Famous Game move SFX gain does not match Daily Puzzle Solution Reveal (0.78)")
+    print("FAMOUS GAME CARDS/AUDIO PASS: 2.5s intro, 3s result card, matching Puzzle Reveal move gain")
 
 def check_daily_reveal_event_schedule():
     board=chess.Board()
