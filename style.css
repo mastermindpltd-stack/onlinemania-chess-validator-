@@ -19,3 +19,17 @@
 .education-note{margin:13px 0 0!important;font-size:9px!important;color:#aeb4c9!important}
 .education-footnote{margin:11px 2px 0;font-size:9px;color:#9eaaae}
 @media(max-width:680px){.education-section{margin-top:36px}.education-card{grid-template-columns:1fr}.education-visual{min-height:170px;border-right:0;border-bottom:1px solid #a78bfa44}.education-letter{font-size:56px}.education-copy{padding:20px}.education-copy h3{font-size:21px}.education-download{width:100%}}
+
+/* Manual workflow launch controls. These open authenticated GitHub Actions dispatch pages. */
+.pack-actions,.content-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pack-actions{margin-left:auto}
+.pack-actions .pack-download{margin-left:0}
+.manual-run{border-color:#80d6a155;color:#bfe8cf;background:#80d6a10c;white-space:nowrap}
+.manual-run>span{color:var(--good)}
+.education-run{border-color:#a78bfa77;color:#e0d5ff;background:#a78bfa12}
+.education-run>span{color:#c8b4ff}
+.content-actions{margin-top:6px}
+.content-actions .famous-download,.content-actions .education-download{min-width:230px}
+.quality-tags .quality-run{font:800 7px 'Space Grotesk',sans-serif;letter-spacing:.7px;color:#bfe8cf;text-decoration:none;border:1px solid #80d6a155;border-radius:20px;padding:6px 8px;text-align:center;white-space:nowrap}
+.quality-tags .quality-run:hover{background:#80d6a11c}
+@media(max-width:620px){.pack-actions{margin:14px 0 0;width:100%;display:grid;grid-template-columns:1fr}.pack-actions .btn,.content-actions .btn{width:100%}.content-actions{display:grid;grid-template-columns:1fr}.quality-tags{display:flex;flex-direction:row;flex-wrap:wrap;margin-left:0}.quality-tags .quality-run{flex:1 1 100%}}
