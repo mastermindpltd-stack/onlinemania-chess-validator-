@@ -108,7 +108,7 @@ jobs:
           assert '"answer.txt"' in generator and '"stockfish_verification.json"' in generator, "Single ZIP must retain answers and verification evidence"
           assert "left-45" not in generator[generator.index("def render_board"):generator.index("def validate_selected_categories")]
           assert 'COLORS={"light":"#E7D5B5","dark":"#9A6847"' in famous
-          assert 'sprite=piece_sprite(p,104)' in famous
+          assert 'sprite=piece_sprite(piece,100)' in famous
           assert 'A MASTERPIECE IN 90 SECONDS' in famous
           assert 'moving_pieces=None,capture_effect=None' in famous
           assert "'WHITE' if board.turn==chess.WHITE else 'BLACK'" in famous, "Next-to-move label must match side to move"
