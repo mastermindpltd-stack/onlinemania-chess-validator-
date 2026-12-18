@@ -77,22 +77,24 @@ jobs:
           OUTPUT_DIR: dist/famous-production
           FORCE_REGENERATE: "true"
         run: python scripts/generate_famous_game.py
-      - name: Verify opening sound is audible in the rendered master
+      - name: Verify Puzzle Reveal-matched loudness and safe true peak
         run: |
           python - <<'PY'
           import re, subprocess
           result=subprocess.run([
-              "ffmpeg", "-hide_banner", "-ss", "0", "-t", "2.5",
-              "-i", "dist/famous-production/famous_game_reel.mp4",
-              "-af", "volumedetect", "-f", "null", "-"
+              "ffmpeg", "-hide_banner", "-i", "dist/famous-production/famous_game_reel.mp4",
+              "-af", "ebur128=peak=true", "-f", "null", "-"
           ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=True)
-          match=re.search(r"max_volume:\s*(-?[0-9.]+) dB", result.stdout)
-          if not match:
-              raise SystemExit("Could not measure opening audio peak")
-          peak=float(match.group(1))
-          print(f"Opening 0–2.5s peak: {peak:.1f} dBFS")
-          if peak < -12.0:
-              raise SystemExit(f"Opening sound is still too quiet: {peak:.1f} dBFS (required >= -12 dBFS)")
+          integrated=re.findall(r"\\bI:\\s*(-?[0-9.]+) LUFS", result.stdout)
+          peaks=re.findall(r"Peak:\\s*(-?[0-9.]+) dBFS", result.stdout)
+          if not integrated or not peaks:
+              raise SystemExit("Could not measure integrated loudness and true peak")
+          loudness=float(integrated[-1]); peak=float(peaks[-1])
+          print(f"Famous Game integrated loudness: {loudness:.1f} LUFS; true peak: {peak:.1f} dBFS")
+          if not (-17.5 <= loudness <= -14.5):
+              raise SystemExit(f"Soundtrack loudness {loudness:.1f} LUFS is outside Puzzle Reveal target (-16 ±1.5 LU)")
+          if peak > -0.8:
+              raise SystemExit(f"Soundtrack true peak {peak:.1f} dBFS exceeds safe ceiling (-0.8 dBFS)")
           PY
       - name: Verify full production Famous Game package
         run: |
