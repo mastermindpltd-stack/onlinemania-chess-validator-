@@ -132,6 +132,25 @@ def draw_check_attack(board, im):
     y = TOP + (7-chess.square_rank(king_sq))*CELL
     d.rectangle((x+3,y+3,x+CELL-3,y+CELL-3), outline=(255, 225, 130), width=6)
 
+EXPLANATIONS={
+ "fork":"One move attacks two valuable targets. The opponent can save only one.",
+ "pin":"A pinned defender cannot move without exposing a more valuable piece.",
+ "skewer":"Attack the valuable piece first; when it moves, the piece behind it falls.",
+ "discoveredAttack":"Moving the front piece opens a second attacker on the target.",
+ "discoveredCheck":"The moving piece clears a line and reveals check from behind.",
+ "doubleCheck":"Two separate pieces give check at once, so the king must move.",
+ "sacrifice":"Material is offered to drag the king or defender into a forced tactic.",
+ "deflection":"The defender is pulled away from the square or piece it must protect.",
+ "attraction":"The target is lured onto a square where a forcing tactic becomes possible.",
+ "clearance":"A piece vacates a key square or line for the decisive attacker.",
+ "interference":"A line between enemy pieces is blocked, breaking their coordination.",
+ "intermezzo":"An in-between forcing move changes the order of exchanges.",
+ "quietMove":"A non-checking move creates a threat the opponent cannot meet.",
+ "zugzwang":"Every legal reply worsens the opponent's position.",
+ "onlyMove":"The position has one move that keeps the advantage or avoids defeat.",
+ "hangingPiece":"The tactical sequence wins a piece that is not adequately defended.",
+ "trappedPiece":"The piece has no safe squares and is eventually won."
+}
 def draw(b,last,moving,capture,ply,total,title,score,notation=None,previous_board=None):
  # Dedicated tactical-puzzle identity using the approved cream/chocolate board palette.
  im=Image.new("RGB",(W,H),"#FFF1DF"); d=ImageDraw.Draw(im)
@@ -140,7 +159,7 @@ def draw(b,last,moving,capture,ply,total,title,score,notation=None,previous_boar
  d.text((W//2,58),"@MANIACHESSINDIA",font=font(29,True),fill=chocolate,anchor="mt")
  d.rounded_rectangle((105,112,975,210),radius=20,fill=chocolate)
  d.text((W//2,132),"CHESS TRAP EXPLAINER",font=font(48,True),fill=gold,anchor="mt")
- d.text((W//2,238),title.upper()+" TRAP",font=font(36,True),fill=ink,anchor="mt")
+ d.text((W//2,238),title.upper(),font=font(36,True),fill=ink,anchor="mt")
  hook=next((v[1] for v in THEMES.values() if v[0]==title),"Find the tactical idea.")
  d.text((W//2,292),hook,font=font(22,True),fill=chocolate,anchor="mt")
  side="WHITE" if b.turn else "BLACK"
@@ -180,8 +199,9 @@ def draw(b,last,moving,capture,ply,total,title,score,notation=None,previous_boar
  d.text((W//2,1440),"HOW THE TRAP WORKS",font=font(31,True),fill=gold,anchor="mt")
  d.rounded_rectangle((105,1510,975,1620),radius=22,fill="#FFEFD6")
  d.text((W//2,1535),notation or "WATCH THE TRAP UNFOLD",font=font(36,True),fill=ink,anchor="mt")
- d.text((W//2,1660),"FOLLOW THE TACTICAL IDEA",font=font(24,True),fill=cream,anchor="mt")
- d.text((W//2,1740),"SOLUTION EXPLAINED MOVE BY MOVE",font=font(21,True),fill=gold,anchor="mt")
+ explanation=EXPLANATIONS.get(title.lower().replace("the ","").replace(" trap",""),"Follow the forcing moves to see why the tactic wins.")
+ d.text((W//2,1645),explanation,font=font(19,True),fill=cream,anchor="mt")
+ d.text((W//2,1735),f"MOVE {ply}/{total}  •  SOLUTION EXPLAINED",font=font(21,True),fill=gold,anchor="mt")
  return im
 
 def make_audio_timeline(events, path):
