@@ -42,8 +42,8 @@ jobs:
           assert "from lichess_sfx import make_audio_timeline" in daily
           assert "make_audio_timeline(sound_events, video_duration, target, video_path=silent_video)" in daily
           assert "def make_audio_timeline" in Path("scripts/lichess_sfx.py").read_text()
-sfx_helper = Path("scripts/lichess_sfx.py").read_text()
-assert "ffprobe" in sfx_helper and '"0:v:0"' in sfx_helper and '"1:a:0"' in sfx_helper
+          sfx_helper = Path("scripts/lichess_sfx.py").read_text()
+          assert "ffprobe" in sfx_helper and '"0:v:0"' in sfx_helper and '"1:a:0"' in sfx_helper
           for asset in ("01_move_sound.mp3","02_sound.mp3","03_sound.mp3","04_sound.mp3"):
               assert asset in famous, asset
           assert "def build_sound_events" in famous
