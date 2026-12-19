@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-18",
-  "white": "Kramnik,V",
-  "black": "So,W",
-  "event": "FIDE Candidates 2018",
-  "game_date": "2018.03.24",
-  "result": "1/2-1/2",
-  "plies": 84,
-  "game_id": "560bd5534f2f3800ebb55c037a44bdafed1bdd67d0650f1cde2060c1538bf2b3",
+  "date": "2026-12-19",
+  "white": "Anand,V",
+  "black": "Topalov,V",
+  "event": "FIDE Candidates 2014",
+  "game_date": "2014.03.23",
+  "result": "1-0",
+  "plies": 113,
+  "game_id": "312af60e25a7e8c15a0421fee3fc328a072b740e07531f2b559e512f7f67eeec",
   "source": "PGN Mentor",
   "source_url": "https://www.pgnmentor.com/files.html",
   "video": "famous_game_reel.mp4",
@@ -18,7 +18,7 @@
     "famous_game_part_4.mp4"
   ],
   "clip_duration_seconds": 22.5,
-  "validation": "Stockfish 19 depth-7 analysis completed on all 85 positions; every PGN move replayed legally.",
+  "validation": "Stockfish 19 depth-7 analysis completed on all 114 positions; every PGN move replayed legally.",
   "audio_source": "Exact Daily Puzzle Solution Reveal creator-supplied SFX and matching per-event gains",
   "audio_files": [
     "01_move_sound.mp3",
@@ -34,6 +34,6 @@
   },
   "intro_card_seconds": 2.5,
   "result_card_seconds": 3.0,
-  "file": "ONLINEMANIA_FAMOUS_GAME_20261218.zip",
-  "published_at": "2026-12-18T22:22:59.706586+05:30"
+  "file": "ONLINEMANIA_FAMOUS_GAME_20261219.zip",
+  "published_at": "2026-12-19T14:27:36.814528+05:30"
 }
