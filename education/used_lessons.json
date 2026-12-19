@@ -1,13 +1,19 @@
 {
-  "alphabet_cursor": 1,
+  "alphabet_cursor": 2,
   "used_random_ids": [
-    "lesson_clearance"
+    "lesson_clearance",
+    "lesson_open_file"
   ],
   "history": [
     {
       "date": "20261218",
       "alphabet": "A",
       "random": "lesson_clearance"
+    },
+    {
+      "date": "20261219",
+      "alphabet": "B",
+      "random": "lesson_open_file"
     }
   ]
 }
