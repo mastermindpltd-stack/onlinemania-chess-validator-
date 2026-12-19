@@ -1,42 +1,56 @@
 {
   "date": "2026-12-19",
-  "puzzle_id": "Fvcvx",
-  "theme": "fork",
-  "title": "THE FORK TRAP",
-  "hook": "One move attacks two targets.",
+  "puzzle_id": "pPCo3",
+  "theme": "discoveredAttack",
+  "title": "DISCOVERED ATTACK",
+  "hook": "Move one piece. Unleash another.",
   "side_to_play": "White",
-  "rating": 1687,
+  "rating": 1551,
   "moves_san": [
-    "Qg7+",
-    "Ke8",
-    "Qxh8+"
+    "Bxf7+",
+    "Kxf7",
+    "Qxa3",
+    "Rb1+",
+    "Nc1"
   ],
   "moves_uci": [
-    "h6g7",
-    "e7e8",
-    "g7h8"
+    "b3f7",
+    "g8f7",
+    "f3a3",
+    "b8b1",
+    "e2c1"
   ],
-  "duration_seconds": 10,
+  "duration_seconds": 15,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+818",
+      "score": "+414",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-836",
+      "score": "-413",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+827",
+      "score": "+412",
+      "depth": 13
+    },
+    {
+      "ply": 4,
+      "score": "-417",
+      "depth": 13
+    },
+    {
+      "ply": 5,
+      "score": "+363",
       "depth": 13
     }
   ],
   "file": "ONLINEMANIA_MIXED_TRAP_20261219.zip",
-  "published_at": "2026-12-19T08:40:16.488053+05:30"
+  "published_at": "2026-12-19T10:10:28.813339+05:30"
 }
