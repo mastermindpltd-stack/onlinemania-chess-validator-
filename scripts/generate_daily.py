@@ -1347,7 +1347,7 @@ def render_solution_animation(p, target, folder):
     # Shared exact-source renderer: same event gains and mastering as Famous Game/Mixed Trap.
     from lichess_sfx import make_audio_timeline
     video_duration = frame_no / FPS
-    make_audio_timeline(sound_events, video_duration, target)
+    make_audio_timeline(sound_events, video_duration, target, video_path=silent_video)
     shutil.rmtree(frames_dir,ignore_errors=True)
 
 
