@@ -7,10 +7,12 @@ on:
       - "feature/daily-puzzle-quality-upgrade"
     paths:
       - "scripts/generate_daily.py"
+      - "scripts/lichess_sfx.py"
       - "scripts/generate_famous_game.py"
       - "scripts/validate_famous_package.py"
       - ".github/workflows/famous-games.yml"
       - "scripts/test_daily_validation.py"
+      - "scripts/lichess_sfx.py"
       - "app.js"
       - "index.html"
       - "style.css"
@@ -106,6 +108,9 @@ jobs:
           assert '"COMMENT THE SQUARE"' in reel, "Challenge Reel must keep its non-spoiler engagement CTA"
           assert "1080, 1920, 24, 15" in reel, "Challenge Reel must be vertical 1080x1920 at 24 FPS"
           assert '"answer.txt"' in generator and '"stockfish_verification.json"' in generator, "Single ZIP must retain answers and verification evidence"
+          assert "video_path=silent_video" in generator, "Solution reveal must mux the rendered video with creator SFX"
+          sfx = Path("scripts/lichess_sfx.py").read_text()
+          assert "ffprobe" in sfx and '"0:v:0"' in sfx and '"1:a:0"' in sfx, "Solution MP4 must be checked for real video and audio streams"
           assert "left-45" not in generator[generator.index("def render_board"):generator.index("def validate_selected_categories")]
           assert 'COLORS={"light":"#E7D5B5","dark":"#9A6847"' in famous
           assert 'sprite=piece_sprite(piece,100)' in famous
