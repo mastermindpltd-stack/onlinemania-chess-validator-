@@ -1,56 +1,42 @@
 {
-  "date": "2026-12-19",
-  "puzzle_id": "pPCo3",
-  "theme": "discoveredAttack",
-  "title": "DISCOVERED ATTACK",
-  "hook": "Move one piece. Unleash another.",
-  "side_to_play": "White",
-  "rating": 1551,
+  "date": "2026-12-20",
+  "puzzle_id": "tmOrl",
+  "theme": "hangingPiece",
+  "title": "HANGING PIECE",
+  "hook": "Win the undefended target.",
+  "side_to_play": "Black",
+  "rating": 1762,
   "moves_san": [
-    "Bxf7+",
-    "Kxf7",
-    "Qxa3",
-    "Rb1+",
-    "Nc1"
+    "Nxb2",
+    "Rxd1",
+    "Nxd1+"
   ],
   "moves_uci": [
-    "b3f7",
-    "g8f7",
-    "f3a3",
-    "b8b1",
-    "e2c1"
+    "c4b2",
+    "a1d1",
+    "b2d1"
   ],
-  "duration_seconds": 15,
+  "duration_seconds": 10,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+414",
+      "score": "+671",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-413",
+      "score": "-672",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+412",
-      "depth": 13
-    },
-    {
-      "ply": 4,
-      "score": "-417",
-      "depth": 13
-    },
-    {
-      "ply": 5,
-      "score": "+363",
+      "score": "+654",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261219.zip",
-  "published_at": "2026-12-19T10:10:28.813339+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261220.zip",
+  "published_at": "2026-12-20T23:29:15.219060+05:30"
 }
