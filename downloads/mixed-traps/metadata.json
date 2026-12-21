@@ -1,42 +1,56 @@
 {
-  "date": "2026-12-20",
-  "puzzle_id": "tmOrl",
-  "theme": "hangingPiece",
-  "title": "HANGING PIECE",
-  "hook": "Win the undefended target.",
+  "date": "2026-12-22",
+  "puzzle_id": "pdDwf",
+  "theme": "skewer",
+  "title": "THE SKEWER TRAP",
+  "hook": "The valuable piece must move first.",
   "side_to_play": "Black",
-  "rating": 1762,
+  "rating": 1675,
   "moves_san": [
-    "Nxb2",
-    "Rxd1",
-    "Nxd1+"
+    "Kf4",
+    "Kh5",
+    "Rh8+",
+    "Kg6",
+    "Rxh3"
   ],
   "moves_uci": [
-    "c4b2",
-    "a1d1",
-    "b2d1"
+    "f3f4",
+    "h4h5",
+    "a8h8",
+    "h5g6",
+    "h8h3"
   ],
-  "duration_seconds": 10,
+  "duration_seconds": 15,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+671",
+      "score": "+446",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-672",
+      "score": "-450",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+654",
+      "score": "+421",
+      "depth": 13
+    },
+    {
+      "ply": 4,
+      "score": "-412",
+      "depth": 13
+    },
+    {
+      "ply": 5,
+      "score": "+423",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261220.zip",
-  "published_at": "2026-12-20T23:29:15.219060+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261222.zip",
+  "published_at": "2026-12-22T03:21:49.559692+05:30"
 }
