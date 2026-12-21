@@ -1,9 +1,10 @@
 {
-  "alphabet_cursor": 3,
+  "alphabet_cursor": 4,
   "used_random_ids": [
     "lesson_clearance",
     "lesson_open_file",
-    "lesson_removing_defender"
+    "lesson_removing_defender",
+    "lesson_exchange_sacrifice"
   ],
   "history": [
     {
@@ -20,6 +21,11 @@
       "date": "20261220",
       "alphabet": "C",
       "random": "lesson_removing_defender"
+    },
+    {
+      "date": "20261221",
+      "alphabet": "D",
+      "random": "lesson_exchange_sacrifice"
     }
   ]
 }
