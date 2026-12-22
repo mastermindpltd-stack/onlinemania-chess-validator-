@@ -1,10 +1,11 @@
 {
-  "alphabet_cursor": 4,
+  "alphabet_cursor": 5,
   "used_random_ids": [
     "lesson_clearance",
     "lesson_open_file",
     "lesson_removing_defender",
-    "lesson_exchange_sacrifice"
+    "lesson_exchange_sacrifice",
+    "lesson_bishop_pair"
   ],
   "history": [
     {
@@ -26,6 +27,11 @@
       "date": "20261221",
       "alphabet": "D",
       "random": "lesson_exchange_sacrifice"
+    },
+    {
+      "date": "20261222",
+      "alphabet": "E",
+      "random": "lesson_bishop_pair"
     }
   ]
 }
