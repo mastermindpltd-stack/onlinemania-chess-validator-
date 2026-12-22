@@ -1,24 +1,24 @@
 {
-  "date": "2026-12-22",
-  "puzzle_id": "pdDwf",
-  "theme": "skewer",
-  "title": "THE SKEWER TRAP",
-  "hook": "The valuable piece must move first.",
-  "side_to_play": "Black",
-  "rating": 1675,
+  "date": "2026-12-23",
+  "puzzle_id": "tWELh",
+  "theme": "fork",
+  "title": "THE FORK TRAP",
+  "hook": "One move attacks two targets.",
+  "side_to_play": "White",
+  "rating": 1651,
   "moves_san": [
-    "Kf4",
-    "Kh5",
-    "Rh8+",
-    "Kg6",
-    "Rxh3"
+    "Qxf8+",
+    "Qxf8",
+    "Ng6+",
+    "Kg8",
+    "Nxf8"
   ],
   "moves_uci": [
-    "f3f4",
-    "h4h5",
-    "a8h8",
-    "h5g6",
-    "h8h3"
+    "c5f8",
+    "e8f8",
+    "e5g6",
+    "h8g8",
+    "g6f8"
   ],
   "duration_seconds": 15,
   "fps": 30,
@@ -27,30 +27,30 @@
   "analysis": [
     {
       "ply": 1,
-      "score": "+446",
+      "score": "+367",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-450",
+      "score": "-385",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+421",
+      "score": "+381",
       "depth": 13
     },
     {
       "ply": 4,
-      "score": "-412",
+      "score": "-414",
       "depth": 13
     },
     {
       "ply": 5,
-      "score": "+423",
+      "score": "+414",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261222.zip",
-  "published_at": "2026-12-22T03:21:49.559692+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261223.zip",
+  "published_at": "2026-12-23T01:33:31.159905+05:30"
 }
