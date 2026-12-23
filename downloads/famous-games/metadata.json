@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-22",
-  "white": "Caruana,F",
-  "black": "Nakamura,Hi",
-  "event": "FIDE Candidates 2016",
-  "game_date": "2016.03.20",
-  "result": "1-0",
-  "plies": 65,
-  "game_id": "6e86675a634ca159330ef8571fa4c9308f66be28e4c0ea378be359e5cd547bce",
+  "date": "2026-12-23",
+  "white": "Carlsen,M",
+  "black": "Kramnik,V",
+  "event": "FIDE Candidates",
+  "game_date": "2013.03.16",
+  "result": "1/2-1/2",
+  "plies": 60,
+  "game_id": "38c32914ad36e63c3a598feb097e015456e9a35937b023fd7f204605986417da",
   "source": "PGN Mentor",
   "source_url": "https://www.pgnmentor.com/files.html",
   "video": "famous_game_reel.mp4",
@@ -18,7 +18,7 @@
     "famous_game_part_4.mp4"
   ],
   "clip_duration_seconds": 22.5,
-  "validation": "Stockfish 19 depth-7 analysis completed on all 66 positions; every PGN move replayed legally.",
+  "validation": "Stockfish 19 depth-7 analysis completed on all 61 positions; every PGN move replayed legally.",
   "audio_source": "Exact Daily Puzzle Solution Reveal creator-supplied SFX and matching per-event gains",
   "audio_files": [
     "01_move_sound.mp3",
@@ -34,6 +34,6 @@
   },
   "intro_card_seconds": 2.5,
   "result_card_seconds": 3.0,
-  "file": "ONLINEMANIA_FAMOUS_GAME_20261222.zip",
-  "published_at": "2026-12-22T18:29:32.821293+05:30"
+  "file": "ONLINEMANIA_FAMOUS_GAME_20261223.zip",
+  "published_at": "2026-12-23T18:10:40.466935+05:30"
 }
