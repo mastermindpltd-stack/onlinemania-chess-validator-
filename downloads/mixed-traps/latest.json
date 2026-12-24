@@ -1,42 +1,56 @@
 {
-  "date": "2026-12-24",
-  "puzzle_id": "a9H0K",
-  "theme": "trappedPiece",
-  "title": "TRAPPED PIECE",
-  "hook": "The target has no safe escape.",
-  "side_to_play": "Black",
-  "rating": 1740,
+  "date": "2026-12-25",
+  "puzzle_id": "BAN0D",
+  "theme": "sacrifice",
+  "title": "TACTICAL SACRIFICE",
+  "hook": "Give material to win by force.",
+  "side_to_play": "White",
+  "rating": 1704,
   "moves_san": [
-    "Ra8",
-    "Qxa8+",
-    "Bxa8"
+    "dxe5",
+    "Qxd3",
+    "exf6+",
+    "Kxf6",
+    "Bxd3"
   ],
   "moves_uci": [
-    "c8a8",
-    "a7a8",
-    "e4a8"
+    "d4e5",
+    "d7d3",
+    "e5f6",
+    "g7f6",
+    "b1d3"
   ],
-  "duration_seconds": 10,
+  "duration_seconds": 15,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+644",
+      "score": "+676",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-630",
+      "score": "-693",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+612",
+      "score": "+694",
+      "depth": 13
+    },
+    {
+      "ply": 4,
+      "score": "-678",
+      "depth": 13
+    },
+    {
+      "ply": 5,
+      "score": "+655",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261224.zip",
-  "published_at": "2026-12-24T01:17:21.464306+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261225.zip",
+  "published_at": "2026-12-25T01:12:34.467777+05:30"
 }
