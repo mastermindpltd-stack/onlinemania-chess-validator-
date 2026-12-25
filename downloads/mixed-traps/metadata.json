@@ -1,24 +1,24 @@
 {
-  "date": "2026-12-25",
-  "puzzle_id": "BAN0D",
-  "theme": "sacrifice",
-  "title": "TACTICAL SACRIFICE",
-  "hook": "Give material to win by force.",
-  "side_to_play": "White",
-  "rating": 1704,
+  "date": "2026-12-26",
+  "puzzle_id": "VnwYu",
+  "theme": "fork",
+  "title": "THE FORK TRAP",
+  "hook": "One move attacks two targets.",
+  "side_to_play": "Black",
+  "rating": 1701,
   "moves_san": [
-    "dxe5",
-    "Qxd3",
-    "exf6+",
-    "Kxf6",
-    "Bxd3"
+    "Nf3+",
+    "Kg2",
+    "Ne1+",
+    "Kf1",
+    "Nxc2"
   ],
   "moves_uci": [
-    "d4e5",
-    "d7d3",
-    "e5f6",
-    "g7f6",
-    "b1d3"
+    "g5f3",
+    "h2g2",
+    "f3e1",
+    "g2f1",
+    "e1c2"
   ],
   "duration_seconds": 15,
   "fps": 30,
@@ -27,30 +27,30 @@
   "analysis": [
     {
       "ply": 1,
-      "score": "+676",
+      "score": "+410",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-693",
+      "score": "-418",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+694",
+      "score": "+453",
       "depth": 13
     },
     {
       "ply": 4,
-      "score": "-678",
+      "score": "-440",
       "depth": 13
     },
     {
       "ply": 5,
-      "score": "+655",
+      "score": "+459",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261225.zip",
-  "published_at": "2026-12-25T01:12:34.467777+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261226.zip",
+  "published_at": "2026-12-26T01:01:57.300101+05:30"
 }
