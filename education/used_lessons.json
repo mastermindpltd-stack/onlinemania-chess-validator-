@@ -1,5 +1,5 @@
 {
-  "alphabet_cursor": 7,
+  "alphabet_cursor": 8,
   "used_random_ids": [
     "lesson_clearance",
     "lesson_open_file",
@@ -7,7 +7,8 @@
     "lesson_exchange_sacrifice",
     "lesson_bishop_pair",
     "lesson_decoy",
-    "lesson_castling"
+    "lesson_castling",
+    "lesson_deflection"
   ],
   "history": [
     {
@@ -44,6 +45,11 @@
       "date": "20261224",
       "alphabet": "G",
       "random": "lesson_castling"
+    },
+    {
+      "date": "20261225",
+      "alphabet": "H",
+      "random": "lesson_deflection"
     }
   ]
 }
