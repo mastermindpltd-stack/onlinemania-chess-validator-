@@ -1,56 +1,70 @@
 {
-  "date": "2026-12-28",
-  "puzzle_id": "GwOEt",
-  "theme": "skewer",
-  "title": "THE SKEWER TRAP",
-  "hook": "The valuable piece must move first.",
+  "date": "2026-12-29",
+  "puzzle_id": "Hi9lW",
+  "theme": "fork",
+  "title": "THE FORK TRAP",
+  "hook": "One move attacks two targets.",
   "side_to_play": "White",
-  "rating": 1864,
+  "rating": 1671,
   "moves_san": [
-    "Rd7+",
-    "Ke8",
-    "Rxg7",
-    "Rxh5+",
-    "Kxh5"
+    "Qe7+",
+    "Kg6",
+    "Qg7+",
+    "Kxh5",
+    "g4+",
+    "Qxg4+",
+    "hxg4+"
   ],
   "moves_uci": [
-    "d1d7",
-    "e7e8",
-    "d7g7",
-    "h8h5",
-    "g5h5"
+    "e3e7",
+    "h7g6",
+    "e7g7",
+    "g6h5",
+    "g3g4",
+    "f5g4",
+    "h3g4"
   ],
-  "duration_seconds": 15,
+  "duration_seconds": 20,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+462",
+      "score": "+1362",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-462",
+      "score": "-1123",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+468",
+      "score": "+1136",
       "depth": 13
     },
     {
       "ply": 4,
-      "score": "-458",
+      "score": "-1280",
       "depth": 13
     },
     {
       "ply": 5,
-      "score": "+456",
+      "score": "+1270",
+      "depth": 13
+    },
+    {
+      "ply": 6,
+      "score": "-1153",
+      "depth": 13
+    },
+    {
+      "ply": 7,
+      "score": "+1347",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20261228.zip",
-  "published_at": "2026-12-28T00:08:47.707328+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20261229.zip",
+  "published_at": "2026-12-29T05:04:07.500443+05:30"
 }
