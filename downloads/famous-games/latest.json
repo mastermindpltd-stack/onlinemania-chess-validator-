@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-28",
-  "white": "Nakamura,Hi",
-  "black": "Erigaisi,Arjun",
-  "event": "Esports World Cup 2025",
-  "game_date": "2025.08.01",
-  "result": "1-0",
-  "plies": 183,
-  "game_id": "4831a52c5091c4104988212199a2b89511b2dfd18298c72ceb6e9c4b7588b985",
+  "date": "2026-12-29",
+  "white": "Kramnik,V",
+  "black": "Carlsen,M",
+  "event": "FIDE Candidates",
+  "game_date": "2013.03.25",
+  "result": "1/2-1/2",
+  "plies": 82,
+  "game_id": "8796c8c25c1262ccb8f657ef1b413e22932c2c751c39e9b222ab3cbe91dd97f2",
   "source": "PGN Mentor",
   "source_url": "https://www.pgnmentor.com/files.html",
   "video": "famous_game_reel.mp4",
@@ -18,7 +18,7 @@
     "famous_game_part_4.mp4"
   ],
   "clip_duration_seconds": 22.5,
-  "validation": "Stockfish 19 depth-7 analysis completed on all 184 positions; every PGN move replayed legally.",
+  "validation": "Stockfish 19 depth-7 analysis completed on all 83 positions; every PGN move replayed legally.",
   "audio_source": "Exact Daily Puzzle Solution Reveal creator-supplied SFX and matching per-event gains",
   "audio_files": [
     "01_move_sound.mp3",
@@ -34,6 +34,6 @@
   },
   "intro_card_seconds": 2.5,
   "result_card_seconds": 3.0,
-  "file": "ONLINEMANIA_FAMOUS_GAME_20261228.zip",
-  "published_at": "2026-12-28T20:18:13.039687+05:30"
+  "file": "ONLINEMANIA_FAMOUS_GAME_20261229.zip",
+  "published_at": "2026-12-29T19:24:47.945497+05:30"
 }
