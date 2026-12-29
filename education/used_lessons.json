@@ -1,5 +1,5 @@
 {
-  "alphabet_cursor": 11,
+  "alphabet_cursor": 12,
   "used_random_ids": [
     "lesson_clearance",
     "lesson_open_file",
@@ -11,7 +11,8 @@
     "lesson_deflection",
     "lesson_prophylaxis",
     "lesson_rook_activity",
-    "lesson_outside_passed_pawn"
+    "lesson_outside_passed_pawn",
+    "lesson_candidate_moves"
   ],
   "history": [
     {
@@ -68,6 +69,11 @@
       "date": "20261228",
       "alphabet": "K",
       "random": "lesson_outside_passed_pawn"
+    },
+    {
+      "date": "20261229",
+      "alphabet": "L",
+      "random": "lesson_candidate_moves"
     }
   ]
 }
