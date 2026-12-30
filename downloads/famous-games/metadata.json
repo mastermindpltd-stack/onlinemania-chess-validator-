@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-29",
-  "white": "Kramnik,V",
-  "black": "Carlsen,M",
-  "event": "FIDE Candidates",
-  "game_date": "2013.03.25",
-  "result": "1/2-1/2",
-  "plies": 82,
-  "game_id": "8796c8c25c1262ccb8f657ef1b413e22932c2c751c39e9b222ab3cbe91dd97f2",
+  "date": "2026-12-30",
+  "white": "Ding Liren",
+  "black": "Caruana,F",
+  "event": "FIDE Candidates 2020",
+  "game_date": "2020.03.19",
+  "result": "1-0",
+  "plies": 117,
+  "game_id": "7acd7bb562febb557e4cfef0618aa947212aad1aea97fa1b74253d4e3190737f",
   "source": "PGN Mentor",
   "source_url": "https://www.pgnmentor.com/files.html",
   "video": "famous_game_reel.mp4",
@@ -18,7 +18,7 @@
     "famous_game_part_4.mp4"
   ],
   "clip_duration_seconds": 22.5,
-  "validation": "Stockfish 19 depth-7 analysis completed on all 83 positions; every PGN move replayed legally.",
+  "validation": "Stockfish 19 depth-7 analysis completed on all 118 positions; every PGN move replayed legally.",
   "audio_source": "Exact Daily Puzzle Solution Reveal creator-supplied SFX and matching per-event gains",
   "audio_files": [
     "01_move_sound.mp3",
@@ -34,6 +34,6 @@
   },
   "intro_card_seconds": 2.5,
   "result_card_seconds": 3.0,
-  "file": "ONLINEMANIA_FAMOUS_GAME_20261229.zip",
-  "published_at": "2026-12-29T19:24:47.945497+05:30"
+  "file": "ONLINEMANIA_FAMOUS_GAME_20261230.zip",
+  "published_at": "2026-12-30T18:37:19.253831+05:30"
 }
