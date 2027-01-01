@@ -1,56 +1,70 @@
 {
-  "date": "2027-01-01",
-  "puzzle_id": "mW2Uz",
-  "theme": "fork",
-  "title": "THE FORK TRAP",
-  "hook": "One move attacks two targets.",
+  "date": "2027-01-02",
+  "puzzle_id": "rrGuP",
+  "theme": "deflection",
+  "title": "DEFLECTION TRAP",
+  "hook": "Drag the defender away.",
   "side_to_play": "Black",
-  "rating": 1785,
+  "rating": 1833,
   "moves_san": [
-    "Rxd4",
-    "Rxd4",
-    "Be3+",
-    "Kh1",
-    "Bxd4"
+    "Ke4",
+    "Rd3",
+    "Rc1+",
+    "Kd2",
+    "Rd1+",
+    "Kxd1",
+    "Kxd3"
   ],
   "moves_uci": [
-    "e4d4",
-    "d1d4",
-    "g5e3",
-    "g1h1",
-    "e3d4"
+    "e5e4",
+    "f3d3",
+    "h1c1",
+    "c3d2",
+    "c1d1",
+    "d2d1",
+    "e4d3"
   ],
-  "duration_seconds": 15,
+  "duration_seconds": 20,
   "fps": 30,
   "board_size": 990,
   "stockfish": "Stockfish 19 depth-15 top move and full continuation verified",
   "analysis": [
     {
       "ply": 1,
-      "score": "+633",
+      "score": "+495",
       "depth": 13
     },
     {
       "ply": 2,
-      "score": "-647",
+      "score": "-495",
       "depth": 13
     },
     {
       "ply": 3,
-      "score": "+650",
+      "score": "+495",
       "depth": 13
     },
     {
       "ply": 4,
-      "score": "-676",
+      "score": "-495",
       "depth": 13
     },
     {
       "ply": 5,
-      "score": "+651",
+      "score": "+492",
+      "depth": 13
+    },
+    {
+      "ply": 6,
+      "score": "-492",
+      "depth": 13
+    },
+    {
+      "ply": 7,
+      "score": "+522",
       "depth": 13
     }
   ],
-  "file": "ONLINEMANIA_MIXED_TRAP_20270101.zip",
-  "published_at": "2027-01-01T02:13:51.153260+05:30"
+  "file": "ONLINEMANIA_MIXED_TRAP_20270102.zip",
+  "published_at": "2027-01-02T02:35:09.200523+05:30"
 }
